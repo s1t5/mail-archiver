@@ -16,6 +16,7 @@ using System.Text.RegularExpressions;
 using System.Web;
 using Microsoft.Extensions.Localization;
 using Ganss.Xss;
+using AngleSharp.Html.Dom;
 
 namespace MailArchiver.Controllers
 {
@@ -2889,7 +2890,7 @@ namespace MailArchiver.Controllers
         // trivially bypassable and led to stored XSS via archived email HTML bodies).
         private static readonly HtmlSanitizer _htmlSanitizer = BuildSanitizer();
 
-        private static HtmlSanitizer BuildSanitizer()
+        internal static HtmlSanitizer BuildSanitizer()
         {
             var sanitizer = new HtmlSanitizer();
 
@@ -2937,6 +2938,20 @@ namespace MailArchiver.Controllers
             sanitizer.AllowedTags.Remove("object");
             sanitizer.AllowedTags.Remove("embed");
             sanitizer.AllowedTags.Remove("base"); // we add our own <base> after sanitizing
+
+            // A tag HTML does not define (Word's <o:SmartTagType .../> and <st1:PersonName>, a
+            // template's <custom>, an unescaped <name@example.com>) is parsed as an unknown
+            // element, and "/>" does not close it, so it can hold the rest of the message.
+            // Removed with its content, such an email showed an empty body. Unwrap it instead:
+            // its children stay in place and are sanitized like any other node. Known tags that
+            // are not allowed (script, iframe, object, ...) are still removed with their content.
+            sanitizer.RemovingTag += (_, e) =>
+            {
+                if (e.Reason == RemoveReason.NotAllowedTag && e.Tag is IHtmlUnknownElement && e.Tag.HasChildNodes)
+                {
+                    e.Tag.Replace(e.Tag.ChildNodes.ToArray());
+                }
+            };
 
             return sanitizer;
         }
