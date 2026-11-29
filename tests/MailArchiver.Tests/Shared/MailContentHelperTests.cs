@@ -450,3 +450,61 @@ public class MailContentHelperInlineVideoTypeTests
     public void GetInlineVideoContentType_ReturnsNullForOtherTypes(string? contentType, string? fileName)
         => Assert.Null(MailContentHelper.GetInlineVideoContentType(contentType, fileName));
 }
+
+/// <summary>
+/// Unit tests for <see cref="MailContentHelper.GetPreviewContentType"/>.
+/// </summary>
+public class MailContentHelperPreviewContentTypeTests
+{
+    [Theory]
+    [InlineData("application/pdf", "scan.pdf", "application/pdf")]
+    [InlineData("application/octet-stream", "scan.pdf", "application/pdf")]
+    [InlineData("binary/octet-stream", "scan.PDF", "application/pdf")]
+    [InlineData("", "scan.pdf", "application/pdf")]
+    [InlineData(null, "scan.pdf", "application/pdf")]
+    [InlineData("application/octet-stream", "photo.jpg", "image/jpeg")]
+    [InlineData("application/octet-stream", "photo.jpeg", "image/jpeg")]
+    [InlineData("application/octet-stream", "photo.png", "image/png")]
+    [InlineData("application/octet-stream", "photo.gif", "image/gif")]
+    [InlineData("application/octet-stream", "photo.webp", "image/webp")]
+    [InlineData("image/png", "photo.jpg", "image/png")]
+    [InlineData("image/jpeg", "photo.png", "image/jpeg")]
+    [InlineData("application/octet-stream", "clip.mp4", "video/mp4")]
+    [InlineData("video/quicktime", "clip.mov", "video/mp4")]
+    public void GetPreviewContentType_ReturnsPreviewableType(string? contentType, string? fileName, string expected)
+        => Assert.Equal(expected, MailContentHelper.GetPreviewContentType(contentType, fileName));
+
+    [Theory]
+    [InlineData("text/plain", "scan.pdf")]
+    [InlineData("application/octet-stream", "note.txt")]
+    [InlineData("application/octet-stream", "page.html")]
+    [InlineData("application/octet-stream", "icon.svg")]
+    [InlineData("application/octet-stream", "scan.pdf.txt")]
+    [InlineData("image/svg+xml", "icon.svg")]
+    [InlineData("text/html", "page.html")]
+    [InlineData(null, null)]
+    public void GetPreviewContentType_ReturnsNullWhenNotPreviewable(string? contentType, string? fileName)
+        => Assert.Null(MailContentHelper.GetPreviewContentType(contentType, fileName));
+
+    [Fact]
+    public void GetPreviewContentType_AcceptsPdfMagicBytes()
+    {
+        var bytes = Encoding.ASCII.GetBytes("%PDF-1.4\n%...");
+        Assert.Equal("application/pdf",
+            MailContentHelper.GetPreviewContentType("application/octet-stream", "scan.pdf", bytes));
+    }
+
+    [Fact]
+    public void GetPreviewContentType_RejectsPdfExtensionWithoutMagicBytes()
+    {
+        var bytes = Encoding.ASCII.GetBytes("<html>not a pdf</html>");
+        Assert.Null(MailContentHelper.GetPreviewContentType("application/octet-stream", "scan.pdf", bytes));
+    }
+
+    [Fact]
+    public void GetPreviewContentType_DoesNotOverrideSpecificTypeEvenWithPdfName()
+    {
+        var bytes = Encoding.ASCII.GetBytes("%PDF-1.4");
+        Assert.Null(MailContentHelper.GetPreviewContentType("text/plain", "scan.pdf", bytes));
+    }
+}
