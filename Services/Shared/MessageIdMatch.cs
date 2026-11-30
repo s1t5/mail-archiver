@@ -32,6 +32,13 @@ namespace MailArchiver.Services.Shared
         }
 
         /// <summary>
+        /// Whether the incoming message carried a real Message-ID header. False means the
+        /// identifier was generated because the header was missing or unusable. Only such a
+        /// message may fall back to the envelope fingerprint (#637).
+        /// </summary>
+        public bool IsHeaderMessageId => _isHeaderMessageId;
+
+        /// <summary>
         /// Rows with a matching ID and send date. Stored dates outside the plausible range
         /// count as unknown and match.
         /// </summary>

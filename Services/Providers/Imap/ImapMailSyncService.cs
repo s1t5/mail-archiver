@@ -1546,9 +1546,8 @@ namespace MailArchiver.Services.Providers.Imap
                                     summary.Envelope?.Subject,
                                     envelopeDate.HasValue ? _dateTimeHelper.ConvertToDisplayTimeZone(envelopeDate.Value) : null);
 
-                                var isArchived = await archivedMatch.AnyConfirmedAsync(_context.ArchivedEmails
-                                    .Where(e => e.MailAccountId == account.Id)
-                                    .Where(archivedMatch.Candidates));
+                                var isArchived = await DeletionGate.IsArchivedAsync(
+                                    _context.ArchivedEmails, account.Id, archivedMatch, CancellationToken.None);
 
                                 if (isArchived)
                                 {

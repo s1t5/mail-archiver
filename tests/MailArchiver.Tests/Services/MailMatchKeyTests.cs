@@ -315,6 +315,26 @@ public class MailMatchKeyTests
         Assert.NotEqual(MailMatchKey.LooseSubject("Reminder: A"), MailMatchKey.LooseSubject("Reminder: B"));
     }
 
+    // ------------------------------------------------------------------ fallback Message-IDs
+
+    [Theory]
+    [InlineData("generated-RfI7OBcChOwOLxME@mail-archiver.local")]
+    [InlineData("legacy-RfI7OBcChOwOLxME@mail-archiver.local")]
+    [InlineData("mbox-import-123-4-638000000000000000")]
+    [InlineData("eml-import-123-4-638000000000000000")]
+    [InlineData("no-at-sign")]
+    [InlineData("")]
+    [InlineData(null)]
+    public void IsFallbackMessageId_RecognisesGeneratedForms(string? messageId)
+        => Assert.True(MailMatchKey.IsFallbackMessageId(messageId));
+
+    [Theory]
+    [InlineData("<a@x.com>")]
+    [InlineData("a@x.com")]
+    [InlineData("reused-622@outlook.example")]
+    public void IsFallbackMessageId_KeepsRealIds(string messageId)
+        => Assert.False(MailMatchKey.IsFallbackMessageId(messageId));
+
     // ------------------------------------------------------------------ hashing
 
     [Fact]
