@@ -288,7 +288,17 @@ namespace MailArchiver.Services.Core
                     {
                         var sanitized = Regex.Replace(word, @"[&|!():\*]", "", RegexOptions.None);
                         if (!string.IsNullOrEmpty(sanitized))
-                            individualWords.Add(sanitized);
+                        {
+                            // Dots and @ are token separators in PostgreSQL's default
+                            // parser, so to_tsquery('simple', 'domain.tld:*') does not
+                            // match the lexemes of 'user@domain.tld'. Field searches
+                            // already use POSITION; keep unprefixed address/domain
+                            // terms on that substring path too (issue #626).
+                            if (sanitized.IndexOfAny(new[] { '.', '@' }) >= 0)
+                                phrases.Add(sanitized);
+                            else
+                                individualWords.Add(sanitized);
+                        }
                     }
                 }
             }
@@ -337,8 +347,14 @@ namespace MailArchiver.Services.Core
             foreach (var word in words)
             {
                 var sanitized = Regex.Replace(word, @"[&|!():\*]", "", RegexOptions.None);
-                if (!string.IsNullOrEmpty(sanitized))
-                    escapedTerms.Add(sanitized.Replace("'", "''") + ":*");
+                if (string.IsNullOrEmpty(sanitized))
+                    continue;
+                // A token with '.' or '@' is not a single simple-parser lexeme
+                // ('domain.tld:*' will not match 'user@domain.tld'). Return
+                // null so the caller uses the POSITION substring check only.
+                if (sanitized.IndexOfAny(new[] { '.', '@' }) >= 0)
+                    return null;
+                escapedTerms.Add(sanitized.Replace("'", "''") + ":*");
             }
 
             if (escapedTerms.Count == 0)
