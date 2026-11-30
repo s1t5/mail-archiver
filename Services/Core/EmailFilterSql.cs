@@ -15,7 +15,8 @@ namespace MailArchiver.Services.Core
         List<NpgsqlParameter> Parameters,
         int NextParamIndex,
         bool MatchesNothing,
-        string? NoMatchReason = null);
+        string? NoMatchReason = null,
+        bool HasSearchPredicate = false);
 
     /// <summary>
     /// Single source of truth for the archive filter semantics. Search, deletion
@@ -38,6 +39,7 @@ namespace MailArchiver.Services.Core
             var whereConditions = new List<string>();
             var parameters = new List<Npgsql.NpgsqlParameter>();
             var paramCounter = startParamIndex;
+            var hasSearchPredicate = false;
 
             // Full-text search condition
             if (!string.IsNullOrWhiteSpace(searchTerm))
@@ -141,6 +143,7 @@ namespace MailArchiver.Services.Core
                 if (searchConditions.Any())
                 {
                     whereConditions.Add($"({string.Join(" AND ", searchConditions)})");
+                    hasSearchPredicate = true;
                 }
             }
 
@@ -222,7 +225,8 @@ namespace MailArchiver.Services.Core
             }
 
             var whereClause = whereConditions.Any() ? "WHERE " + string.Join(" AND ", whereConditions) : "";
-            return new EmailFilterClause(whereClause, parameters, paramCounter, MatchesNothing: false);
+            return new EmailFilterClause(whereClause, parameters, paramCounter, MatchesNothing: false,
+                HasSearchPredicate: hasSearchPredicate);
         }
 
         private static EmailFilterClause MatchesNothing(int nextParamIndex, string reason)

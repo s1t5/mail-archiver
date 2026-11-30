@@ -71,6 +71,14 @@ namespace MailArchiver.Services.Core
 
         #region Search Methods
 
+        /// <summary>
+        /// Searches the archive and returns one page of summary rows plus the total count.
+        /// The rows carry the header fields (Id, account, subject, from/to, dates, direction,
+        /// attachment flag, folder, lock flag) but not Body/HtmlBody/MessageId/Cc/Bcc: the
+        /// list and the API summary do not render them, and loading them made a page of
+        /// twenty read up to hundreds of kilobytes per row. Load the email by id when the
+        /// content is needed.
+        /// </summary>
         public async Task<(List<ArchivedEmail> Emails, int TotalCount)> SearchEmailsAsync(
             string searchTerm,
             DateTime? fromDate,
@@ -151,19 +159,34 @@ namespace MailArchiver.Services.Core
 
             // Same MATERIALIZED CTE as the page query, so the full-text index is used and no
             // bodies are read. Sorting by Id as well keeps the order stable for equal dates.
+            // As in SearchEmailsOptimizedAsync, the CTE is only worth its materialization
+            // when a search term exists; without one the flat query walks the sort index.
             var (_, sortColumn, _) = GetOrderByClause(sortBy, sortOrder);
             var direction = sortOrder == "asc" ? "ASC" : "DESC";
             var limitPlaceholder = $"@param{paramCounter}";
-            var idSql = $@"
-                WITH ""matched"" AS MATERIALIZED (
-                    SELECT e.""Id"", e.""{sortColumn}""
+            string idSql;
+            if (clause.HasSearchPredicate)
+            {
+                idSql = $@"
+                    WITH ""matched"" AS MATERIALIZED (
+                        SELECT e.""Id"", e.""{sortColumn}""
+                        FROM mail_archiver.""ArchivedEmails"" e
+                        {whereClause}
+                    )
+                    SELECT m.""Id""
+                    FROM ""matched"" m
+                    ORDER BY m.""{sortColumn}"" {direction}, m.""Id"" {direction}
+                    LIMIT {limitPlaceholder}";
+            }
+            else
+            {
+                idSql = $@"
+                    SELECT e.""Id""
                     FROM mail_archiver.""ArchivedEmails"" e
                     {whereClause}
-                )
-                SELECT m.""Id""
-                FROM ""matched"" m
-                ORDER BY m.""{sortColumn}"" {direction}, m.""Id"" {direction}
-                LIMIT {limitPlaceholder}";
+                    ORDER BY e.""{sortColumn}"" {direction}, e.""Id"" {direction}
+                    LIMIT {limitPlaceholder}";
+            }
 
             var idParameters = CloneParameters(parameters);
             idParameters.Add(new Npgsql.NpgsqlParameter(limitPlaceholder, limit));
@@ -208,13 +231,14 @@ namespace MailArchiver.Services.Core
             var parameters = clause.Parameters;
             var paramCounter = clause.NextParamIndex;
 
-            // Count query
+            // Count query. Its parameters are cloned before the LIMIT/OFFSET pair is
+            // added below, so the count never carries placeholders it does not use.
             var countSql = $@"
                 SELECT COUNT(*)
                 FROM mail_archiver.""ArchivedEmails""
                 {whereClause}";
 
-            var totalCount = await ExecuteScalarQueryAsync<int>(countSql, CloneParameters(parameters));
+            var countParameters = CloneParameters(parameters);
 
             // Build ORDER BY clause
             var (orderByClause, sortColumn, isTimestampSort) = GetOrderByClause(sortBy, sortOrder);
@@ -233,9 +257,23 @@ namespace MailArchiver.Services.Core
             // to use the GIN full-text index for the FTS predicate instead of doing a backward SentDate
             // index scan with per-row re-tokenization of the body. The CTE selects only (Id, SortColumn)
             // so no body detoasting happens during matching; the body is only detoasted for the final page.
-            // For text sorts, keep the flat form (no backward-index-scan antipattern there).
+            //
+            // Without a search predicate there is nothing to protect from that walk, and the
+            // CTE would materialize and sort the whole archive before the first page is read: 2.6 s on
+            // 4.5 million rows, against about 1 ms for the flat query below, which the planner serves
+            // from the SentDate (or account+folder) index. So the CTE is only paid for when searching.
+            var useMaterializedMatch = isTimestampSort && clause.HasSearchPredicate;
+
+            // The list and the API summary only render header fields. Body and HtmlBody are
+            // the two columns that can reach hundreds of kilobytes per row; reading them for
+            // a page of twenty costs detoasting and transfer for content nobody displays here.
+            const string summaryColumns = @"
+                       e.""Id"", e.""MailAccountId"", e.""Subject"", e.""From"", e.""To"", e.""SentDate"", e.""ReceivedDate"",
+                       e.""IsOutgoing"", e.""HasAttachments"", e.""FolderName"", e.""IsLocked"",
+                       ma.""Id"" as ""AccountId"", ma.""Name"" as ""AccountName"", ma.""EmailAddress"" as ""AccountEmail""";
+
             string dataSql;
-            if (isTimestampSort)
+            if (useMaterializedMatch)
             {
                 dataSql = $@"
                     WITH ""matched"" AS MATERIALIZED (
@@ -249,22 +287,16 @@ namespace MailArchiver.Services.Core
                         ORDER BY m.""{sortColumn}"" {direction}, m.""Id"" {direction}
                         LIMIT {limitPlaceholder} OFFSET {offsetPlaceholder}
                     )
-                    SELECT e.""Id"", e.""MailAccountId"", e.""MessageId"", e.""Subject"", e.""Body"", e.""HtmlBody"",
-                           e.""From"", e.""To"", e.""Cc"", e.""Bcc"", e.""SentDate"", e.""ReceivedDate"",
-                           e.""IsOutgoing"", e.""HasAttachments"", e.""FolderName"", e.""IsLocked"",
-                           ma.""Id"" as ""AccountId"", ma.""Name"" as ""AccountName"", ma.""EmailAddress"" as ""AccountEmail""
+                    SELECT {summaryColumns}
                     FROM ""page"" p
                     INNER JOIN mail_archiver.""ArchivedEmails"" e ON e.""Id"" = p.""Id""
                     INNER JOIN mail_archiver.""MailAccounts"" ma ON e.""MailAccountId"" = ma.""Id""
-                    ORDER BY p.""{sortColumn}"" {direction}, p.""Id"" {direction}";
+                    ORDER BY p.""{sortColumn}"" {direction}, p.""Id"" {direction};";
             }
             else
             {
                 dataSql = $@"
-                    SELECT e.""Id"", e.""MailAccountId"", e.""MessageId"", e.""Subject"", e.""Body"", e.""HtmlBody"",
-                           e.""From"", e.""To"", e.""Cc"", e.""Bcc"", e.""SentDate"", e.""ReceivedDate"",
-                           e.""IsOutgoing"", e.""HasAttachments"", e.""FolderName"", e.""IsLocked"",
-                           ma.""Id"" as ""AccountId"", ma.""Name"" as ""AccountName"", ma.""EmailAddress"" as ""AccountEmail""
+                    SELECT {summaryColumns}
                     FROM mail_archiver.""ArchivedEmails"" e
                     INNER JOIN mail_archiver.""MailAccounts"" ma ON e.""MailAccountId"" = ma.""Id""
                     {whereClause}
@@ -275,9 +307,13 @@ namespace MailArchiver.Services.Core
             parameters.Add(limitParam);
             parameters.Add(offsetParam);
 
-            var emails = await ExecuteDataQueryAsync(dataSql, CloneParameters(parameters));
+            // The count and the page are independent reads on two connections. Run them
+            // together, so a page load waits for the slower one instead of for both.
+            var countTask = ExecuteScalarQueryAsync<int>(countSql, countParameters);
+            var dataTask = ExecuteDataQueryAsync(dataSql, CloneParameters(parameters));
+            await Task.WhenAll(countTask, dataTask);
 
-            return (emails, totalCount);
+            return (await dataTask, await countTask);
         }
 
         private async Task<T> ExecuteScalarQueryAsync<T>(string sql, List<Npgsql.NpgsqlParameter> parameters)
@@ -311,18 +347,21 @@ namespace MailArchiver.Services.Core
             using var reader = await command.ExecuteReaderAsync();
             while (await reader.ReadAsync())
             {
+                // Summary projection only: Body, HtmlBody, MessageId, Cc and Bcc are not
+                // selected. Callers that need the content load the email by id (details,
+                // export, restore), which is the only place the full row is required.
                 var email = new ArchivedEmail
                 {
                     Id = reader.GetInt32(reader.GetOrdinal("Id")),
                     MailAccountId = reader.GetInt32(reader.GetOrdinal("MailAccountId")),
-                    MessageId = reader.IsDBNull(reader.GetOrdinal("MessageId")) ? "" : reader.GetString(reader.GetOrdinal("MessageId")),
+                    MessageId = string.Empty,
                     Subject = reader.IsDBNull(reader.GetOrdinal("Subject")) ? "" : reader.GetString(reader.GetOrdinal("Subject")),
-                    Body = reader.IsDBNull(reader.GetOrdinal("Body")) ? "" : reader.GetString(reader.GetOrdinal("Body")),
-                    HtmlBody = reader.IsDBNull(reader.GetOrdinal("HtmlBody")) ? "" : reader.GetString(reader.GetOrdinal("HtmlBody")),
+                    Body = string.Empty,
+                    HtmlBody = string.Empty,
                     From = reader.IsDBNull(reader.GetOrdinal("From")) ? "" : reader.GetString(reader.GetOrdinal("From")),
                     To = reader.IsDBNull(reader.GetOrdinal("To")) ? "" : reader.GetString(reader.GetOrdinal("To")),
-                    Cc = reader.IsDBNull(reader.GetOrdinal("Cc")) ? "" : reader.GetString(reader.GetOrdinal("Cc")),
-                    Bcc = reader.IsDBNull(reader.GetOrdinal("Bcc")) ? "" : reader.GetString(reader.GetOrdinal("Bcc")),
+                    Cc = string.Empty,
+                    Bcc = string.Empty,
                     SentDate = reader.GetDateTime(reader.GetOrdinal("SentDate")),
                     ReceivedDate = reader.GetDateTime(reader.GetOrdinal("ReceivedDate")),
                     IsOutgoing = reader.GetBoolean(reader.GetOrdinal("IsOutgoing")),
