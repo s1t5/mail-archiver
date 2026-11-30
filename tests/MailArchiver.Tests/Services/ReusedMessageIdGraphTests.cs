@@ -150,6 +150,25 @@ public class ReusedMessageIdGraphTests
     });
 
     [Fact]
+    public Task LegacyStoredIdSameEnvelope_IsDuplicate() => RunAsync(async (ctx, account) =>
+    {
+        // The fallback key the archive wrote before the deterministic generator existed
+        // embeds the rendered addresses, so it carries an '@'; it is still archive
+        // generated and must count as a fallback row (#637).
+        await TestMailAccounts.SeedRowAsync(ctx, account,
+            "sender@outlook.example-me@test.local-Reminder-638000000000000000", "Reminder",
+            Helper.ConvertToDisplayTimeZone(FirstSent));
+
+        var incoming = GraphMessage("Reminder", FirstSent.AddSeconds(1));
+        incoming.InternetMessageId = "<different-637@outlook.example>";
+
+        var isDuplicate = await CreateArchiver(ctx).IsDuplicateAsync(
+            account.Id, "different-637@outlook.example", incoming, "INBOX");
+
+        Assert.True(isDuplicate);
+    });
+
+    [Fact]
     public Task DifferentMessageIdSameEnvelope_IsNotDuplicate() => RunAsync(async (ctx, account) =>
     {
         // #637: two real but different Message-IDs are two different mails.

@@ -167,6 +167,24 @@ public class ReusedMessageIdImapImportTests
     });
 
     [Fact]
+    public Task Import_LegacyStoredIdSameEnvelope_IsDuplicate() => RunAsync(async (ctx, account) =>
+    {
+        // The fallback key the archive wrote before the deterministic generator existed
+        // embeds the rendered addresses, so it carries an '@'; it is still archive
+        // generated and must count as a fallback row (#637).
+        await TestMailAccounts.SeedRowAsync(ctx, account,
+            "sender@outlook.example-me@test.local-Reminder-638000000000000000", "Reminder",
+            Helper.ConvertToDisplayTimeZone(FirstSent));
+
+        var importer = CreateImporter();
+        var result = await importer.ImportEmailToDatabase(
+            MailWithId("id-b@outlook.example", "Reminder", FirstSent.AddSeconds(1)), account, "job", "INBOX");
+
+        Assert.True(result.AlreadyExists);
+        Assert.Equal(1, await CountAsync(ctx, account));
+    });
+
+    [Fact]
     public Task Import_NoHeaderIdSameEnvelope_IsDuplicate() => RunAsync(async (ctx, account) =>
     {
         // #90: one side has no real Message-ID, so the fingerprint still carries it.

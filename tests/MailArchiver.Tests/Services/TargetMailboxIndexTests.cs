@@ -158,6 +158,20 @@ public class TargetMailboxIndexTests
     }
 
     [Fact]
+    public void Match_LegacyArchivedIdAgainstRealTarget_StillUsesFingerprint()
+    {
+        // The fallback key the archive wrote before the deterministic generator existed
+        // embeds the rendered addresses, so it carries an '@'; it is still archive
+        // generated and must count as a fallback row (#637).
+        var index = NewIndex();
+        index.AddRaw("<b@x.com>", "alice@x.com", "bob@y.com", "Hi", Sent);
+
+        Assert.Equal(OffloadMatchKind.Fingerprint,
+            index.Match(Row("alice@x.com-bob@y.com-Hi-638000000000000000",
+                "alice@x.com", "bob@y.com", "Hi", Sent.AddSeconds(1))));
+    }
+
+    [Fact]
     public void Match_Fingerprint_OneSecondApart_StillMatches()
     {
         var index = NewIndex();

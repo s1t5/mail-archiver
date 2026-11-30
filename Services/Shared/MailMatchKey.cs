@@ -72,6 +72,10 @@ namespace MailArchiver.Services.Shared
         /// header. The fingerprint may only decide a duplicate when at least one side is such a
         /// fallback, because two real but different Message-IDs identify two different mails
         /// (#637).
+        /// <para>
+        /// Keep in sync with <see cref="ArchivedEmailMatch.HasFallbackMessageId"/>, the
+        /// SQL-translatable twin of this rule the duplicate queries use.
+        /// </para>
         /// </summary>
         public static bool IsFallbackMessageId(string? messageId)
         {
@@ -80,9 +84,28 @@ namespace MailArchiver.Services.Shared
             if (messageId.EndsWith("@mail-archiver.local", StringComparison.OrdinalIgnoreCase)) return true;
 
             // Formats written by the import pipelines before the shared fallback generator.
-            return messageId.StartsWith("mbox-import-", StringComparison.OrdinalIgnoreCase)
-                || messageId.StartsWith("eml-import-", StringComparison.OrdinalIgnoreCase);
+            if (messageId.StartsWith("mbox-import-", StringComparison.OrdinalIgnoreCase)
+                || messageId.StartsWith("eml-import-", StringComparison.OrdinalIgnoreCase)) return true;
+
+            // Fallback key the archive wrote before the deterministic generator existed, see
+            // EmailCoreService's legacyMessageId. It embeds the rendered address lists, so it
+            // carries an '@' and the checks above miss it; only the trailing date ticks
+            // identify it.
+            return LegacyFallbackTicks.IsMatch(messageId);
         }
+
+        /// <summary>
+        /// Suffix of the legacy fallback key the archive wrote for messages without a usable
+        /// Message-ID before the deterministic generator existed:
+        /// <c>{From}-{To}-{Subject}-{dateTicks}</c>. The rendered addresses put an <c>@</c>
+        /// inside the key, so only the trailing .NET date ticks identify it. Any plausible
+        /// mail date (years 1903 to 2219) produces ticks starting with 6, 18 or 19 digits
+        /// long. A <see cref="string"/> constant rather than a compiled regex because the SQL
+        /// twin of <see cref="IsFallbackMessageId"/> needs the same pattern as text.
+        /// </summary>
+        public const string LegacyFallbackTicksPattern = @"-6\d{16,18}$";
+
+        private static readonly Regex LegacyFallbackTicks = new(LegacyFallbackTicksPattern, RegexOptions.Compiled);
 
         /// <summary>
         /// Fingerprint built from values already in storage format, i.e. straight from the
