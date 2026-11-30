@@ -1,35 +1,35 @@
 # 📤 Date-Windowed Offload {#date-windowed-offload}
 
-[← Vissz a dokumentáció indexhez](index.md)
+[← Vissz a dokumentáció indexre](index.md)
 
 ## 📋 Áttekintés {#overview}
 
-Az offload egy olyan folyamat, amely a learchivált, a lezárási időpontnál (cutoff) újabb leveleket más postafiókba írja bele, a learchiváltak közül pedig mindent meg hagyja az eredetiben. Migrációk esetén használható, amikor az új postafiókban csak a friss leveleket szeretnék tárolni, miközben a teljes előzmény elérhető marad a Mail Archiveren keresztül.
+Az offload egy archivált leveleket egy meghatározott időintervallum alapján tartalmazó leveleket más postafiókba kapcsolja hozzá, az archivában pedig minden régebbi levelet megőriz. Migrációk esetén használható, amikor az új postafiókban csak a friss leveleket szeretnék megtartani, miközben a teljes előzmény elérhető marad a Mail Archiveren keresztül.
 
-Öt módon tér el a [Copy All Emails to Another Mailbox](MailboxMigration.md) funkciótól:
+Пénz ötféle módon tér el a [Copy All Emails to Another Mailbox](MailboxMigration.md) funkciótól:
 
 | | Copy All Emails | Offload |
 |---|---|---|
-| Dátumszűrő | nincs, minden vagy sem | lezárási időpont, opcionális felső határhoz |
-| Ismételhető | nem, mindent újra hozzáad | igen, kihagyja, ami már a célban van |
+| Dátumszűrő | nincs, minden vagy sem | határidő (cutoff), opcionális felső határhoz |
+| Ismételhető | nem, minden adatot újra hozzáad | igen, kihagyja azt, ami már a célban van |
 | Mappák kizárása | nem | igen, konfigurálható |
-| Mappák átnevezése | nem | igen, konfigurálható |
+| Mappaátnevezés | nem | igen, konfigurálható |
 | Előnézet | nem | dry run jelentés mappánként írás nélkül |
 
-Az offload csak és kizárólag hozzáad (append) a célhoz. Soha nem töröl az archívából, és soha nem érinti a forrás postafiókot.
+Az offload csak hozzáad (append) a célba. Soha nem töröl az archívából, és soha nem érinti a forrás postafiókot.
 
 ## 🔁 Az ismételt futtatás biztonságos {#repeating-a-run-is-safe}
 
-Az első hozzáadás előtt a teljes célpostafiókot indexelik, és minden üzenetet ellenőriznek hozzájuk képest. Így egy ismételt futtatás nem ad hozzá semmit, ami már megérkezett, hanem azt jelzi, hogy az üzenet már jelen van. Ennek három gyakorlati következménye van:
+Az első hozzáadás előtt a teljes célpostafiókot indexelik, és minden üzenetet ellenőriznek hozzájuk. Így egy ismételt futtatás nem ad hozzá semmit, ami már megérkezett, hanem azt jelzi, hogy az üzenet már jelen van. Ennek három gyakorlati következménye van:
 
-- Egy megszakadt futtatást egyszerűen újra elindítva helyre lehet állítani.
-- A befejezett futtatást ismételhetjük ellenőrző futtatásként. A helyes eredmény az, ha nem történik semmilyen hozzáadás, és minden üzenet már jelen van.
-- A célpostafiókban törölt üzenetek a következő futtatás során visszakerülnek, mert már nem szerepelnek az indexben.
+- Egy megszakadt futtatást egyszerűen újraindítással helyre lehet állítani.
+- Egy befejezett futtatást ellenőrző futtatásként is meg lehet ismételni. A helyes eredmény az, ha semmi nem kerül hozzáadásra, és minden üzenet már jelen van.
+- A célpostafiókban törölt üzenetek visszakerülnek a következő futtatáskor, mert már nem szerepelnek az indexben.
 
 Két szempont dönt el, hogy egy üzenet már jelen van-e, az alábbi sorrendben:
 
-1. **Message-ID**, normalizálva, a tárgy (subject) és a küldés dátuma együtt. A dátumnak egy napon belül egyeznie kell; ha bármelyik fél nem rendelkezik használható dátummal, csak a tárgyat hasonlítják össze. Ez teszi el a munka nagy részét. Ahogy a szinkronizálásnál, egy olyan feladó, aki egy `MessageId`-at gyakrabban használ újra ugyanahhoz a tárgyhoz, mint naponta egyszer, még mindig jelennek számíthatók, ebben az esetben az üzenet nem kerül hozzáadásra a célpostafiókba.
-2. **Egy ujjlenyomat (fingerprint)** a feladó, a címzettek, a tárgy és a küldés időpontja alapján két másodpercen belül. Ez az olyan üzeneteket fedezi le, amelyeknél a tárolt Message-ID hiányzik vagy hibás. Az ilyen üzenetek az eredeti Message-ID-jukkal egyáltalán nem állíthatók vissza, így e második szempont nélkül minden egyes futtatás során duplikálódnának.
+1. **Message-ID**, normalizálva, a tárgy (subject) és a küldési dátum mellett. A dátumnak egy napon belül egyeznie kell; ha bármelyik fél nem rendelkezik használható dátummal, csak a tárgyat hasonlítják össze. Ez teszi el a munka nagy részét. Ahogy a szinkronizálásnál, egy olyan feladó, aki egy `MessageId`-at egy napon belül többször is újrahasznál ugyanahhoz a tárgyhoz, még mindig jelennek számíthat, ebben az esetben az üzenet nem kerül hozzáadva a célpostafiókba.
+2. **Egy ujjlenyomat (fingerprint)** a feladó, a címzettek, a tárgy és a küldés ideje alapján két másodpercen belül. Ezt csak akkor használják, ha az archivált sor vagy a célüzenet nem rendelkezik használható Message-ID-val. Az ilyen üzenetek az eredeti Message-ID-jukkal egyáltalán nem állíthatók vissza, így e második szempont nélkül minden egyes futtatásnál duplikálódnának. Két valódi, de különböző Message-ID sosem párosul össze az ujjlenyomat alapján.
 
 A feladat külön jelzi, hány találat érkezett az ujjlenyomat alapján, mivel ez az a szempont, amely csendben elhibázódhat.
 
@@ -49,15 +49,15 @@ Egy új `Offload` szekció, amely alapértelmezett beállításokkal reproduálj
 
 | Kulcs | Alapértelmezett | Cél |
 |---|---|---|
-| `MaxConcurrentJobs` | `1` | Hány restore vagy offload feladat futhat egyszerre. Az egy érték megtartja a feladatsoros (serial) viselkedést, ami a feladatsorozó (job queue) eddig mindig rendelkezett. Legfeljebb egy feladat fut minden célpostafiókban, erre értéktől függetlenül. |
-| `PrefetchMaxMessages` | `500000` | Felső határ arra, hogy hány üzenet kerül indexelésre egy célpostafiókból. E felett a duplikáció-ellenőrzés egyetlen mappára szűkül, és logolja ezt. |
-| `ExcludedSourceFolders` | üres | Forrásmappák, amik soha nem kerülnek offload alá. A megnevezés előtt kerül ellenőrzésre, és magában foglalja a mappaszerkezetet is. |
-| `FolderRenameMap` | üres | Átnévezné a forrásmappa elérési útja első részeit. |
+| `MaxConcurrentJobs` | `1` | Hány restore vagy offload feladat futhat egyszerre. Az egy érték fenntartja a feladatsoros (serial) viselkedést, amely a feladatmenetnél mindig volt. A célpostafiókonként legfeljebb egy feladat fut le, erre értéktől függetlenül. |
+| `PrefetchMaxMessages` | `500000` | Felső határ arra, hogy hány üzenet kerül indexelésre egy célpostafiókból. E felett a duplikáció-ellenőrzés egyetlen mappára szűkül le, és logolja ezt. |
+| `ExcludedSourceFolders` | üres | Forrásmappák, amelyek sosem kerülnek offload alá. A megnevezés előtt kerülnek ellenőrzésre, és maguk includes a mappaszerkezetet. |
+| `FolderRenameMap` | üres | Átírja a forrásmappa elérési útja első részeit. |
 | `MarkAsSeen` | `true` | Hogy a hozzáadott levelek olvashatónak (read) számítanak-e. |
 
-Mindkét mappa beállítás szándékosan üresen érkezik. A mappák átírása vagy eldobása kérés nélkül meglephetné azokat, akik már a restore útvonalat használják, ezért egy konfiguráció nélküli futtatás mindent migrál (a spam mappákat is), és a cél mappái mellett egy második speciális mappákat tartalmazó készletet hoz létre.
+Mindkét mappa-beállítás szándékosan üres. A mappák átírása vagy elvetése kérés nélkül meglephetné azokat, akik már a restore útvonalat használják, ezért egy konfiguráció nélküli futtatás mindent migrál (a spam mappákat is), és a cél mappái mellett egy második speciális mappákat tartalmazó készletet hoz létre.
 
-### Mappa kizárás és átnevezés {#folder-exclusions-and-renaming}
+### Mappa-kizárás és átnevezés {#folder-exclusions-and-renaming}
 
 Exchange-ről Dovecot migráció esetén a két beállítás általában így néz ki:
 
@@ -70,32 +70,32 @@ Exchange-ről Dovecot migráció esetén a két beállítás általában így n�
 }
 ```
 
-A megnevezési térkép (rename map) nélkül minden migrált postafiók tartalmazza a `Sent` és a `Sent Items` mappákat is, mivel a Dovecot előre létrehozza a saját speciális használatú (special-use) mappáit.
+A megnevezési térkép (rename map) nélkül minden migrált postafiók tartalmazza mind a `Sent`, mind a `Sent Items` mappákat, mivel a Dovecot előre létrehozza a saját speciális használatú (special-use) mappáit.
 
-Négy dolog érdemes tudni arról, hogyan alkalmazzák ezeket, mivel mindegyik meglepetést okozhat:
+Négy fontos tudnivalót a alkalmazásukról, mivel mindegyik meglepetést okozhat:
 
-1. **A kizárásokat először ellenőrzik** a forrás név alapján. Ha az átnevezés előbb történt volna meg, akkor egy `Deleted Items`-re vonatkozó kizárás soha nem aktiválódna, miután az már `Trash`-ká vált.
-2. **Az átnevezés a leghosszabb egyező elérési út előtagját írja át**, a szegmens határainál. Ha a `Sent Items` `Sent`-vá válik, az a `Sent Items/2019`-et is `Sent/2019`-vá alakítja, de a `Sent Items Archive`-et érintetlen hagyja.
+1. **A kizárásokat először ellenőrzik** a forrás név alapján. Ha az átnevezés előbb történne meg, egy `Deleted Items`-re vonatkozó kizárás soha nem aktiválódna, miután az már `Trash`-ká vált.
+2. **Az átnevezés a leghosszabb egyező elérési út előtagját írja át**, a szegmens határainál. Ha az `Sent Items` `Sent`-vá válik, az az `Sent Items/2019`-et is `Sent/2019`-vá alakítja, de az `Sent Items Archive`-et érintetlen hagyja.
 3. **Az egyezés nem érzékeny a kis- és nagybetűre**, és a `/` és a `\` egyaránt elválasztónak számít.
 4. **Két forrásmappa összeolvadhat egyetlen célmappává.** Ha a `Sent Items` és a `Sent` mind `Sent`-ká válik, az rendben van, és nem nyitja meg a célmappát kétszer.
 
-A két futtatás között történő átnevezési térkép módosítása nem duplikál semmit, mert a duplikáció-ellenőrzés a teljes célpostafiókot lefedi, nem pedig egyetlen feloldott mappát.
+A két futtatás között történő átnevezési térkép módosítása nem duplikál semmit, mivel a duplikáció-ellenőrzés a teljes célpostafiókot lefedi, nem pedig egyetlen feloldott mappát.
 
-## 🖥️ Futtatás a felületről {#running-it-from-the-interface}
+## 🖥️ A használat a felületről {#running-it-from-the-interface}
 
-A fiók részletei oldalon a **Offload to Another Mailbox** egy űrlapot nyit meg a célpostafiókkal, a cél gyökérmappával, azzal, hogy meg kell-e őrizni a mappaszerkezetet, a dátumablakkal, egy dry run kapcsolóval, és azzal, hogy a hozzáadott leveleket olvashatónak kell-e jelölni. A konfigurált kizárások és az átnevezési térkép csak olvasható formában jelennek meg, így a futtatás sosem okoz meglepetést.
+A fiók részletei oldalán a **Offload to Another Mailbox** egy űrlapot nyit meg, amely tartalmazza a célpostafiókot, a cél gyökérmappát, azt, hogy meg kell-e őrizni a mappaszerkezetet, a dátumintervallumot, egy dry run kapcsolót, valamint azt, hogy a hozzáadott leveleket olvashatónak kell-e jelölni. A konfigurált kizárások és a megnevezési térkép csak olvasható formában jelennek meg, így a futtatás sosem váratlan.
 
 A feladat a sorba kerül, fejlődése és mappánkénti jelentése a feladatállás oldalon és a **Jobs** menüpont alatt jelenik meg. A mappánkénti jelentés megnevezi a forrásmappákat, ezért csak annak a felhasználónak és az adminisztrátoroknak látható, aki elindította a feladatot.
 
-A célpostafiók lehet egy letiltott IMAP fiók is, például migrációs cél létrehozásához, mielőtt élőre kerülne; a futtatás hangosan hibásodik, ha nem érhető el a cél. A Microsoft 365 fiókok nem lehetnek offload célok; a Graph restore útvonal változatlan marad.
+A célpostafiók lehet egy letiltott IMAP fiók, például migrációs cél előkészítéséhez, mielőtt élőre kerülne; a futtatás hibát jelez a csatlakozáskor, ha a cél elérhetetlen. A Microsoft 365 fiókok nem lehetnek offload célok; a Graph restore útvonal változatlan marad.
 
 ### Ki futtathatja {#who-may-run-it}
 
-Az adminisztrátorok bármilyen két fiók között futtathatnak offload-ot. Egy self-manager **csak neki hozzárendelt fiókok között** futtathatja, mindkét végén: a forrásnál, mivel a fiókoldal már így szűkített a körét, és a célnál is, mivel a céllista ugyanarra a készletre szűkül, és a kérést újra ellenőrzik ezzel szembe a feladat elindításakor. Egyetlen hozzárendelt fiókkal rendelkező self-manager tehát nem talál jogosult célpostafiókot, és erről tájékoztatást kap.
+Az adminisztrátorok bármely két fiók között végezhetnek offloadot. Egy self-manager **csak neki hozzárendelt fiókok között** futtathatja be, mindkét végén: a forrásnál, mivel a fiókoldal már ilyen körbe van szűkítve, és a célnál is, mivel a céllista ugyanarra a készletre szűkül le, és a kérést újra ellenőrzik ezzel szembe a feladat elindításakor. Egy self-manager, akinek csak egy hozzárendelt fiókja van, így nincs érvényes célja, és erről tájékoztatást kap.
 
-A körbeértékelés (scoping) a `IAccountAccessResolver`-ből származik, ami ugyanaz a feloldó (resolver), amelyet a REST API és az MCP szerver is használ, így létezik egyetlen definíció arról, hogy ki melyik postafiókot használhatja. Maga a döntés a `OffloadTargetEligibility`-ban él, amelyet a céllista és a kérésellenőrzés is meghív, így a űrlap kínálata és a szerver elfogadása nem térhet el egymástól.
+A körbeértékelés (scoping) a `IAccountAccessResolver` függvényéből származik, amely ugyanaz a feloldó (resolver), amelyet a REST API és az MCP szerver is használ, így csak egyetlen definíció létezik arról, hogy ki használhat melyik postafiókot. Maga a döntés a `OffloadTargetEligibility` függvényben él, amelyet mind a céllista, mind a kérelem-ellenőrzés meghív, így a űrlap kínálata és a szerver elfogadása nem térhet el egymástól.
 
-## ⌨️ Futtatás parancssorból {#running-it-from-the-command-line}
+## ⌨️ A használat parancssorból {#running-it-from-the-command-line}
 
 ```bash
 docker compose exec mailarchive-app dotnet MailArchiver.dll \
@@ -105,66 +105,66 @@ docker compose exec mailarchive-app dotnet MailArchiver.dll \
   [--preserve-folders] [--dry-run] [--no-mark-seen]
 ```
 
-| Argumentum | Jelentés |
+| Argumentum | Jelentése |
 |---|---|
-| `--source-account-id` | Fiók, amelyről az archív leveleket kell olvasni. Kötelező. |
-| `--target-account-id` | IMAP fiók, ahová hozzá kell adni. Kötelező, és meg kell különböznie a forrástól. |
-| `--since` | Az inclusiv alsó határ a küldés dátumánál, `YYYY-MM-DD`. Kötelező. |
+| `--source-account-id` | A fiók, amelyről az archivált leveleket olvasni kell. Kötelező. |
+| `--target-account-id` | Az IMAP fiók, amelybe hozzáadjuk a leveleket. Kötelező, és meg kell különböznie a forrástól. |
+| `--since` | Az inclusiv alsó határ a küldési dátumhoz, `YYYY-MM-DD`. Kötelező. |
 | `--until` | Opcionális inclusiv felső határ. |
 | `--target-folder` | Gyökérmappa a célpostafiókban. Alapértelmezetten `INBOX`. |
 | `--preserve-folders` | A forrás mappaszerkezetének újra létrehozása a gyökér alatt. |
-| `--dry-run` | Jelenti, mi történne meg, de semmit nem ír hozzá. |
+| `--dry-run` | Jelzi, mi történne, de semmit nem ad hozzá. |
 | `--no-mark-seen` | Hozzáadás a Seen flag nélkül. |
 
 Kilépési kódok:
 
-| Kód | Jelentés |
+| Kód | Jelentése |
 |---|---|
-| `0` | Minden hozzáadódott vagy már jelen volt. |
-| `1` | Legalább egy üzenet elbukott, vagy maga a futtatás hibásodott el. |
+| `0` | Minden adat hozzáadódott vagy már jelen volt. |
+| `1` | Legalább egy üzenet elhibázott, vagy maga a futtatás hibázott el. |
 | `2` | Rossz hívás: rossz vagy hiányzó argumentumok, ismeretlen fiók, a cél nem IMAP, a forrás megegyezik a céllal. |
 
-Egy hívás egy postafiókot kezel, ami lehetővé teszi, hogy egy CSV fájlból (forrás, cél és lezárási időpont alapján) automatizálható legyen számos postafiók kezelése.
+Egy hívás egy postafiókot kezel, ami lehetővé teszi, hogy egy CSV fájlból (forrás, cél és határidő oszlopokkal) automatizáljuk számos postafiók kezelését.
 
-> **Több folyamat egyidejű futtatása.** A "egy feladat minden célpostafiókhoz" szabály csak egyetlen folyamaton belül érvényes, így két egyszerre futó parancssori hívás ugyanarra a *cél* postafiókra történő művelet mindkét esetben lefoglalhatja a saját duplikáció-indexét, mielőtt a másik elkezdené az írást, és mindkettő ugyanazt az e-mailt adhatja hozzá. Ossza fel a munkát úgy, hogy minden egyszerre futó hívás különböző célt érjen el, ami a normális eset, ha egy CSV sorában minden egyes sor egy különböző postafiókot jelöl.
+> **Több folyamat egyszerre.** A "egy feladat minden célhoz" szabály csak egyetlen folyamaton belül érvényes, így két egyszerre futó parancssori hívás ugyanarra a célpostafiókra vonatkozóan mindkettő lefoglalhatja a saját duplikáció-indexét, mielőtt a másik elkezdené az írást, és mindkettő ugyanazokat a leveleket adhatja hozzá. A munkát úgy kell felosztani, hogy minden egyszerre futó hívás különböző célt érjen el, ami a normális eset, ha egy CSV sorában minden egyes esetben más postafiók szerepel.
 
-## 🗓️ Hogyan értelmeződik a lezárási időpont (cutoff) {#how-the-cutoff-is-interpreted}
+## 🗓️ Hogyan értelmeződik a határidő (cutoff) {#how-the-cutoff-is-interpreted}
 
-- A szűrő a **küldés dátumán** van, nem pedig azon, hogy mikor archiválták az üzenetet. Az archiválás időbélyeg (archived-at timestamp) az archiválási futtatás ideje, és nem jelent semmit a lezárási időpont szempontjából.
-- Egy relatív ablak, mint például "az utolsó tizenkét hónap", **fix dátumra kerül megoldásra, amikor a feladat létrehozása történik**. Egy feladat hosszú ideig futhat, majd később ismétlődhet, és minden alkalommal ugyanazokat az e-maileket kellene kiválasztnia; egy tárolt relatív ablak eltolódna az időben.
-- A lezárási időpontokat a **konfigurált megjelenítési időzónában** értelmezik, ugyanabban, amit a keresőfelület mutat, az alsó határ pedig az adott nap 00:00-tól kezdődően inclusiv van. A felső határ az egész napját magában foglalja. A relatív ablakok ("az utolsó N hónap") szintén ebben a megjelenítési időzónában kerülnek megoldásra, összhangban azzal, ahogyan a `SentDate` tárolódik.
+- A szűrő a **küldési dátumon** van, nem pedig azon, hogy mikor archiválták az üzenetet. Az archiválás idejét jelző időbélyeg (timestamp) az archiválási futtatás ideje, és nem jelent semmit a határidő (cutoff) szempontjából.
+- Egy relatív ablak, például "az elmúlt tizenkét hónap", **fix dátumra kerül megoldásra a feladat létrehozásakor**. Egy feladat hosszú ideig futhat és később meg is ismétlődhet, és minden alkalommal ugyanazokat a leveleket kellene kiválasztnia; egy tárolt relatív ablak eltolódna az idővel.
+- A határidőket a **konfigurált megjelenítési időzónában** értelmezik, ugyanabban, amelyiket a keresőképernyő is mutat, az alsó határ pedig az adott nap 00:00-tól kezdődően inclusiv van. A felső határ magában foglalja az egész napját. A relatív ablakok ("az elmúlt N hónap") szintén ebben a megjelenítési időzónában kerülnek megoldásra, összhangban azzal, ahogyan a `SentDate` tárolódik.
 
 ### Ismert korlátozás {#known-limitation}
 
-- Amikor a duplikáció-index eléri a `Offload:PrefetchMaxMessages` értéket, a körét csökkentik és logolják, ahelyett, hogy egyetlen mappával próbálkoznának újra. A `restrictToFolder` visszahivatkozást, amelyet az indexépítő kínál, jelenleg nem használja az offload útvonal; a limit növelése a támogatott megoldás.
+- Amikor a duplikáció-index eléri a `Offload:PrefetchMaxMessages` értéket, a körve csökkentésre kerül, és ezt logolják, ahelyett, hogy egyetlen mappával próbálkoznának újra. A `restrictToFolder` visszahivatkozást (fallback), amelyet az indexépítő kínál, jelenleg nem használja az offload útvonal; a határ növelése a támogatott megoldás.
 
 ## 📋 Migráció, lépésről lépésre {#a-migration-end-to-end}
 
-1. Hozzák létre a célpostafiókokat. Több egyszerre az [Account Import](Account-Import.md) oldalon található CSV tömegimport segítségével.
-2. Konfigurálja a `Offload:ExcludedSourceFolders` és `Offload:FolderRenameMap` beállításokat. Mindkettő alapértelmezetten üres, így ennek kihagyása a spam mappákat is migrálja, és duplikált speciális mappákat hoz létre.
-3. Ellenőrizze, hogy minden forráspostafiók teljes körűen archivált-e, mielőtt elindítja az offload-ot.
-4. **Tesztelje mindent dry run módban.** Ellenőrizze a számokat és a megoldott célmappaneveket, mielőtt bármit leírna.
-5. Valódi futtatás. Kezdje 2-es értékkel a `MaxConcurrentJobs`-nél, és csak azután emelje, ha látja, hogyan bán a cél szerver a terheléssel; a Dovecot korlátozza az egyszerre elérhető kapcsolatokat felhasználónként és IP-címenként.
-6. Ismételje meg a futtatást a ellenőrzés érdekében. Olyan eredményt várjon, hogy semmi nem került hozzáadásra, és minden már jelen volt.
+1. Hozzák létre a célpostafiókokat. Több egyszerre a [Account Import](Account-Import.md) dokumentációban található CSV tömegimport segítségével.
+2. Konfigurálják a `Offload:ExcludedSourceFolders` és `Offload:FolderRenameMap` beállításokat. Mindkettő alapértelmezetten üres, így az elhagyásuk a spam mappákat is migráltatja, és duplikált speciális mappákat hoz létre.
+3. Ellenőrizzék, hogy minden forráspostafiók teljes körűen archivált-e, mielőtt elindítják az offloadot.
+4. **Mindenet dry run módban teszteljenek.** Ellenőrizzék a számokat és a megoldott célmappaneveket, mielőtt bármit írnának.
+5. Valódi futtatás. Kezdje a `MaxConcurrentJobs` értékkel 2-vel, és csak azután emelje növelve, miután megfigyelték, hogyan bán a cél szerver; a Dovecot korlátozza az egyszerre elérhető kapcsolatok számát felhasználónként és IP-címenként.
+6. Ismételjék meg a futtatást a ellenőrzés érdekében. A várt eredmény: semmi nem kerül hozzáadásra, minden üzenet már jelen van.
 7. Tiltson le a forrásfiókokat.
 
-A sebességt a `BatchOperation:PauseBetweenEmailsMs` korlátozza, amely alapértelmezetten 50 ms, így legfeljebb másodpercenként tíz hozzáadást (append) tesz lehetővé, mielőtt a szerver válaszidejét (latency) számolni kellene.
+A sebességt a `BatchOperation:PauseBetweenEmailsMs` korlátozza, amely alapértelmezetten 50 ms, így legfeljebb másodpercenként húsz hozzáadást tesz lehetővé a szerver válaszidejének figyelembevétele előtt.
 
 ## 🔍 Mit jelentenek a számlálók {#what-the-counters-mean}
 
-| Számláló | Jelentés |
+| Számláló | Jelentése |
 |---|---|
-| Appended | A célba írt üzenetek száma. Dry run esetén az, ami meg lett volna írva. |
-| Already present | A célban már meglévő üzenetek száma, bármelyik szempont alapján. |
+| Appended | A célba írt adatok. Dry run esetén az, ami meg lett volna írva. |
+| Already present | A célpostafiók már tartalmazta az adatot valamelyik szempont alapján. |
 | of those by fingerprint | Hányat ismertek fel az ujjlenyomat alapján a Message-ID helyett. |
-| Excluded folder | Azok, amiket kihagyott, mert a forrásmappa kizárásra került. |
-| Failed | Azok, amelyek nem íródhattak hozzá. |
+| Excluded folder | Kihagyva, mert a forrásmappa kizárásra került. |
+| Failed | Nem sikerült hozzáadni. |
 
-Figyelmeztetés jelenik meg, ha a duplikáció-index nem fedte le a teljes célpostafiókot, ami akkor fordul elő, ha a érték meghaladja a `PrefetchMaxMessages`-et, vagy ha egy mappát nem lehet elolvasni. Ebben az állapotban egy ismételt futtatás hozzáadhat olyan leveleket, amelyek már jelen vannak azokban a részekben, amik nem kerültek indexelésre.
+Figyelmeztetés jelenik meg, ha a duplikáció-index nem fedte le a teljes célpostafiókot, ami akkor fordul elő, ha a érték meghaladja a `PrefetchMaxMessages`-et, vagy ha egy mappát nem lehet elolvasni. Ebben az állapotban egy ismételt futtatás hozzáadhat olyan leveleket is, amelyek már jelen vannak azokban a részekben, amelyeket nem indexeltek.
 
 ## ⚠️ Megjegyzések és korlátok {#notes-and-limits}
 
-- A visszaállított levelek mostantól az **eredeti kézbesítési idejüket** viszik IMAP belső dátumként, amit a üzenet `Received` lánca alapján vesznek fel, és ha ez nem áll rendelkezésre, a küldés dátumára térnek vissza. Korábban az archiválás időpontját noртоák, ami megszakította a szerver oldali érkezési sorrendet és minden korábbi alapú szabályt a célpostafiókban.
-- Mivel az ismételt futtatás kihagyja, ami már jelen van, egy hibás belső dátum nem javítható újra futtatással: az üzeneteket felismeri és kihagyja. Ezt a helyesre kell állítani a tényleges futtatás előtt, vagy törölje az érintett üzeneteket a célban, és futtassa újra.
+- A visszaállított levelek mostantól az **eredeti kézbesítési idejüket** viszik IMAP belső dátumként, amit a üzenet `Received` lánca alapján határoznak meg, és ha ez nem lehetséges, a küldési dátumra térnek vissza. Korábban az archiválás idejét nőzték, ami megszakította a szerver oldali érkezési idő szerinti rendezést és minden korábbi, életkor alapú szabályt a célpostafiókban.
+- Mivel az ismételt futtatás kihagyja azt, ami már jelen van, egy hibás belső dátum nem javítható újraindítással: az üzeneteket felismeri és kihagyja őket. Ezt a gyártás előtti futtatás előtt pontosítsák le, vagy töröljék az érintett üzeneteket a célpostafiókban, és futtassák újra a folyamatot.
 - A Microsoft 365 nem támogatott offload célként.
-- A duplikáció-érzékelés csak azt ismerheti fel, amit a célpostafiókban lát. Azokat az e-maileket, amelyek más úton értek el a célhoz, csak akkor fogja elkapni, ha a két szempont véletlenül egyezik meg velük.
+- A duplikáció-érzékelés csak azt ismerheti fel, amit a célpostafiókban lát. Az olyan levelek, amelyek más úton értek el a célhoz, csak akkor kerülnek lefedésre, ha a két szempont véletlenül egyezik velük.
