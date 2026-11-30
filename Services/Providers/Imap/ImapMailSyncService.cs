@@ -1539,12 +1539,11 @@ namespace MailArchiver.Services.Providers.Imap
 
                                 // Subject and date must match too, otherwise a mail with a
                                 // reused Message-ID is deleted without being archived (#622).
-                                // Null bytes are removed like PreCleanMessage does before archiving.
                                 var envelopeDate = summary.Envelope?.Date;
                                 var archivedMatch = new MessageIdMatch(
                                     candidateMessageIds,
                                     isHeaderMessageId: !string.IsNullOrEmpty(rawMessageId),
-                                    MailContentHelper.RemoveNullBytes(summary.Envelope?.Subject),
+                                    summary.Envelope?.Subject,
                                     envelopeDate.HasValue ? _dateTimeHelper.ConvertToDisplayTimeZone(envelopeDate.Value) : null);
 
                                 var isArchived = await archivedMatch.AnyConfirmedAsync(_context.ArchivedEmails
