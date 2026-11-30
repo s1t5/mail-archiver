@@ -13,7 +13,9 @@ There are two distinct synchronization modes:
 | **Quick Sync** (incremental) | Every sync cycle (per-account interval) | Only new/changed messages since the last successful sync |
 | **Full Sync** (resync) | New account, manual button, `AlwaysForceFullSync`, or per-account / global Full Sync interval | Every message in every non-excluded folder |
 
-Both modes are safe to run repeatedly – Mail Archiver detects duplicates (by `MessageId`, or by From/To/Subject/SentDate when the `MessageId` is missing) and skips messages that are already archived.
+Both modes are safe to run repeatedly – Mail Archiver detects duplicates and skips messages that are already archived. A mail counts as a duplicate when the `MessageId` is already in the archive and the subject and send date agree within one day; if either date is unknown, only the subject is compared. The M365 sync and the EML/MBOX import additionally treat a message as a duplicate when sender, recipients, subject and send time match within two seconds, which catches the same mail arriving with a different `MessageId` from another source.
+
+The one-day window is deliberate, because older rows can be stored with a timezone offset. The trade-off is that a sender who reuses a `MessageId` for a daily mail with an unchanged subject can still be mistaken for a duplicate when the two sends are less than a day apart.
 
 ---
 
