@@ -137,7 +137,9 @@ namespace MailArchiver.Services.Shared
 
         /// <summary>
         /// Allowed send date difference for a Message-ID match. One day, because older rows can
-        /// be off by a timezone offset.
+        /// be off by a timezone offset. The bound is a deliberate trade-off: a sender reusing a
+        /// Message-ID for an unchanged subject more often than once a day is still mistaken for
+        /// a duplicate, while mails a full day or more apart never are.
         /// </summary>
         public const double MessageIdDateToleranceSeconds = 24 * 60 * 60;
 
