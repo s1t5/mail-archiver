@@ -236,7 +236,7 @@ namespace MailArchiver.Services.Providers.Graph
         /// Message-ID check for a Graph message, used by the duplicate check and by the deletion
         /// after archiving. Only an InternetMessageId counts as a header ID.
         /// </summary>
-        public MessageIdMatch CreateMessageIdMatch(Message message, IEnumerable<string> messageIdCandidates)
+        internal MessageIdMatch CreateMessageIdMatch(Message message, IEnumerable<string> messageIdCandidates)
             => new(
                 messageIdCandidates,
                 isHeaderMessageId: !string.IsNullOrEmpty(MailContentHelper.NormalizeMessageId(message.InternetMessageId)),

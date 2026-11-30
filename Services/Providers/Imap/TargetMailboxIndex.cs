@@ -58,6 +58,10 @@ namespace MailArchiver.Services.Providers.Imap
         /// <summary>Folders read into the index.</summary>
         public int IndexedFolders { get; private set; }
 
+        /// <summary>Messages with a Message-ID in the index, including the extra entries of reused IDs.</summary>
+        private int MessageIdEntryCount =>
+            _messageIds.Count + _reusedMessageIds.Values.Sum(entries => entries.Count);
+
         /// <summary>
         /// True when the message cap was reached and the index therefore covers less than the
         /// whole mailbox. Duplicate detection is correspondingly narrower, and this is logged
@@ -142,8 +146,8 @@ namespace MailArchiver.Services.Providers.Imap
 
             logger.LogInformation(
                 "Target mailbox index built: {Messages} messages across {Folders} folders, " +
-                "{MessageIdKeys} Message-ID keys, {Fingerprints} fingerprints, scope reduced: {Reduced}",
-                index.IndexedMessages, index.IndexedFolders, index._messageIds.Count,
+                "{MessageIdEntries} Message-ID entries, {Fingerprints} fingerprints, scope reduced: {Reduced}",
+                index.IndexedMessages, index.IndexedFolders, index.MessageIdEntryCount,
                 index._fingerprints.Count, index.ScopeReduced);
 
             return index;
