@@ -13,8 +13,8 @@ Arquivo de e-mail existente **através da interface web**. Existem dois formulá
 | **Import MBox** | `.mbox`, `.mbx` | Cada mensagem no arquivo é importada para **uma** Pasta que você escolher |
 | **Import EML** | `.zip` contendo arquivos `.eml` | A **estrutura de Pastas dentro do ZIP** decide onde cada mensagem será colocada |
 
-Ambos os formulários arquivam as mensagens em uma Conta Mail Archiver existente, ambos funcionam como
-**background jobs** e ambos **ignoram duplicatas automaticamente** — importar
+Ambos os formulários arquivam as mensagens em uma Conta Mail Archiver existente, ambos são executados como
+**background jobs** e ambos **pulam duplicatas automaticamente** — importar
 o mesmo arquivo duas vezes não cria uma segunda cópia.
 
 > 💡 **Dica**: Se o seu Arquivo já estiver no servidor como um arquivo, prefira o
@@ -43,13 +43,13 @@ backups no estilo `mbox`.
 | **Target Account** | A Conta Mail Archiver que recebe as mensagens |
 | **Target Folder** | A Pasta para a qual as mensagens são importadas. Escolha uma da lista de pastas existentes da conta ou digite um novo nome — uma pasta que ainda não existe é **criada automaticamente** durante a importação. O padrão é `INBOX`. |
 
-Todas as mensagens no arquivo são importadas para essa única pasta de destino. O arquivo MBox
-em si não carrega informações de pasta, portanto a estrutura da Caixa de correio original
+Todas as mensagens no arquivo são importadas para essa única pasta de destino. O próprio arquivo MBox
+não contém informações de pasta, portanto a estrutura da Caixa de correio original
 não é reconstruída — se você precisar disso, use a rota EML/ZIP.
 
 ## 🗂️ Import EML {#import-eml}
 
-A importação EML espera um **Arquivo ZIP** cujos itens são arquivos `.eml`.
+A importação EML espera um **Arquivo ZIP** cujos itens sejam arquivos `.eml`.
 
 - Arquivos `.eml` na **raiz** do ZIP são importados para `INBOX`.
 - Arquivos `.eml` em uma **subpasta** são importados para uma pasta com o **mesmo
@@ -68,7 +68,7 @@ mailbox.zip
 ```
 
 restaura a árvore de pastas junto com as mensagens. Arquivos `.eml` individuais podem ser
-enviados envolvendo-os em um ZIP primeiro (`zip emails.zip *.eml`).
+enviados ao envolvê-los em um ZIP primeiro (`zip emails.zip *.eml`).
 
 ## ⚙️ Comportamento compartilhado {#shared-behaviour}
 
@@ -78,16 +78,17 @@ Ambos os formulários se comportam da mesma maneira assim que você pressiona **
   O formulário mostra o limite atual ao lado do seletor de arquivos.
 - **Processamento em segundo plano** — o upload é colocado em uma fila como um job; você não precisa
   manter o navegador aberto.
-- **Tratamento de duplicatas** — mensagens que já estão no Arquivo são ignoradas
-  e contadas separadamente. As duplicatas são identificadas pelo cabeçalho `Message-ID`.
-- **Entrada malformada** — arquivos ilegíveis são ignorados individualmente e relatados na
+- **Tratamento de duplicatas** — mensagens que já estão no Arquivo são puladas
+  e contadas separadamente. As duplicatas são identificadas pelo cabeçalho `Message-ID`,
+  o assunto e a data de envio (dentro de um dia).
+- **Entrada malformada** — arquivos ilegíveis são pulados individualmente e relatados na
   página de status em vez de abortar toda a importação.
 - **Progresso** — você é levado diretamente para a página de status do job, que mostra o
   ID do job, nome do arquivo, tamanho do arquivo, status, mensagens processadas/totais e as
   contagens em execução. O mesmo job também aparece na página [Jobs](BackgroundJobs.md).
 - **Cancelamento** — uma importação em execução pode ser cancelada a partir de sua página de status. As
   mensagens importadas até aquele ponto permanecem no Arquivo.
-- **Trilha de auditoria** — a importação é escrita no [access log](Logs.md), e o
+- **Trilha de auditoria** — a importação é registrada no [access log](Logs.md), e o
   valor de armazenamento por conta é atualizado posteriormente (veja
   [Per-Account Storage](AccountStorage.md)).
 
@@ -96,9 +97,9 @@ Ambos os formulários se comportam da mesma maneira assim que você pressiona **
 `Queued` → `Running` → `Completed` / `Failed` / `Cancelled`
 
 Um job finalizado informa quantas mensagens foram importadas, quantas falharam e quantas
-foram ignoradas como duplicatas — por exemplo
+foram puladas como duplicatas — por exemplo
 *"1420 imported, 3 failed, 87 duplicates"*. Em uma importação bem-sucedida, o arquivo enviado
-é excluído do servidor; entradas que falharam são mantidas durante a vida útil do
+é excluído do servidor; entradas que falharam são mantidas durante o tempo de vida do
 job para que você possa ver o que foi rejeitado.
 
 ## ⚠️ Coisas para prestar atenção {#things-to-watch-out-for}
@@ -108,7 +109,7 @@ job para que você possa ver o que foi rejeitado.
   apenas `.mbox` e `.mbx`.
 - **"0 imported, N duplicates"** — isso não é um erro. As mensagens já estão
   no Arquivo, provavelmente de uma importação ou Sincronização anterior da mesma fonte.
-- **Arquivos muito grandes** — um arquivo MBox é lido mensagem por mensagem, portanto um
+- **Arquivos muito grandes** — um arquivo MBox é lido mensagem por mensagem, então um
   arquivo de vários gigabytes leva um tempo, mesmo em segundo plano. Acompanhe o progresso na
   página de status em vez de fazer o upload novamente.
 - **Espaço livre em disco** — o arquivo enviado é armazenado temporariamente no servidor e
