@@ -25,14 +25,22 @@ public class ReusedMessageIdImapImportTests
     private const string ReusedId = "reused-622@outlook.example";
     private static readonly DateTimeOffset FirstSent = new(2026, 3, 4, 9, 0, 0, TimeSpan.Zero);
 
-    private static MimeMessage Mail(string subject, DateTimeOffset sent)
+    private static readonly DateTimeHelper Helper =
+        new(Options.Create(new TimeZoneOptions { DisplayTimeZoneId = "Europe/Berlin" }));
+
+    private static MimeMessage Mail(string subject, DateTimeOffset sent, string? messageId = ReusedId)
     {
-        var m = new MimeMessage { MessageId = ReusedId, Subject = subject, Date = sent };
+        var m = new MimeMessage { Subject = subject, Date = sent };
+        if (messageId != null) m.MessageId = messageId;
+        else m.Headers.Remove(HeaderId.MessageId);
         m.From.Add(new MailboxAddress("", "sender@outlook.example"));
         m.To.Add(new MailboxAddress("", "me@test.local"));
         m.Body = new TextPart("plain") { Text = subject };
         return m;
     }
+
+    private static MimeMessage MailWithId(string? messageId, string subject, DateTimeOffset sent)
+        => Mail(subject, sent, messageId);
 
     private Task RunAsync(Func<MailArchiverDbContext, MailAccount, Task> test)
         => TestMailAccounts.RunWithAccountAsync(_fixture, ProviderType.IMAP, test);
@@ -123,6 +131,71 @@ public class ReusedMessageIdImapImportTests
         var again = await importer.ImportEmailToDatabase(Mail("Reminder", FirstSent), account, "job", "INBOX");
 
         Assert.True(again.AlreadyExists);
+        Assert.Equal(1, await CountAsync(ctx, account));
+    });
+
+    [Fact]
+    public Task Import_DifferentMessageIdSameEnvelope_IsImported() => RunAsync(async (ctx, account) =>
+    {
+        // #637: two real but different Message-IDs are two different mails.
+        var importer = CreateImporter();
+
+        Assert.True((await importer.ImportEmailToDatabase(
+            MailWithId("id-a@outlook.example", "Reminder", FirstSent), account, "job", "INBOX")).Success);
+        var second = await importer.ImportEmailToDatabase(
+            MailWithId("id-b@outlook.example", "Reminder", FirstSent.AddSeconds(1)), account, "job", "INBOX");
+
+        Assert.True(second.Success);
+        Assert.Equal(2, await CountAsync(ctx, account));
+    });
+
+    [Fact]
+    public Task Import_FallbackStoredIdSameEnvelope_IsDuplicate() => RunAsync(async (ctx, account) =>
+    {
+        // The archived row never had a real ID, so the incoming real ID may still be the same
+        // mail (mbox export without the header, IMAP with it).
+        await TestMailAccounts.SeedRowAsync(ctx, account,
+            "generated-abcdefghijklmnop@mail-archiver.local", "Reminder",
+            Helper.ConvertToDisplayTimeZone(FirstSent));
+
+        var importer = CreateImporter();
+        var result = await importer.ImportEmailToDatabase(
+            MailWithId("id-b@outlook.example", "Reminder", FirstSent.AddSeconds(1)), account, "job", "INBOX");
+
+        Assert.True(result.AlreadyExists);
+        Assert.Equal(1, await CountAsync(ctx, account));
+    });
+
+    [Fact]
+    public Task Import_LegacyStoredIdSameEnvelope_IsDuplicate() => RunAsync(async (ctx, account) =>
+    {
+        // The fallback key the archive wrote before the deterministic generator existed
+        // embeds the rendered addresses, so it carries an '@'; it is still archive
+        // generated and must count as a fallback row (#637).
+        await TestMailAccounts.SeedRowAsync(ctx, account,
+            "sender@outlook.example-me@test.local-Reminder-638000000000000000", "Reminder",
+            Helper.ConvertToDisplayTimeZone(FirstSent));
+
+        var importer = CreateImporter();
+        var result = await importer.ImportEmailToDatabase(
+            MailWithId("id-b@outlook.example", "Reminder", FirstSent.AddSeconds(1)), account, "job", "INBOX");
+
+        Assert.True(result.AlreadyExists);
+        Assert.Equal(1, await CountAsync(ctx, account));
+    });
+
+    [Fact]
+    public Task Import_NoHeaderIdSameEnvelope_IsDuplicate() => RunAsync(async (ctx, account) =>
+    {
+        // #90: one side has no real Message-ID, so the fingerprint still carries it.
+        await TestMailAccounts.SeedRowAsync(ctx, account, ReusedId, "Reminder",
+            Helper.ConvertToDisplayTimeZone(FirstSent));
+
+        var importer = CreateImporter();
+        var result = await importer.ImportEmailToDatabase(
+            MailWithId(null, "Reminder", FirstSent.AddSeconds(1)), account, "job", "INBOX");
+
+        Assert.True(result.AlreadyExists);
         Assert.Equal(1, await CountAsync(ctx, account));
     });
 }

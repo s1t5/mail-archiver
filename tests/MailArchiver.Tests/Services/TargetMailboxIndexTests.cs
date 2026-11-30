@@ -135,6 +135,43 @@ public class TargetMailboxIndexTests
     }
 
     [Fact]
+    public void Match_RealMessageIdsDiffer_DoesNotUseFingerprint()
+    {
+        // #637: two real but different Message-IDs are two different mails, even when the
+        // envelope and send time agree.
+        var index = NewIndex();
+        index.AddRaw("<a@x.com>", "alice@x.com", "bob@y.com", "Hi", Sent);
+
+        Assert.Equal(OffloadMatchKind.None,
+            index.Match(Row("<b@x.com>", "alice@x.com", "bob@y.com", "Hi", Sent.AddSeconds(1))));
+    }
+
+    [Fact]
+    public void Match_RealArchivedIdAgainstFallbackTarget_StillUsesFingerprint()
+    {
+        // One side has no real ID, so the fingerprint is allowed (#90).
+        var index = NewIndex();
+        index.AddRaw(null, "alice@x.com", "bob@y.com", "Hi", Sent);
+
+        Assert.Equal(OffloadMatchKind.Fingerprint,
+            index.Match(Row("<b@x.com>", "alice@x.com", "bob@y.com", "Hi", Sent.AddSeconds(1))));
+    }
+
+    [Fact]
+    public void Match_LegacyArchivedIdAgainstRealTarget_StillUsesFingerprint()
+    {
+        // The fallback key the archive wrote before the deterministic generator existed
+        // embeds the rendered addresses, so it carries an '@'; it is still archive
+        // generated and must count as a fallback row (#637).
+        var index = NewIndex();
+        index.AddRaw("<b@x.com>", "alice@x.com", "bob@y.com", "Hi", Sent);
+
+        Assert.Equal(OffloadMatchKind.Fingerprint,
+            index.Match(Row("alice@x.com-bob@y.com-Hi-638000000000000000",
+                "alice@x.com", "bob@y.com", "Hi", Sent.AddSeconds(1))));
+    }
+
+    [Fact]
     public void Match_Fingerprint_OneSecondApart_StillMatches()
     {
         var index = NewIndex();

@@ -968,10 +968,8 @@ namespace MailArchiver.Services.Providers.Graph
                                     // Subject and date must match too, otherwise a mail with a
                                     // reused Message-ID is deleted without being archived (#622).
                                     var archivedMatch = _archiver.CreateMessageIdMatch(message, messageIdCandidates);
-                                    var isArchived = await archivedMatch.AnyConfirmedAsync(_context.ArchivedEmails
-                                        .AsNoTracking()
-                                        .Where(e => e.MailAccountId == account.Id)
-                                        .Where(archivedMatch.Candidates));
+                                    var isArchived = await DeletionGate.IsArchivedAsync(
+                                        _context.ArchivedEmails, account.Id, archivedMatch, CancellationToken.None);
 
                                     if (isArchived)
                                     {

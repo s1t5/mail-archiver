@@ -42,8 +42,11 @@ namespace MailArchiver.Services.Providers.Imap
         // The second criterion needs a range comparison on the send time, so its timestamps
         // cannot be folded into the key. Quantising into two second buckets is not equivalent:
         // two copies of the same message one second apart can land in different buckets, and
-        // then the match silently never fires.
-        private readonly Dictionary<long, List<DateTime>> _fingerprints = new();
+        // then the match silently never fires. The fallback flag records whether that message
+        // had no real Message-ID, so the fingerprint cannot pair two different real IDs (#637).
+        private readonly Dictionary<long, List<FingerprintEntry>> _fingerprints = new();
+
+        private readonly record struct FingerprintEntry(DateTime Timestamp, bool IsFallbackMessageId);
 
         private readonly DateTimeHelper _dateTimeHelper;
 
@@ -226,7 +229,8 @@ namespace MailArchiver.Services.Providers.Imap
                         envelope.From?.Mailboxes.Select(m => m.Address),
                         envelope.To?.Mailboxes.Select(m => m.Address),
                         envelope.Subject),
-                    TimestampForEnvelope(envelope.Date, summary.InternalDate));
+                    TimestampForEnvelope(envelope.Date, summary.InternalDate),
+                    MailMatchKey.IsFallbackMessageId(envelope.MessageId));
             }
         }
 
@@ -286,22 +290,25 @@ namespace MailArchiver.Services.Providers.Imap
                    && MailMatchKey.SentDatesConfirmMessageIdMatch(entry.SentDate, sentDate);
         }
 
-        private void AddFingerprint(long key, DateTime timestamp)
+        private void AddFingerprint(long key, DateTime timestamp, bool isFallbackMessageId)
         {
-            if (_fingerprints.TryGetValue(key, out var timestamps))
+            var entry = new FingerprintEntry(timestamp, isFallbackMessageId);
+            if (_fingerprints.TryGetValue(key, out var entries))
             {
-                timestamps.Add(timestamp);
+                entries.Add(entry);
             }
             else
             {
-                _fingerprints[key] = new List<DateTime> { timestamp };
+                _fingerprints[key] = new List<FingerprintEntry> { entry };
             }
         }
 
         /// <summary>
         /// Whether the target mailbox already holds this archived message, and by which
         /// criterion. The Message-ID is tried first because it is by far the more reliable of
-        /// the two; the fingerprint exists for the rows whose stored Message-ID is unusable.
+        /// the two. The fingerprint exists for the rows whose stored Message-ID is unusable and
+        /// is only allowed when at least one side is such a fallback; two different real
+        /// Message-IDs are two different mails (#637).
         /// </summary>
         public OffloadMatchKind Match(ArchivedEmail email)
         {
@@ -312,12 +319,14 @@ namespace MailArchiver.Services.Providers.Imap
                 return OffloadMatchKind.MessageId;
             }
 
+            var archivedIsFallback = MailMatchKey.IsFallbackMessageId(email.MessageId);
             var fingerprint = MailMatchKey.FingerprintKeyFromStored(email);
-            if (_fingerprints.TryGetValue(fingerprint, out var timestamps))
+            if (_fingerprints.TryGetValue(fingerprint, out var entries))
             {
-                foreach (var candidate in timestamps)
+                foreach (var entry in entries)
                 {
-                    if (MailMatchKey.WithinTolerance(candidate, email.SentDate))
+                    if ((archivedIsFallback || entry.IsFallbackMessageId)
+                        && MailMatchKey.WithinTolerance(entry.Timestamp, email.SentDate))
                     {
                         return OffloadMatchKind.Fingerprint;
                     }
@@ -340,7 +349,8 @@ namespace MailArchiver.Services.Providers.Imap
                 AddMessageId(messageIdKey.Value, MailMatchKey.SubjectKeyFromStored(email.Subject), email.SentDate);
             }
 
-            AddFingerprint(MailMatchKey.FingerprintKeyFromStored(email), email.SentDate);
+            AddFingerprint(MailMatchKey.FingerprintKeyFromStored(email), email.SentDate,
+                MailMatchKey.IsFallbackMessageId(email.MessageId));
             IndexedMessages++;
         }
 
@@ -354,7 +364,8 @@ namespace MailArchiver.Services.Providers.Imap
         {
             var key = MailMatchKey.MessageIdKey(messageId);
             if (key.HasValue) AddMessageId(key.Value, MailMatchKey.SubjectKeyFromStored(subject), sentDate);
-            AddFingerprint(MailMatchKey.FingerprintKeyFromStored(from, to, subject), sentDate);
+            AddFingerprint(MailMatchKey.FingerprintKeyFromStored(from, to, subject), sentDate,
+                MailMatchKey.IsFallbackMessageId(messageId));
             IndexedMessages++;
         }
     }

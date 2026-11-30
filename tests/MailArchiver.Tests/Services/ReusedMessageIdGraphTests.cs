@@ -117,6 +117,73 @@ public class ReusedMessageIdGraphTests
     });
 
     [Fact]
+    public Task IncomingWithoutHeaderId_SameEnvelope_IsDuplicate() => RunAsync(async (ctx, account) =>
+    {
+        // #90: one side has no real Message-ID, so the fingerprint still carries it.
+        await SeedRowAsync(ctx, account, "Reminder", FirstSent);
+
+        var incoming = GraphMessage("Reminder", FirstSent.AddSeconds(1));
+        incoming.InternetMessageId = null;
+
+        var isDuplicate = await CreateArchiver(ctx).IsDuplicateAsync(
+            account.Id, "generated-abcdefghijklmnop@mail-archiver.local", incoming, "INBOX");
+
+        Assert.True(isDuplicate);
+    });
+
+    [Fact]
+    public Task FallbackStoredIdSameEnvelope_IsDuplicate() => RunAsync(async (ctx, account) =>
+    {
+        // The archived row never had a real ID, so the incoming real ID may still be the same
+        // mail (mbox export without the header, IMAP with it).
+        await TestMailAccounts.SeedRowAsync(ctx, account,
+            "generated-abcdefghijklmnop@mail-archiver.local", "Reminder",
+            Helper.ConvertToDisplayTimeZone(FirstSent));
+
+        var incoming = GraphMessage("Reminder", FirstSent.AddSeconds(1));
+        incoming.InternetMessageId = "<different-637@outlook.example>";
+
+        var isDuplicate = await CreateArchiver(ctx).IsDuplicateAsync(
+            account.Id, "different-637@outlook.example", incoming, "INBOX");
+
+        Assert.True(isDuplicate);
+    });
+
+    [Fact]
+    public Task LegacyStoredIdSameEnvelope_IsDuplicate() => RunAsync(async (ctx, account) =>
+    {
+        // The fallback key the archive wrote before the deterministic generator existed
+        // embeds the rendered addresses, so it carries an '@'; it is still archive
+        // generated and must count as a fallback row (#637).
+        await TestMailAccounts.SeedRowAsync(ctx, account,
+            "sender@outlook.example-me@test.local-Reminder-638000000000000000", "Reminder",
+            Helper.ConvertToDisplayTimeZone(FirstSent));
+
+        var incoming = GraphMessage("Reminder", FirstSent.AddSeconds(1));
+        incoming.InternetMessageId = "<different-637@outlook.example>";
+
+        var isDuplicate = await CreateArchiver(ctx).IsDuplicateAsync(
+            account.Id, "different-637@outlook.example", incoming, "INBOX");
+
+        Assert.True(isDuplicate);
+    });
+
+    [Fact]
+    public Task DifferentMessageIdSameEnvelope_IsNotDuplicate() => RunAsync(async (ctx, account) =>
+    {
+        // #637: two real but different Message-IDs are two different mails.
+        await SeedRowAsync(ctx, account, "Reminder", FirstSent);
+
+        var incoming = GraphMessage("Reminder", FirstSent.AddSeconds(1));
+        incoming.InternetMessageId = "<different-637@outlook.example>";
+
+        var isDuplicate = await CreateArchiver(ctx).IsDuplicateAsync(
+            account.Id, "different-637@outlook.example", incoming, "INBOX");
+
+        Assert.False(isDuplicate);
+    });
+
+    [Fact]
     public Task FolderMove_UpdatesTheMatchingRowOnly() => RunAsync(async (ctx, account) =>
     {
         var first = await SeedRowAsync(ctx, account, "Reminder", FirstSent, folder: "INBOX");

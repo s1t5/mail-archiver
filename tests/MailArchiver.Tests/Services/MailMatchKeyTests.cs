@@ -315,6 +315,35 @@ public class MailMatchKeyTests
         Assert.NotEqual(MailMatchKey.LooseSubject("Reminder: A"), MailMatchKey.LooseSubject("Reminder: B"));
     }
 
+    // ------------------------------------------------------------------ fallback Message-IDs
+
+    [Theory]
+    [InlineData("generated-RfI7OBcChOwOLxME@mail-archiver.local")]
+    [InlineData("legacy-RfI7OBcChOwOLxME@mail-archiver.local")]
+    [InlineData("mbox-import-123-4-638000000000000000")]
+    [InlineData("eml-import-123-4-638000000000000000")]
+    [InlineData("no-at-sign")]
+    [InlineData("")]
+    [InlineData(null)]
+    // Legacy fallback key the archive wrote before the deterministic generator existed:
+    // "{From}-{To}-{Subject}-{dateTicks}". The rendered addresses put an '@' inside it.
+    [InlineData("sender@outlook.example-me@test.local-Reminder-638000000000000000")]
+    [InlineData("John Doe <john@x.com>-Jane <jane@y.com>-Meeting invite-638770000000000000")]
+    [InlineData("a@b.c-x@y.z-(No Subject)-638000000000000000")]
+    public void IsFallbackMessageId_RecognisesGeneratedForms(string? messageId)
+        => Assert.True(MailMatchKey.IsFallbackMessageId(messageId));
+
+    [Theory]
+    [InlineData("<a@x.com>")]
+    [InlineData("a@x.com")]
+    [InlineData("reused-622@outlook.example")]
+    // A real ID whose local part carries ticks-like digits still ends with its domain.
+    [InlineData("id-638000000000000000@outlook.example")]
+    // The trailing digits are too short to be .NET date ticks.
+    [InlineData("user@host-638")]
+    public void IsFallbackMessageId_KeepsRealIds(string messageId)
+        => Assert.False(MailMatchKey.IsFallbackMessageId(messageId));
+
     // ------------------------------------------------------------------ hashing
 
     [Fact]

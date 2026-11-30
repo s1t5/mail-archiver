@@ -73,11 +73,18 @@ namespace MailArchiver.Services.Shared
                     messageIdCandidates, isHeaderMessageId: !string.IsNullOrEmpty(message.MessageId),
                     checkSubject, checkSentDate);
 
+                // Two real but different Message-IDs identify two different mails (#637). The
+                // envelope fingerprint may only decide a duplicate when at least one side has no
+                // real ID: the incoming message here, or a stored row the archive generated an
+                // ID for. Otherwise the Message-ID arm stands alone.
+                var fingerprint = messageIdMatch.IsHeaderMessageId
+                    ? ArchivedEmailMatch.ByFingerprintForFallbackStoredId(
+                        checkFrom, checkTo, checkSubject, checkSentDate)
+                    : ArchivedEmailMatch.ByFingerprint(checkFrom, checkTo, checkSubject, checkSentDate);
+
                 var exists = await messageIdMatch.AnyConfirmedAsync(context.ArchivedEmails
                     .Where(e => e.MailAccountId == account.Id)
-                    .Where(ArchivedEmailMatch.Or(
-                        messageIdMatch.Candidates,
-                        ArchivedEmailMatch.ByFingerprint(checkFrom, checkTo, checkSubject, checkSentDate))));
+                    .Where(ArchivedEmailMatch.Or(messageIdMatch.Candidates, fingerprint)));
 
                 if (exists)
                 {
