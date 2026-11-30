@@ -35,7 +35,7 @@ present instead. That has three practical consequences:
 
 Two criteria decide whether a message is already present, in this order:
 
-1. **Message-ID**, normalised. This does nearly all of the work.
+1. **Message-ID**, normalised, together with the subject and the send date. The date has to agree within one day; if either side has no usable date, only the subject is compared. This does nearly all of the work. As on the sync, a sender who reuses a `MessageId` for an unchanged subject more often than once a day can still be counted as present, in which case the mail is not appended to the target mailbox.
 2. **A fingerprint** over sender, recipients, subject and send time within two seconds. This
    covers the messages whose stored Message-ID is missing or malformed. Such messages cannot be
    restored with their original Message-ID at all, so without this second criterion they would

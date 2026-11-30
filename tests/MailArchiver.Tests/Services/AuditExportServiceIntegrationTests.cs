@@ -33,13 +33,15 @@ public class AuditExportServiceIntegrationTests
         public string EnvironmentName { get; set; } = "Development";
     }
 
-    private (AuditExportService Service, List<string> Logs) CreateService(MailArchiverDbContext sharedContext)
+    private (AuditExportService Service, List<string> Logs) CreateService()
     {
         var logs = new List<string>();
         var services = new ServiceCollection();
-        // Scoped DbContexts on the shared connection; the test cleans up its rows afterwards
+        // Scoped DbContexts, each on its own pooled connection: the background loop and the
+        // caller issue commands concurrently, which a single shared connection rejects
+        // (NpgsqlOperationInProgressException). The test cleans up its rows afterwards.
         services.AddDbContext<MailArchiverDbContext>(options => options
-            .UseNpgsql(sharedContext.Database.GetDbConnection())
+            .UseNpgsql(_fixture.ConnectionString)
             .ConfigureWarnings(w => w.Ignore(Microsoft.EntityFrameworkCore.Diagnostics.RelationalEventId.PendingModelChangesWarning)));
         services.AddScoped<IAccessLogService, AccessLogService>();
         services.AddSingleton<IOptions<TimeZoneOptions>>(_ =>
@@ -133,8 +135,7 @@ public class AuditExportServiceIntegrationTests
         AuditExportJob? current = null;
         try
         {
-            using var setupContext = _fixture.CreateContext();
-            var (service, logs) = CreateService(setupContext);
+            var (service, logs) = CreateService();
 
             // BackgroundService.ExecuteAsync only runs via the host; start it manually for the test
             using var hostCts = new CancellationTokenSource(TimeSpan.FromSeconds(120));
