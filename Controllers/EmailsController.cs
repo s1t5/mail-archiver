@@ -578,13 +578,12 @@ namespace MailArchiver.Controllers
                 return View("Details404");
             }
 
-            // For PDF files, we need to ensure they can be displayed inline
-            if (attachment.ContentType == "application/pdf")
-            {
-                // Add headers to ensure PDF can be displayed inline
-                Response.Headers.Add("Content-Disposition", "inline");
-                Response.Headers.Add("X-Content-Type-Options", "nosniff");
-            }
+            // Resolve a preview type at serve time so scanner PDFs and images
+            // labelled as application/octet-stream can still be shown inline.
+            // The archived ContentType is left unchanged; Attachment() still
+            // returns the original declared type.
+            var previewContentType = MailContentHelper.GetPreviewContentType(
+                attachment.ContentType, attachment.FileName, attachment.Content);
 
             // Videos are streamed by the browser, which requests byte ranges for playback
             // and seeking. Without range support some browsers refuse to play the file at all.
@@ -594,6 +593,14 @@ namespace MailArchiver.Controllers
                 Response.Headers.Add("Content-Disposition", "inline");
                 Response.Headers.Add("X-Content-Type-Options", "nosniff");
                 return File(attachment.Content, videoContentType, enableRangeProcessing: true);
+            }
+
+            if (previewContentType == "application/pdf"
+                || (previewContentType != null && previewContentType.StartsWith("image/", StringComparison.Ordinal)))
+            {
+                Response.Headers.Add("Content-Disposition", "inline");
+                Response.Headers.Add("X-Content-Type-Options", "nosniff");
+                return File(attachment.Content, previewContentType);
             }
 
             // Return the attachment content without forcing download

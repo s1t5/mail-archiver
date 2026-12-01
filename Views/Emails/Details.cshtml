@@ -172,6 +172,7 @@
                         <div class="d-md-none d-grid gap-2 mobile-attachments">
                             @foreach (var attachment in Model.Email.Attachments)
                             {
+                                var previewContentType = MailContentHelper.GetPreviewContentType(attachment.ContentType, attachment.FileName);
                                 var inlineVideoType = MailContentHelper.GetInlineVideoContentType(attachment.ContentType, attachment.FileName);
                                 var isInvoice = Model.XRechnungAttachmentIds.Contains(attachment.Id);
                                 var invoicePreviewUrl = isInvoice ? Url.Action("Inline", "InvoicePreview", new { emailId = Model.Email.Id, attachmentId = attachment.Id }) : null;
@@ -182,6 +183,7 @@
                                     data-attachment-id="@attachment.Id"
                                     data-filename="@attachment.FileName"
                                     data-content-type="@attachment.ContentType"
+                                    data-preview-content-type="@previewContentType"
                                     data-video-content-type="@inlineVideoType"
                                     data-invoice-preview-url="@invoicePreviewUrl"
                                     data-invoice-download-url="@invoiceDownloadUrl"
@@ -204,6 +206,7 @@
                             <div class="list-group">
                                 @foreach (var attachment in Model.Email.Attachments)
                                 {
+                                    var previewContentType = MailContentHelper.GetPreviewContentType(attachment.ContentType, attachment.FileName);
                                     var inlineVideoType = MailContentHelper.GetInlineVideoContentType(attachment.ContentType, attachment.FileName);
                                     var isInvoice = Model.XRechnungAttachmentIds.Contains(attachment.Id);
                                     var invoicePreviewUrl = isInvoice ? Url.Action("Inline", "InvoicePreview", new { emailId = Model.Email.Id, attachmentId = attachment.Id }) : null;
@@ -214,6 +217,7 @@
                                         data-attachment-id="@attachment.Id"
                                         data-filename="@attachment.FileName"
                                         data-content-type="@attachment.ContentType"
+                                        data-preview-content-type="@previewContentType"
                                         data-video-content-type="@inlineVideoType"
                                         data-invoice-preview-url="@invoicePreviewUrl"
                                         data-invoice-download-url="@invoiceDownloadUrl"
@@ -485,7 +489,8 @@
                 const emailId = this.getAttribute('data-email-id');
                 const attachmentId = this.getAttribute('data-attachment-id');
                 const fileName = this.getAttribute('data-filename');
-                const contentType = this.getAttribute('data-content-type');
+                const declaredContentType = this.getAttribute('data-content-type') || '';
+                const contentType = this.getAttribute('data-preview-content-type') || declaredContentType;
                 const videoContentType = this.getAttribute('data-video-content-type');
                 const downloadUrl = this.getAttribute('data-download-url');
                 const previewUrl = this.getAttribute('data-preview-url');
@@ -513,8 +518,8 @@
                 previewModal.show();
 
                 // Determine how to display based on content type
-                const isCalendar = contentType.startsWith('text/calendar')
-                    || contentType === 'application/ics'
+                const isCalendar = declaredContentType.startsWith('text/calendar')
+                    || declaredContentType === 'application/ics'
                     || fileName.toLowerCase().endsWith('.ics');
 
                 if (invoicePreviewUrl) {
@@ -562,7 +567,7 @@
                             videoFallback.classList.remove('d-none');
                         }, true);
                     }
-                } else if (contentType.startsWith('text/')) {
+                } else if (declaredContentType.startsWith('text/')) {
                     // Display text files
                     fetch(previewUrl)
                         .then(response => response.text())
