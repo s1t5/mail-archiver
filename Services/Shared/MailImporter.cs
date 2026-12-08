@@ -240,15 +240,27 @@ namespace MailArchiver.Services.Shared
 
                 // The row goes in first: the filesystem backend keys its file by the email id,
                 // which the database assigns. A Postgres-backed row carries its bytes along.
-                context.ArchivedEmails.Add(archivedEmail);
-                await context.SaveChangesAsync();
-
-                var storedRaw = _rawMessageStore.CreateRow(archivedEmail.Id, rawMessage);
-                if (storedRaw != null)
+                //
+                // A mail that could not be saved is taken out of the change tracker before its
+                // failure is reported. A pending insert would otherwise be retried by the next
+                // import's SaveChanges and fail there as well.
+                try
                 {
-                    archivedEmail.RawMessage = storedRaw;
-                    await _rawMessageStore.PersistAsync(storedRaw, rawMessage);
+                    context.ArchivedEmails.Add(archivedEmail);
                     await context.SaveChangesAsync();
+
+                    var storedRaw = _rawMessageStore.CreateRow(archivedEmail.Id, rawMessage);
+                    if (storedRaw != null)
+                    {
+                        archivedEmail.RawMessage = storedRaw;
+                        await _rawMessageStore.PersistAsync(storedRaw, rawMessage);
+                        await context.SaveChangesAsync();
+                    }
+                }
+                catch
+                {
+                    ArchivedEmailChangeTracker.DetachFailedSave(context, archivedEmail);
+                    throw;
                 }
 
                 return ImportResult.CreateSuccess();

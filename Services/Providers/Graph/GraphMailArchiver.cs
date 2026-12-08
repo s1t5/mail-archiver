@@ -49,7 +49,11 @@ namespace MailArchiver.Services.Providers.Graph
         /// <param name="isOutgoing">Whether the folder indicates outgoing mail.</param>
         /// <param name="folderName">The folder path for storage.</param>
         /// <param name="skipDuplicateCheck">Set to true when the caller has already performed the duplicate check.</param>
-        /// <returns>True if a new email was archived, false if it already existed.</returns>
+        /// <returns>
+        /// True if a new email was archived, false if it already existed. A mail that could not
+        /// be archived throws, so the caller can count the failure instead of reading it as a
+        /// duplicate. The same contract as EmailCoreService.ArchiveEmailAsync.
+        /// </returns>
         public async Task<bool> ArchiveGraphEmailAsync(
             GraphServiceClient graphClient,
             MailAccount account,
@@ -72,14 +76,23 @@ namespace MailArchiver.Services.Providers.Graph
             }
 
             // Build and persist the archived email
+            ArchivedEmail? archivedEmail = null;
+
+            // Set once the email row is committed. A failure before that point means the mail
+            // is not archived and reaches the caller as a failure. A failure after it leaves an
+            // archived mail without its stored original, which is kept as it is.
+            var emailRowCommitted = false;
+
             try
             {
                 _logger.LogDebug("Archiving new email {MessageId} for account {AccountName}", messageId, account.Name);
 
-                var (archivedEmail, rawCapture) = await BuildArchivedEmailAsync(graphClient, account, message, messageId, isOutgoing, folderName);
+                var (builtEmail, rawCapture) = await BuildArchivedEmailAsync(graphClient, account, message, messageId, isOutgoing, folderName);
+                archivedEmail = builtEmail;
 
                 _context.ArchivedEmails.Add(archivedEmail);
                 await _context.SaveChangesAsync();
+                emailRowCommitted = true;
 
                 // The id exists now, so a filesystem-backed original can be written and its
                 // metadata row added.
@@ -118,11 +131,31 @@ namespace MailArchiver.Services.Providers.Graph
 
                 return true;
             }
-            catch (Exception ex)
+            catch (Exception ex) when (emailRowCommitted)
             {
+                // The row exists, so the mail is archived; only its original is missing.
+                // Release whatever is still pending so the next save does not retry it.
+                if (archivedEmail != null)
+                {
+                    ArchivedEmailChangeTracker.DetachFailedSave(_context, archivedEmail);
+                }
+
                 _logger.LogError(ex, "Error archiving Graph API email: Subject={Subject}, From={From}, Error={Message}",
                     message.Subject, message.From?.EmailAddress?.Address, ex.Message);
                 return false;
+            }
+            catch (Exception ex)
+            {
+                // Nothing was committed. Take the failed mail out of the change tracker,
+                // otherwise every later SaveChanges retries the insert and fails the same way.
+                if (archivedEmail != null)
+                {
+                    ArchivedEmailChangeTracker.DetachFailedSave(_context, archivedEmail);
+                }
+
+                _logger.LogError(ex, "Error archiving Graph API email: Subject={Subject}, From={From}, Error={Message}",
+                    message.Subject, message.From?.EmailAddress?.Address, ex.Message);
+                throw;
             }
         }
 
@@ -231,9 +264,12 @@ namespace MailArchiver.Services.Providers.Graph
             }
             catch (Exception ex)
             {
+                // A failed check is not a duplicate. Returning true here "to be safe" skipped
+                // the mail without archiving it, and the sync moved past it. The caller counts
+                // the failed check like any other failed mail.
                 _logger.LogError(ex, "Error checking if email {MessageId} exists for account {AccountName}: {Message}",
                     messageId, accountId, ex.Message);
-                return true; // Treat as duplicate to be safe
+                throw;
             }
 
             return false;

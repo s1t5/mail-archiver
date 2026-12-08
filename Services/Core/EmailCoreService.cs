@@ -1702,6 +1702,14 @@ namespace MailArchiver.Services.Core
 
         #region Archiving
 
+        /// <summary>
+        /// Archives a message. Returns true when it was stored as a new email, and false when
+        /// it already exists. It also returns false when the email row was stored but its
+        /// original could not be; the mail is archived then, only the original is missing.
+        /// A mail that could not be archived throws, so the caller can count the failure. It
+        /// must not read false for that case: the mail would be treated as already archived
+        /// and never read again.
+        /// </summary>
         public async Task<bool> ArchiveEmailAsync(MailAccount account, MimeMessage message, bool isOutgoing, string? folderName = null,
             RawMessageCapture? rawMessage = null)
         {
@@ -2085,10 +2093,18 @@ namespace MailArchiver.Services.Core
 
                 archivedEmail.RawMessage = null;
 
+                // Set once the email row is committed. A failure before that point means the
+                // mail is not archived and has to reach the caller as a failure: the callers
+                // read false as "already archived" and move on, which skipped the mail without
+                // a trace. A failure after it leaves an archived mail without its stored
+                // original, which is kept as it is.
+                var emailRowCommitted = false;
+
                 try
                 {
                     _context.ArchivedEmails.Add(archivedEmail);
                     await _context.SaveChangesAsync();
+                    emailRowCommitted = true;
 
                     // The row is in place, so the id exists; a filesystem-backed original is
                     // written now and its metadata row added in a second save.
@@ -2125,17 +2141,30 @@ namespace MailArchiver.Services.Core
 
                     return true; // Neue E-Mail erfolgreich archiviert
                 }
-                catch (Exception ex)
+                catch (Exception ex) when (emailRowCommitted)
                 {
+                    // The row exists, so the mail is archived; only its original is missing.
+                    // Release whatever is still pending so the next save does not retry it.
+                    ArchivedEmailChangeTracker.DetachFailedSave(_context, archivedEmail);
                     _logger.LogError(ex, "Error saving archived email to database: {Subject}, {Message}", subject, ex.Message);
                     return false;
+                }
+                catch (Exception)
+                {
+                    // Nothing was committed. Take the failed mail out of the change tracker,
+                    // otherwise every later SaveChanges of this batch retries the insert and
+                    // fails the same way. The caller counts the mail as failed and does not
+                    // advance past it.
+                    ArchivedEmailChangeTracker.DetachFailedSave(_context, archivedEmail);
+                    throw;
                 }
             }
             catch (Exception ex)
             {
+                // Not a duplicate: the mail was not archived. The caller has to see the failure.
                 _logger.LogError(ex, "Error archiving email: Subject={Subject}, From={From}, Error={Message}",
                     message.Subject, message.From, ex.Message);
-                return false;
+                throw;
             }
         }
 
