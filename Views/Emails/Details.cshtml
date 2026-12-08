@@ -532,7 +532,10 @@
                         });
                 } else if (contentType.startsWith('image/')) {
                     // Display image directly
-                    previewContent.innerHTML = `<img src="${previewUrl}" class="img-fluid" alt="${fileName}" style="max-height: 70vh;">`;
+                    // The file name comes from the mail sender, so it is escaped like every other
+                    // interpolated value below. Unescaped, a name such as x" onerror="…" would run
+                    // script in the application's origin as soon as the recipient opens the preview.
+                    previewContent.innerHTML = `<img src="${previewUrl}" class="img-fluid" alt="${escapeHtml(fileName)}" style="max-height: 70vh;">`;
                 } else if (contentType === 'application/pdf') {
                     // Display PDF using iframe
                     previewContent.innerHTML = `<iframe src="${previewUrl}" type="application/pdf" width="100%" height="600px" />`;
