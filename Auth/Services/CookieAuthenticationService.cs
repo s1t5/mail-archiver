@@ -92,6 +92,58 @@ namespace MailArchiver.Auth.Services
 
         private async Task SignInAsync(User user, bool rememberMe)
         {
+            var mustChangePassword = UsesBootstrapPassword(user);
+
+            if (mustChangePassword)
+            {
+                _logger.LogWarning(
+                    "User '{Username}' signed in with the bootstrap password from the configuration; " +
+                    "the password has to be changed before anything else",
+                    user.Username);
+            }
+
+            var claimsPrincipal = BuildPrincipal(user, rememberMe, mustChangePassword);
+
+            // Configure authentication properties
+            var authProperties = new AuthenticationProperties
+            {
+                IsPersistent = rememberMe,
+                ExpiresUtc = rememberMe ? DateTimeOffset.UtcNow.AddDays(7) : DateTimeOffset.UtcNow.AddMinutes(_authOptions.SessionTimeoutMinutes),
+                IssuedUtc = DateTimeOffset.UtcNow
+            };
+
+            // Sign in the user using ASP.NET Core authentication
+            await _httpContextAccessor.HttpContext.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, claimsPrincipal, authProperties);
+        }
+
+        /// <summary>
+        /// Whether the account still signs in with the password configured as
+        /// <c>Authentication:Password</c>. That password is published together with the
+        /// application and is only ever assigned to the first admin account, so an account
+        /// that still uses it has to change it. It is decided here for every sign-in, which
+        /// covers the password login and both two-factor logins alike.
+        /// </summary>
+        private bool UsesBootstrapPassword(User user)
+            => UsesBootstrapPassword(user, _authOptions.Password, _userService);
+
+        internal static bool UsesBootstrapPassword(User user, string? bootstrapPassword, IUserService userService)
+        {
+            // The comparison against the stored hash costs a PBKDF2 run, so the cheap cases are
+            // answered first. An account without a password (OIDC) never uses it.
+            if (string.IsNullOrEmpty(user.PasswordHash) || string.IsNullOrEmpty(bootstrapPassword))
+            {
+                return false;
+            }
+
+            return userService.VerifyPassword(bootstrapPassword, user.PasswordHash);
+        }
+
+        /// <summary>
+        /// The principal a sign-in issues. Kept apart from the sign-in itself so the claims
+        /// can be checked without the authentication handler.
+        /// </summary>
+        internal static ClaimsPrincipal BuildPrincipal(User user, bool rememberMe, bool mustChangePassword)
+        {
             // Create claims for the user
             var claims = new List<Claim>
             {
@@ -113,19 +165,16 @@ namespace MailArchiver.Auth.Services
                 claims.Add(new Claim(ClaimTypes.Role, "SelfManager"));
             }
 
-            var claimsIdentity = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);
-            var claimsPrincipal = new ClaimsPrincipal(claimsIdentity);
-
-            // Configure authentication properties
-            var authProperties = new AuthenticationProperties
+            // The password-change requirement travels in the cookie. It used to be a session
+            // flag, which was gone with the session cookie, after every restart and whenever
+            // the bootstrap username was typed in another case than the configuration.
+            if (mustChangePassword)
             {
-                IsPersistent = rememberMe,
-                ExpiresUtc = rememberMe ? DateTimeOffset.UtcNow.AddDays(7) : DateTimeOffset.UtcNow.AddMinutes(_authOptions.SessionTimeoutMinutes),
-                IssuedUtc = DateTimeOffset.UtcNow
-            };
+                claims.Add(new Claim(AuthClaimTypes.MustChangePassword, bool.TrueString));
+            }
 
-            // Sign in the user using ASP.NET Core authentication
-            await _httpContextAccessor.HttpContext.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, claimsPrincipal, authProperties);
+            var claimsIdentity = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);
+            return new ClaimsPrincipal(claimsIdentity);
         }
 
         public void SignOut(HttpContext context)

@@ -154,22 +154,10 @@ namespace MailArchiver.Controllers
                         CookieAuthenticationDefaults.AuthenticationScheme
                         , model.Username
                         , model.RememberMe);
-                    
-                    // Force a password change while the account still uses the bootstrap
-                    // password from appsettings.json. This used to require an empty archive
-                    // (mailAccountCount == 0), which meant an existing installation kept a
-                    // working admin login with the shipped default password forever.
-                    var configuration = HttpContext.RequestServices.GetRequiredService<IConfiguration>();
-                    var defaultUsername = configuration["Authentication:Username"];
-                    var defaultPassword = configuration["Authentication:Password"];
 
-                    if (model.Username == defaultUsername &&
-                        user != null && _userService.VerifyPassword(defaultPassword, user.PasswordHash ?? ""))
-                    {
-                        HttpContext.Session.SetString("MustChangePassword", "true");
-                        _logger.LogWarning("User {Username} logged in with the configured bootstrap password - forcing password change", model.Username);
-                    }
-                    
+                    // A password change is forced while the account still uses the bootstrap
+                    // password from appsettings.json. That is decided where the cookie is issued
+                    // (CookieAuthenticationService), so it holds for the two-factor login as well.
                     return RedirectToLocal(returnUrl);
                 }
                 else

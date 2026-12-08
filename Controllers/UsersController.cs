@@ -547,6 +547,7 @@ namespace MailArchiver.Controllers
             // Instead, we'll create a simple view model with just the username
             ViewBag.Username = currentUser.Username;
             ViewBag.UserHasPassword = !string.IsNullOrEmpty(currentUser.PasswordHash);
+            ViewBag.MustChangePassword = HttpContext.User.HasClaim(MailArchiver.Auth.Helpers.AuthClaimTypes.MustChangePassword, bool.TrueString);
             return View();
         }
 
@@ -564,8 +565,8 @@ namespace MailArchiver.Controllers
                 return RedirectToAction("Index", "Home");
             }
 
-            // Check if password change is forced
-            var mustChangePassword = HttpContext.Session.GetString("MustChangePassword") == "true";
+            // Check if password change is forced. The requirement is a claim of the auth cookie.
+            var mustChangePassword = HttpContext.User.HasClaim(MailArchiver.Auth.Helpers.AuthClaimTypes.MustChangePassword, bool.TrueString);
             var userHasPassword = !string.IsNullOrEmpty(currentUser.PasswordHash);
 
             // Validate input
@@ -622,10 +623,10 @@ namespace MailArchiver.Controllers
                             {
                                 await _authService.RefreshSessionAsync(currentUser);
 
-                                // Clear the forced password change flag
+                                // A forced change is over with the re-issued cookie: the claim is only
+                                // issued while the account still uses the bootstrap password.
                                 if (mustChangePassword)
                                 {
-                                    HttpContext.Session.Remove("MustChangePassword");
                                     _logger.LogInformation("User {Username} successfully changed password after initial setup", currentUser.Username);
                                 }
                                 
