@@ -1503,7 +1503,13 @@ namespace MailArchiver.Services.Providers.Imap
 
                                 var rawMessageId = summary.Envelope?.MessageId;
                                 if (string.IsNullOrEmpty(rawMessageId))
-                                    rawMessageId = summary.Headers["Message-ID"];
+                                    // MessageSummary.Headers is null when the server returned no
+                                    // parsable header section for the message (seen on Gmail
+                                    // [Gmail]/All Mail). Without the null check this threw a
+                                    // NullReferenceException that aborted the whole folder's
+                                    // deletion pass. The fallback-candidate path below already
+                                    // accepts null headers.
+                                    rawMessageId = summary.Headers?["Message-ID"];
 
                                 _logger.LogDebug("Raw Message-ID from IMAP: {RawMessageId}", rawMessageId ?? "NULL");
 
