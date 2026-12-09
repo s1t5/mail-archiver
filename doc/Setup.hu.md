@@ -137,7 +137,7 @@ services:
       - DeletionPolicy__DeletionAllowed=true
 
       # TimeZone Settings
-      - TimeZone__DisplayTimeZoneId=Etc/UCT
+      - TimeZone__DisplayTimeZoneId=Etc/UTC
 
       # Database Maintenance Settings (Optional)
       - DatabaseMaintenance__Enabled=false
@@ -227,7 +227,7 @@ networks:
 
 4. Ha hitelesítést szeretne használni (amit erősen javasolunk), határozzon meg egy `Authentication__Username` és `Authentication__Password`, amelyet az admin felhasználó használ.
 
-5. A `TimeZone__DisplayTimeZoneId` környezeti változót az Ön által preferált időzónának megfelelően állítsa be (az alapértelmezett az "Etc/UCT"). Bármely IANA időzónamező azonosítót használhat (például: "Europe/Berlin", "Asia/Tokyo").
+5. A `TimeZone__DisplayTimeZoneId` környezeti változót az Ön által preferált időzónának megfelelően állítsa be (az alapértelmezett az "Etc/UTC"). Bármely IANA időzónamező azonosítót használhat (például: "Europe/Berlin", "Asia/Tokyo").
 
 6. Opcionálisan konfigurálhatja a `Logging__LogLevel` környezeti változókat az alkalmazás naplóinak részletességének szabályozására. Az elérhető lehetőségekért tekintse meg alább a Logging Settings szakaszt.
 
@@ -465,7 +465,7 @@ Beállítások az audit adatok exportálásának oldalán (csak adminisztrátor 
 - **Változatlanság védelem (Immutability protection):** Amikor `IsLocked = true`, az adatbázis-megfelelőségi trigger (`prevent_locked_email_changes`) BLOKKOL MINDANYO MODOSÍTÁST az e-mail soron — minden oszlop védve van, nem csak egy fix mezolistát tartalmazó rész. Az egyetlen mentesült oszlop a `IsLocked` maga (hogy a megőrzési törléshez és az indítási szabályzat alkalmazásához szükséges feloldás lehetséges maradjon), valamint a `FolderName` (hogy az IMAP szinkronizálás frissíthesse a mappát, ha egy e-mail a szerver oldalon mozog). A védelem oszlopfüggenséget nem ismer (JSONB-alapú összehasonlítás), és automatikusan lefedi a későbbi sémakiterjesztéseket is.
 
 ### 🕐 Időzóna beállítások {#timezone-settings}
-- `TimeZone__DisplayTimeZoneId`: Az időzóna, amely az e-mailek időbélyegének megjelenítéséhez használja a felületen. IANA időzóna azonosítókat használ (pl. "Europe/Berlin", "Asia/Tokyo"). Az alapértelmezett az "Etc/UCT" a háttatólagos kompatibilitás érdekében. Az e-mailek importálásakor az időbélyegeket erre az időzónára konvertálja a megjelenítés céljából.
+- `TimeZone__DisplayTimeZoneId`: Az időzóna, amely az e-mailek időbélyegének megjelenítéséhez használja a felületen. IANA időzóna azonosítókat használ (pl. "Europe/Berlin", "Asia/Tokyo"). Az alapértelmezett az "Etc/UTC" a háttatólagos kompatibilitás érdekében. Az e-mailek importálásakor az időbélyegeket erre az időzónára konvertálja a megjelenítés céljából.
 
 ### 🎉 ReleaseNotes Beállítások (Verziófrissítési Splash Screen) {#releasenotes-settings-version-update-splash-screen}
 - `ReleaseNotes__AppVersion`: Az az verziós zinó, amelyet ez az példány jelent. Ezt a GitHub release tagekkel hasonlítják össze, és ez dönt el, hogy létezik-e újabb kiadás. Ha üres, a changelog visszatér a fordított assembly verzióra, és a frissítési jelzés kikapcsolva marad.

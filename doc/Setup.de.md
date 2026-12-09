@@ -137,7 +137,7 @@ services:
       - DeletionPolicy__DeletionAllowed=true
 
       # TimeZone Settings
-      - TimeZone__DisplayTimeZoneId=Etc/UCT
+      - TimeZone__DisplayTimeZoneId=Etc/UTC
 
       # Database Maintenance Settings (Optional)
       - DatabaseMaintenance__Enabled=false
@@ -227,7 +227,7 @@ networks:
 
 4. Wenn Sie Authentifizierung verwenden möchten (was dringend empfohlen wird), definieren Sie einen `Authentication__Username` und `Authentication__Password`, der für den Admin-Benutzer verwendet wird.
 
-5. Passen Sie die `TimeZone__DisplayTimeZoneId`-Umgebungsvariable an Ihre bevorzugte Zeitzone an (Standard ist "Etc/UCT"). Sie können jeden IANA-Zeitzonenbezeichner verwenden (z. B. "Europe/Berlin", "Asia/Tokyo").
+5. Passen Sie die `TimeZone__DisplayTimeZoneId`-Umgebungsvariable an Ihre bevorzugte Zeitzone an (Standard ist "Etc/UTC"). Sie können jeden IANA-Zeitzonenbezeichner verwenden (z. B. "Europe/Berlin", "Asia/Tokyo").
 
 6. Konfigurieren Sie optional die `Logging__LogLevel`-Umgebungsvariablen, um die Detailgenauigkeit der Anwendungsprotokolle zu steuern. Weitere Optionen finden Sie im Abschnitt „Logging Settings“ unten.
 
@@ -469,7 +469,7 @@ Einstellungen für die Exportseite der Audit-Daten (nur für Administratoren, er
 - **Immutability-Schutz:** Wenn `IsLocked = true`, blockiert der Database Compliance Trigger (`prevent_locked_email_changes`) JEDE Änderung an der E-Mail-Zeile — alle Spalten sind geschützt, nicht nur eine feste Liste von Feldern. Die einzigen ausgenommenen Spalten sind `IsLocked` selbst (damit das Entsperren für die Löschung gemäß Aufbewahrung und die Anwendung der Startrichtlinie weiterhin möglich bleibt) und `FolderName` (damit die IMAP-Synchronisierung den Ordner aktualisieren kann, wenn eine E-Mail serverseitig verschoben wird). Der Schutz ist spaltenunabhängig (JSONB-basierter Vergleich) und deckt automatisch zukünftige Schemaerweiterungen ab.
 
 ### 🕐 Zeitzoneneinstellungen {#timezone-settings}
-- `TimeZone__DisplayTimeZoneId`: Die Zeitzone, die zur Anzeige von E-Mail-Zeitstempeln in der Benutzeroberfläche verwendet wird. Verwendet IANA-Zeitzonenbezeichner (z. B. "Europe/Berlin", "Asia/Tokyo"). Der Standardwert ist "Etc/UCT" zur Abwärtskompatibilität. Beim Importieren werden die Zeitstempel der E-Mails für die Anzeige in diese Zeitzone konvertiert.
+- `TimeZone__DisplayTimeZoneId`: Die Zeitzone, die zur Anzeige von E-Mail-Zeitstempeln in der Benutzeroberfläche verwendet wird. Verwendet IANA-Zeitzonenbezeichner (z. B. "Europe/Berlin", "Asia/Tokyo"). Der Standardwert ist "Etc/UTC" zur Abwärtskompatibilität. Beim Importieren werden die Zeitstempel der E-Mails für die Anzeige in diese Zeitzone konvertiert.
 
 ### 🎉 ReleaseNotes Settings (Versions-Update Splash Screen) {#releasenotes-settings-version-update-splash-screen}
 - `ReleaseNotes__AppVersion`: Der Versionsstring, den diese Instanz meldet. Er wird mit GitHub-Release-Tags abgeglichen und entscheidet, ob eine neuere Version existiert. Wenn dieser leer ist, greift das Changelog auf die kompilierte Assembly-Version zurück und der Update-Hinweis bleibt deaktiviert.
