@@ -137,7 +137,7 @@ services:
       - DeletionPolicy__DeletionAllowed=true
 
       # TimeZone Settings
-      - TimeZone__DisplayTimeZoneId=Etc/UCT
+      - TimeZone__DisplayTimeZoneId=Etc/UTC
 
       # Database Maintenance Settings (Optional)
       - DatabaseMaintenance__Enabled=false
@@ -227,7 +227,7 @@ networks:
 
 4. 認証を使用する場合（強く推奨されます）、管理者ユーザーに使用される `Authentication__Username` と `Authentication__Password` を定義します。
 
-5. `TimeZone__DisplayTimeZoneId` 環境変数を、希望するタイムゾーンに合わせて調整します（デフォルトは "Etc/UCT" です）。任意の IANA タイムゾーン識別子（例：「Europe/Berlin」、「Asia/Tokyo」）を使用できます。
+5. `TimeZone__DisplayTimeZoneId` 環境変数を、希望するタイムゾーンに合わせて調整します（デフォルトは "Etc/UTC" です）。任意の IANA タイムゾーン識別子（例：「Europe/Berlin」、「Asia/Tokyo」）を使用できます。
 
 6. オプションとして、アプリケーションログの冗長度を制御するために `Logging__LogLevel` 環境変数を設定します。利用可能なオプションについては、後述の「Logging Settings」セクションを参照してください。
 
@@ -477,7 +477,7 @@ docker compose restart
 - **Immutability protection:** `IsLocked = true` のとき、データベースのコンプライアンストリガー (`prevent_locked_email_changes`) は、メール行への ANY な変更をブロックします — 固定されたフィールドリストだけでなく、すべてのカラムが保護されます。唯一の例外となるカラムは、`IsLocked` 自体 (保持期間による削除および起動時のポリシー適用のためにアンロックを可能にするため) と `FolderName` (サーバー側でメールが移動された際に IMAP 同期がフォルダを更新できるようにするため) です。この保護はカラムに依存せず (JSONB ベースの比較)、将来のスキーマ追加も自動的にカバーします。
 
 ### 🕐 タイムゾーン設定 {#timezone-settings}
-- `TimeZone__DisplayTimeZoneId`: UI上でメールのタイムスタンプを表示するために使用されるタイムゾーン。IANAタイムゾーン識別子（例: "Europe/Berlin", "Asia/Tokyo"）を使用します。デフォルトは後方互換性のために "Etc/UCT" です。メールをインポートする際、タイムスタンプは表示用にこのタイムゾーンに変換されます。
+- `TimeZone__DisplayTimeZoneId`: UI上でメールのタイムスタンプを表示するために使用されるタイムゾーン。IANAタイムゾーン識別子（例: "Europe/Berlin", "Asia/Tokyo"）を使用します。デフォルトは後方互換性のために "Etc/UTC" です。メールをインポートする際、タイムスタンプは表示用にこのタイムゾーンに変換されます。
 
 ### 🎉 ReleaseNotes Settings (Version Update Splash Screen) {#releasenotes-settings-version-update-splash-screen}
 - `ReleaseNotes__AppVersion`: このインスタンスが報告するバージョン文字列です。GitHubのリリースタグと照合され、より新しいリリースが存在するかどうかを判断します。空の場合、変更履歴はコンパイルされたアセンブリのバージョンにフォールバックされ、アップデートのヒントはオフのままになります。

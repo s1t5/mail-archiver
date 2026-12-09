@@ -137,7 +137,7 @@ services:
       - DeletionPolicy__DeletionAllowed=true
 
       # TimeZone Settings
-      - TimeZone__DisplayTimeZoneId=Etc/UCT
+      - TimeZone__DisplayTimeZoneId=Etc/UTC
 
       # Database Maintenance Settings (Optional)
       - DatabaseMaintenance__Enabled=false
@@ -227,7 +227,7 @@ networks:
 
 4. Si vous souhaitez utiliser l'authentification (ce qui est fortement recommandé), définissez un `Authentication__Username` et `Authentication__Password` qui est utilisé pour l'utilisateur administrateur.
 
-5. Ajustez la variable d'environnement `TimeZone__DisplayTimeZoneId` pour correspondre à votre fuseau horaire préféré (par défaut est "Etc/UCT"). Vous pouvez utiliser n'importe quel identifiant de fuseau horaire IANA (par exemple, "Europe/Berlin", "Asia/Tokyo").
+5. Ajustez la variable d'environnement `TimeZone__DisplayTimeZoneId` pour correspondre à votre fuseau horaire préféré (par défaut est "Etc/UTC"). Vous pouvez utiliser n'importe quel identifiant de fuseau horaire IANA (par exemple, "Europe/Berlin", "Asia/Tokyo").
 
 6. Configurez optionnellement les variables d'environnement `Logging__LogLevel` pour contrôler la verbosité des journaux de l'application. Consultez la section Paramètres de journalisation ci-dessous pour les options disponibles.
 
@@ -468,7 +468,7 @@ Paramètres pour la page d'exportation des données d'audit (administrateur uniq
 - **Protection d'immuabilité :** Lorsque `IsLocked = true`, le déclencheur de conformité de la base de données (`prevent_locked_email_changes`) bloque TOUTE modification de la ligne de l'e-mail — toutes les colonnes sont protégées, pas seulement une liste de champs fixes. Les seules colonnes exemptées sont `IsLocked` elle-même (afin que le déverrouillage pour la suppression liée à la Conservation et l'application de la politique au démarrage reste possible) et `FolderName` (afin que la Synchronisation IMAP puisse mettre à jour le Dossier lorsqu'un e-mail est déplacé côté serveur). La protection est agnostique vis-à-vis des colonnes (comparaison basée sur JSONB) et couvre automatiquement les futurs ajouts au schéma.
 
 ### 🕐 Paramètres de TimeZone {#timezone-settings}
-- `TimeZone__DisplayTimeZoneId`: La zone horaire utilisée pour l'affichage des horodatages des e-mails dans l'interface utilisateur. Utilise les identifiants de zone horaire IANA (par exemple, "Europe/Berlin", "Asia/Tokyo"). La valeur par défaut est "Etc/UCT" pour la compatibilité ascendante. Lors de l'importation, les horodatages des e-mails seront convertis vers cette zone horaire à des fins d'affichage.
+- `TimeZone__DisplayTimeZoneId`: La zone horaire utilisée pour l'affichage des horodatages des e-mails dans l'interface utilisateur. Utilise les identifiants de zone horaire IANA (par exemple, "Europe/Berlin", "Asia/Tokyo"). La valeur par défaut est "Etc/UTC" pour la compatibilité ascendante. Lors de l'importation, les horodatages des e-mails seront convertis vers cette zone horaire à des fins d'affichage.
 
 ### 🎉 Paramètres ReleaseNotes (Écran de démarrage de mise à jour de version) {#releasenotes-settings-version-update-splash-screen}
 
