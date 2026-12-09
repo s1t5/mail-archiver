@@ -1931,6 +1931,40 @@ public class EmailCoreServiceTests
     }
 
     [Fact]
+    public async Task BuildSeries_SenderTotalCountsMailBeyondTheTopRows()
+    {
+        var ctx = _fixture.CreateContext();
+        try
+        {
+            var now = NowInDisplayZone();
+            var acct = await SeedAccountAsync(ctx);
+            var senders = EmailCoreService.TopSenderRows + 2;
+            for (var i = 0; i < senders; i++)
+            {
+                ctx.ArchivedEmails.Add(BuildEmail(acct, $"t-{i}", $"s{i}@total.test", "b@x.com",
+                    sentDate: now.Date.AddDays(-1)));
+            }
+            ctx.ArchivedEmails.Add(BuildEmail(acct, "t-old", "old@total.test", "b@x.com",
+                sentDate: now.AddYears(-6)));
+            await ctx.SaveChangesAsync();
+
+            var accountMail = ctx.ArchivedEmails.Where(e => e.MailAccountId == acct.Id);
+            var range = DashboardPeriods.Resolve(PeriodGranularity.Day, Window("7d"), now);
+
+            var series = EmailCoreService.BuildSeries(accountMail, range, outgoingSenders: false);
+
+            Assert.Equal(EmailCoreService.TopSenderRows, series.TopSenders.Count);
+            Assert.Equal(senders, series.SenderMailTotal);
+            Assert.Equal(senders, EmailCoreService.CloneSeries(series).SenderMailTotal);
+        }
+        finally
+        {
+            await CleanupTestAccountAsync(ctx);
+            await ctx.DisposeAsync();
+        }
+    }
+
+    [Fact]
     public async Task GetDashboardStatisticsAsync_Cache_EvictsEntriesWhenSizeLimitIsExceeded()
     {
         var ctx = _fixture.CreateContext();
