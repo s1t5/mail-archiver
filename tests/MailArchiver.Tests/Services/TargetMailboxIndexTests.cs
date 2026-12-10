@@ -347,7 +347,7 @@ public class TargetMailboxIndexTests
 
         var stored = new ArchivedEmail
         {
-            MessageId = null, From = "a@b.c", To = "d@e.f", Subject = "s",
+            MessageId = null!, From = "a@b.c", To = "d@e.f", Subject = "s",
             SentDate = storedSentDate,
         };
 

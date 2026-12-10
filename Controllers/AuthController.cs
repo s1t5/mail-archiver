@@ -47,7 +47,7 @@ namespace MailArchiver.Controllers
         }
 
         [HttpGet]
-        public IActionResult Login(string returnUrl = null)
+        public IActionResult Login(string? returnUrl = null)
         {
             // If already authenticated, redirect to return URL or home
             if (_authService.IsAuthenticated(HttpContext))
@@ -110,7 +110,7 @@ namespace MailArchiver.Controllers
         [HttpPost]
         [ValidateAntiForgeryToken]
         [EnableRateLimiting("LoginAttempts")]
-        public async Task<IActionResult> Login(LoginViewModel model, string returnUrl = null)
+        public async Task<IActionResult> Login(LoginViewModel model, string? returnUrl = null)
         {
             ViewData["ReturnUrl"] = returnUrl;
 
@@ -211,7 +211,7 @@ namespace MailArchiver.Controllers
             if (!string.IsNullOrEmpty(username))
             {
                 var sourceIp = HttpContext.Connection.RemoteIpAddress?.ToString() ?? "Unknown";
-                Task.Run(async () =>
+                _ = Task.Run(async () =>
                 {
                     try
                     {
@@ -282,7 +282,7 @@ namespace MailArchiver.Controllers
         }
         
         [HttpGet]
-        public IActionResult Blocked(string message = null)
+        public IActionResult Blocked(string? message = null)
         {
             if (!string.IsNullOrEmpty(message))
             {
@@ -291,7 +291,7 @@ namespace MailArchiver.Controllers
             return View();
         }
 
-        private IActionResult RedirectToLocal(string returnUrl)
+        private IActionResult RedirectToLocal(string? returnUrl)
         {
             if (Url.IsLocalUrl(returnUrl))
             {

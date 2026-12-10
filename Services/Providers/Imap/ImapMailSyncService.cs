@@ -114,7 +114,6 @@ namespace MailArchiver.Services.Providers.Imap
             var recoveredEmails = 0;
             var providerPlaceholderEmails = 0;
             var deletedEmails = 0;
-            var totalBytesDownloaded = 0L;
             var wasRateLimited = false;
             var timedOut = false;
 
@@ -1503,7 +1502,7 @@ namespace MailArchiver.Services.Providers.Imap
 
                                 var rawMessageId = summary.Envelope?.MessageId;
                                 if (string.IsNullOrEmpty(rawMessageId))
-                                    rawMessageId = summary.Headers["Message-ID"];
+                                    rawMessageId = summary.Headers?["Message-ID"] ?? string.Empty;
 
                                 _logger.LogDebug("Raw Message-ID from IMAP: {RawMessageId}", rawMessageId ?? "NULL");
 

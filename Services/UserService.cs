@@ -84,7 +84,7 @@ namespace MailArchiver.Services
             // SECURITY: Do NOT automatically link accounts based on email
             // Check if email already exists - if so, user must manually link their account
             var existingEmailUser = await _context.Users
-                .Where(u => u.Email.ToLower() == email.ToLower())
+                .Where(u => u.Email.ToLower() == email!.ToLower())
                 .FirstOrDefaultAsync();
 
             if (existingEmailUser != null)
@@ -159,7 +159,7 @@ namespace MailArchiver.Services
             user = new User()
             {
                 Username = candidate,
-                Email = email,
+                Email = email!, // OIDC identities may omit the email claim; keep the previous null behavior
                 PasswordHash = null, // OIDC users don't have passwords
                 IsAdmin = isAdminEmail,
                 IsActive = autoApprove, // Auto-approve admins

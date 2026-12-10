@@ -342,7 +342,9 @@ namespace MailArchiver.Services
 
         private async Task ExportToEmlFormat(AccountExportJob job, MailArchiverDbContext context, DateTimeHelper dateTimeHelper, HashSet<int> processedIds, CancellationToken cancellationToken)
         {
-            using var zipStream = new FileStream(job.OutputFilePath, FileMode.Create, FileAccess.Write);
+            var outputPath = job.OutputFilePath
+                ?? throw new InvalidOperationException("Export job has no output path.");
+            using var zipStream = new FileStream(outputPath, FileMode.Create, FileAccess.Write);
             using var archive = new ZipArchive(zipStream, ZipArchiveMode.Create);
 
             // Get distinct folder names for this account
@@ -463,7 +465,9 @@ namespace MailArchiver.Services
 
         private async Task ExportToMBoxFormat(AccountExportJob job, MailArchiverDbContext context, DateTimeHelper dateTimeHelper, HashSet<int> processedIds, CancellationToken cancellationToken)
         {
-            using var zipStream = new FileStream(job.OutputFilePath, FileMode.Create, FileAccess.Write);
+            var outputPath = job.OutputFilePath
+                ?? throw new InvalidOperationException("Export job has no output path.");
+            using var zipStream = new FileStream(outputPath, FileMode.Create, FileAccess.Write);
             using var archive = new ZipArchive(zipStream, ZipArchiveMode.Create);
 
             // Get distinct folder names for this account
@@ -803,8 +807,9 @@ namespace MailArchiver.Services
             return $"From {fromAddress} {dateString}";
         }
 
-        private string SanitizeFileName(string fileName)
+        private string SanitizeFileName(string? fileName)
         {
+            fileName ??= string.Empty;
             if (string.IsNullOrEmpty(fileName))
                 return "untitled";
 

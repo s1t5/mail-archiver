@@ -116,7 +116,7 @@ public class UserServiceTests
             var svc = ServiceFactory.CreateUserService(ctx);
             var user = await svc.CreateUserAsync("newuser", "new@test.local", "pw", isAdmin: true);
             Assert.True(user.Id > 0);
-            Assert.NotEmpty(user.PasswordHash);
+            Assert.NotEmpty(user.PasswordHash!);
             Assert.True(user.IsAdmin);
 
             var stored = await ctx.Users.AsNoTracking().FirstAsync(u => u.Id == user.Id);
@@ -356,7 +356,7 @@ public class UserServiceTests
             Assert.True(await svc.AuthenticateUserAsync("legacyuser", "legacypw"));
             var refreshed = await ctx.Users.AsNoTracking().FirstAsync(u => u.Id == user.Id);
             // Upgraded to PBKDF2 format (2 dots)
-            Assert.Equal(2, refreshed.PasswordHash.Count(c => c == '.'));
+            Assert.Equal(2, refreshed.PasswordHash!.Count(c => c == '.'));
         }
         finally { await scope.RollbackAsync(); }
     }
@@ -982,7 +982,7 @@ public class UserServiceTests
             var stored = (await ctx.Users.AsNoTracking().FirstAsync(u => u.Id == user.Id)).TwoFactorBackupCodes;
             // Stored codes are SHA256-hashed, not plaintext.
             Assert.DoesNotContain("code1", stored);
-            Assert.Equal(3, stored.Split(';').Length);
+            Assert.Equal(3, stored!.Split(';').Length);
         }
         finally { await scope.RollbackAsync(); }
     }

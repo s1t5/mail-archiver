@@ -331,6 +331,11 @@ namespace MailArchiver.Data
             var credentialConverter = new ValueConverter<string?, string?>(
                 value => credentialProtector.Protect(value),
                 value => credentialProtector.Unprotect(value));
+            // MailcowInstance.ApiKey is a required string, so it needs a converter whose
+            // model type is non-nullable as well.
+            var requiredCredentialConverter = new ValueConverter<string, string>(
+                value => credentialProtector.Protect(value)!,
+                value => credentialProtector.Unprotect(value)!);
             var credentialComparer = new ValueComparer<string?>(
                 (left, right) => left == right,
                 value => value == null ? 0 : value.GetHashCode(),
@@ -338,7 +343,7 @@ namespace MailArchiver.Data
 
             var mailAccountBuilder = modelBuilder.Entity<MailAccount>();
             modelBuilder.Entity<MailcowInstance>().HasIndex(x => x.ApiUrl).IsUnique();
-            modelBuilder.Entity<MailcowInstance>().Property(x => x.ApiKey).HasConversion(credentialConverter);
+            modelBuilder.Entity<MailcowInstance>().Property(x => x.ApiKey).HasConversion(requiredCredentialConverter);
             modelBuilder.Entity<MailcowMailbox>().HasIndex(x => new { x.InstanceId, x.EmailAddress }).IsUnique();
             modelBuilder.Entity<MailcowMailbox>().HasOne(x => x.Instance).WithMany()
                 .HasForeignKey(x => x.InstanceId).OnDelete(DeleteBehavior.Restrict);

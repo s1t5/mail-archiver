@@ -50,7 +50,7 @@
             @if (hasChildren)
             {
                 <div class="folder-tree-children" style="display: block;">
-                    @{ RenderFolderTree(node.Children.ToList(), selectedFolder, Localizer, level + 1); }
+                    @{ RenderFolderTree(node.Children?.ToList() ?? new List<MailArchiver.Models.ViewModels.FolderTreeNode>(), selectedFolder ?? string.Empty, Localizer, level + 1); }
                 </div>
             }
         }
@@ -69,4 +69,4 @@
     <span class="folder-tree-name">@Localizer["AllFolders"]</span>
 </div>
 
-@{ RenderFolderTree(Model, selectedFolder, Localizer); }
+@{ RenderFolderTree(Model ?? new List<MailArchiver.Models.ViewModels.FolderTreeNode>(), selectedFolder ?? string.Empty, Localizer); }

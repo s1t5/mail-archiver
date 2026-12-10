@@ -1497,8 +1497,8 @@ public class EmailCoreServiceTests
             await ctx.SaveChangesAsync();
 
             var svc = ServiceFactory.CreateEmailCoreServiceNoCache(ctx);
-            var series = await svc.GetChartSeriesAsync(
-                new List<int> { mine.Id }, PeriodGranularity.Day, Window("7d"), outgoingSenders: false);
+            var series = (await svc.GetChartSeriesAsync(
+                new List<int> { mine.Id }, PeriodGranularity.Day, Window("7d"), outgoingSenders: false))!;
 
             Assert.Equal("Day", series.Granularity);
             Assert.Equal("7d", series.Window);
@@ -1530,8 +1530,8 @@ public class EmailCoreServiceTests
             await ctx.SaveChangesAsync();
 
             var svc = ServiceFactory.CreateEmailCoreServiceNoCache(ctx);
-            var series = await svc.GetChartSeriesAsync(
-                new List<int> { acct.Id }, PeriodGranularity.Year, Window("all"), outgoingSenders: false);
+            var series = (await svc.GetChartSeriesAsync(
+                new List<int> { acct.Id }, PeriodGranularity.Year, Window("all"), outgoingSenders: false))!;
 
             Assert.Equal("all", series.Window);
             Assert.Equal(1, series.Emails.Sum(b => b.Count));
@@ -1564,11 +1564,11 @@ public class EmailCoreServiceTests
             var svc = ServiceFactory.CreateEmailCoreService(ctx); // default: CacheSeconds = 60
             var scope = new List<int> { acct.Id };
 
-            var first = await svc.GetChartSeriesAsync(scope, PeriodGranularity.Day, Window("7d"), false);
+            var first = (await svc.GetChartSeriesAsync(scope, PeriodGranularity.Day, Window("7d"), false))!;
             first.Emails[0].Incoming = 999;
             first.TopSenders.Clear();
 
-            var second = await svc.GetChartSeriesAsync(scope, PeriodGranularity.Day, Window("7d"), false);
+            var second = (await svc.GetChartSeriesAsync(scope, PeriodGranularity.Day, Window("7d"), false))!;
 
             Assert.Equal("Day", second.Granularity);
             Assert.Equal("7d", second.Window);
@@ -1603,9 +1603,9 @@ public class EmailCoreServiceTests
             var svc = ServiceFactory.CreateEmailCoreService(ctx);
             var scope = new List<int> { acct.Id };
 
-            var byDay = await svc.GetChartSeriesAsync(scope, PeriodGranularity.Day, Window("7d"), false);
-            var byMonth = await svc.GetChartSeriesAsync(scope, PeriodGranularity.Month, Window("1y"), false);
-            var sent = await svc.GetChartSeriesAsync(scope, PeriodGranularity.Day, Window("7d"), true);
+            var byDay = (await svc.GetChartSeriesAsync(scope, PeriodGranularity.Day, Window("7d"), false))!;
+            var byMonth = (await svc.GetChartSeriesAsync(scope, PeriodGranularity.Month, Window("1y"), false))!;
+            var sent = (await svc.GetChartSeriesAsync(scope, PeriodGranularity.Day, Window("7d"), true))!;
 
             Assert.Equal(7, byDay.Emails.Count);
             Assert.Equal(12, byMonth.Emails.Count);
@@ -1646,8 +1646,8 @@ public class EmailCoreServiceTests
             var svc = ServiceFactory.CreateEmailCoreServiceNoCache(ctx);
             var scope = new List<int> { acct.Id };
 
-            var page0 = await svc.GetChartSeriesAsync(scope, PeriodGranularity.Day, Window("2d"), false, 0);
-            var page1 = await svc.GetChartSeriesAsync(scope, PeriodGranularity.Day, Window("2d"), false, -1);
+            var page0 = (await svc.GetChartSeriesAsync(scope, PeriodGranularity.Day, Window("2d"), false, 0))!;
+            var page1 = (await svc.GetChartSeriesAsync(scope, PeriodGranularity.Day, Window("2d"), false, -1))!;
 
             Assert.Equal(0, page0.Offset);
             Assert.Equal(1, page0.Emails.Sum(b => b.Count));
@@ -1688,8 +1688,8 @@ public class EmailCoreServiceTests
             var svc = ServiceFactory.CreateEmailCoreServiceNoCache(ctx);
             var scope = new List<int> { acct.Id };
 
-            var page0 = await svc.GetChartSeriesAsync(scope, PeriodGranularity.Day, Window("2d"), false, 0);
-            var page1 = await svc.GetChartSeriesAsync(scope, PeriodGranularity.Day, Window("2d"), false, -1);
+            var page0 = (await svc.GetChartSeriesAsync(scope, PeriodGranularity.Day, Window("2d"), false, 0))!;
+            var page1 = (await svc.GetChartSeriesAsync(scope, PeriodGranularity.Day, Window("2d"), false, -1))!;
 
             Assert.Contains(page0.TopSenders, s => s.EmailAddress == "thisweek@page.test");
             Assert.DoesNotContain(page0.TopSenders, s => s.EmailAddress == "lastweek@page.test");
@@ -1723,8 +1723,8 @@ public class EmailCoreServiceTests
             var svc = ServiceFactory.CreateEmailCoreService(ctx); // default: CacheSeconds = 60
             var scope = new List<int> { acct.Id };
 
-            var page0 = await svc.GetChartSeriesAsync(scope, PeriodGranularity.Day, Window("2d"), false, 0);
-            var page1 = await svc.GetChartSeriesAsync(scope, PeriodGranularity.Day, Window("2d"), false, -1);
+            var page0 = (await svc.GetChartSeriesAsync(scope, PeriodGranularity.Day, Window("2d"), false, 0))!;
+            var page1 = (await svc.GetChartSeriesAsync(scope, PeriodGranularity.Day, Window("2d"), false, -1))!;
 
             // The second page must not be answered out of the first page's entry.
             Assert.Equal(0, page0.Emails.Sum(b => b.Count));
@@ -1754,7 +1754,7 @@ public class EmailCoreServiceTests
             var svc = ServiceFactory.CreateEmailCoreServiceNoCache(ctx);
             var scope = new List<int> { acct.Id };
 
-            var clamped = await svc.GetChartSeriesAsync(scope, PeriodGranularity.Day, Window("2d"), false, -500);
+            var clamped = (await svc.GetChartSeriesAsync(scope, PeriodGranularity.Day, Window("2d"), false, -500))!;
 
             Assert.True(clamped.Offset > -500);
             Assert.False(clamped.CanGoBack);
@@ -1885,8 +1885,8 @@ public class EmailCoreServiceTests
             await ctx.SaveChangesAsync();
 
             var off = ServiceFactory.CreateEmailCoreServiceWithoutDashboardFeatures(ctx);
-            var series = await off.GetChartSeriesAsync(
-                new List<int> { acct.Id }, PeriodGranularity.Day, Window("7d"), false);
+            var series = (await off.GetChartSeriesAsync(
+                new List<int> { acct.Id }, PeriodGranularity.Day, Window("7d"), false))!;
 
             Assert.Null(series);
             Assert.False(off.SelectablePeriods);
@@ -2137,10 +2137,10 @@ public class EmailCoreServiceTests
             var svc = ServiceFactory.CreateEmailCoreServiceNoCache(ctx);
             var window = DashboardPeriods.DefaultWindow;
 
-            var stored = await svc.GetChartSeriesAsync(
-                null, DashboardPeriods.DefaultGranularity, window, outgoingSenders: false);
-            var live = await svc.GetChartSeriesAsync(
-                new List<int> { acct.Id }, DashboardPeriods.DefaultGranularity, window, outgoingSenders: false);
+            var stored = (await svc.GetChartSeriesAsync(
+                null, DashboardPeriods.DefaultGranularity, window, outgoingSenders: false))!;
+            var live = (await svc.GetChartSeriesAsync(
+                new List<int> { acct.Id }, DashboardPeriods.DefaultGranularity, window, outgoingSenders: false))!;
 
             var row = await ctx.DashboardStatsCaches.AsNoTracking().SingleAsync(c => c.Key == "admin");
             Assert.Equal(
@@ -2153,8 +2153,8 @@ public class EmailCoreServiceTests
 
             // Same period and scope, other sender direction: not the stored selection, so it is
             // counted live and is ahead of the stored one by exactly the mail added since.
-            var liveAdmin = await svc.GetChartSeriesAsync(
-                null, DashboardPeriods.DefaultGranularity, window, outgoingSenders: true);
+            var liveAdmin = (await svc.GetChartSeriesAsync(
+                null, DashboardPeriods.DefaultGranularity, window, outgoingSenders: true))!;
             Assert.Equal(
                 stored.Emails.Sum(e => e.Count) + 1,
                 liveAdmin!.Emails.Sum(e => e.Count));

@@ -41,7 +41,7 @@ public class ImapMailRestorerDateHeaderTests
             ReceivedDate = new DateTime(2030, 1, 1, 0, 0, 0, DateTimeKind.Utc),
         };
 
-        var message = await restorer.CreateMimeMessageFromArchivedEmailAsync(email, "target");
+        var message = (await restorer.CreateMimeMessageFromArchivedEmailAsync(email, "target"))!;
 
         var berlin = TimeZoneInfo.FindSystemTimeZoneById("Europe/Berlin");
         var expectedOffset = berlin.GetUtcOffset(sentAsWallClock);
@@ -70,7 +70,7 @@ public class ImapMailRestorerDateHeaderTests
             SentDate = sentAsWallClock,
         };
 
-        var message = await restorer.CreateMimeMessageFromArchivedEmailAsync(email, "target");
+        var message = (await restorer.CreateMimeMessageFromArchivedEmailAsync(email, "target"))!;
 
         Assert.Equal(new DateTimeOffset(2026, 7, 12, 8, 0, 0, TimeSpan.Zero),
             message.Date.ToUniversalTime());

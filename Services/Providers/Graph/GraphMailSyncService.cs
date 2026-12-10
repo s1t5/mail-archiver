@@ -387,7 +387,7 @@ namespace MailArchiver.Services.Providers.Graph
             CancellationToken cancellationToken = default)
         {
             var result = new SyncFolderResult();
-            var folderNameForStorage = fullFolderPath ?? folder.DisplayName;
+            var folderNameForStorage = fullFolderPath ?? folder.DisplayName ?? "Unknown";
 
             _logger.LogInformation("Syncing Graph API folder: {FolderName} (full path: {FullPath}) for account: {AccountName}",
                 folder.DisplayName, folderNameForStorage, account.Name);
@@ -757,7 +757,7 @@ namespace MailArchiver.Services.Providers.Graph
                     {
                         try
                         {
-                            fullMessage = await graphClient.Users[account.EmailAddress].Messages[message.Id].GetAsync((requestConfiguration) =>
+                            var detailedMessage = await graphClient.Users[account.EmailAddress].Messages[message.Id].GetAsync((requestConfiguration) =>
                             {
                                 requestConfiguration.QueryParameters.Select = new string[]
                                 {
@@ -766,6 +766,10 @@ namespace MailArchiver.Services.Providers.Graph
                                     "internetMessageHeaders"
                                 };
                             });
+                            if (detailedMessage != null)
+                            {
+                                fullMessage = detailedMessage;
+                            }
                         }
                         catch (Exception ex)
                         {

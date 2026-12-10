@@ -47,7 +47,7 @@ public class ArchiveSaveFailureTests
             service.ArchiveEmailAsync(account, Mail("first"), isOutgoing: false, folderName: "INBOX"));
 
         // The failed mail is not pending any more, so it is not retried by the next save.
-        Assert.Empty(ctx.ChangeTracker.Entries().Where(e => e.State == EntityState.Added));
+        Assert.DoesNotContain(ctx.ChangeTracker.Entries(), e => e.State == EntityState.Added);
         Assert.False(await ctx.ArchivedEmails.AnyAsync(e => e.MailAccountId == account.Id));
     });
 
@@ -74,7 +74,7 @@ public class ArchiveSaveFailureTests
         await Assert.ThrowsAnyAsync<Exception>(() =>
             archiver.ArchiveGraphEmailAsync(GraphClient, account, GraphMessage("first"), isOutgoing: false, folderName: "INBOX"));
 
-        Assert.Empty(ctx.ChangeTracker.Entries().Where(e => e.State == EntityState.Added));
+        Assert.DoesNotContain(ctx.ChangeTracker.Entries(), e => e.State == EntityState.Added);
         Assert.False(await ctx.ArchivedEmails.AnyAsync(e => e.MailAccountId == account.Id));
     });
 

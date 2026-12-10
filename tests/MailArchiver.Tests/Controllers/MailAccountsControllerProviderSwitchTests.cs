@@ -75,7 +75,7 @@ public class MailAccountsControllerProviderSwitchTests
     {
         var msaOptions = new MsaOAuthOptions
         {
-            DefaultClientId = hasDefaultClientId ? DefaultClientId : null,
+            DefaultClientId = hasDefaultClientId ? DefaultClientId : null!,
             Authority = "https://login.microsoftonline.com/common/oauth2/v2.0",
         };
 

@@ -183,7 +183,7 @@ namespace MailArchiver.Services.Shared
                     BccDisplayNames = string.IsNullOrEmpty(bccDisplayNames) ? null : bccDisplayNames,
                     SentDate = convertedSentDate, ReceivedDate = DateTime.UtcNow,
                     IsOutgoing = DetermineIfOutgoing(message, account, targetFolder),
-                    HasAttachments = allAttachments.Any(), Body = body, HtmlBody = htmlBody,
+                    HasAttachments = allAttachments.Any(), Body = body ?? string.Empty, HtmlBody = htmlBody,
                     BodyUntruncatedText = null, BodyUntruncatedHtml = null,
                     OriginalBodyText = (hasNullBytesInText || (!string.IsNullOrEmpty(originalTextBody) && originalTextBody != body))
                         ? Encoding.UTF8.GetBytes(hasNullBytesInText ? rawTextBody! : originalTextBody!) : null,
@@ -200,7 +200,7 @@ namespace MailArchiver.Services.Shared
                         try
                         {
                             using var ms = new MemoryStream();
-                            await attachment.Content.DecodeToAsync(ms);
+                            await attachment.Content!.DecodeToAsync(ms);
                             var fileName = GetAttachmentFileName(attachment);
                             archivedEmail.Attachments.Add(new EmailAttachment
                             {

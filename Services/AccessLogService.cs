@@ -6,7 +6,7 @@ namespace MailArchiver.Services
 {
     public interface IAccessLogService
     {
-        Task LogAccessAsync(string username, AccessLogType type, int? emailId = null, string emailSubject = null, string emailFrom = null, string searchParameters = null, int? mailAccountId = null);
+        Task LogAccessAsync(string username, AccessLogType type, int? emailId = null, string? emailSubject = null, string? emailFrom = null, string? searchParameters = null, int? mailAccountId = null);
         Task<List<AccessLog>> GetLogsForUserAsync(string username, int limit = 100);
         Task<List<AccessLog>> GetLogsForAdminAsync(int limit = 1000);
         Task<List<AccessLog>> GetLogsForUserAsync(string username, DateTime? fromDate = null, DateTime? toDate = null);
@@ -22,7 +22,7 @@ namespace MailArchiver.Services
             _context = context;
         }
 
-        public async Task LogAccessAsync(string username, AccessLogType type, int? emailId = null, string emailSubject = null, string emailFrom = null, string searchParameters = null, int? mailAccountId = null)
+        public async Task LogAccessAsync(string username, AccessLogType type, int? emailId = null, string? emailSubject = null, string? emailFrom = null, string? searchParameters = null, int? mailAccountId = null)
         {
             var logEntry = new AccessLog
             {
