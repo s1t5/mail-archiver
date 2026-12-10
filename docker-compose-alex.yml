@@ -12,8 +12,8 @@ services:
     networks:
       - postgres
     environment:
-      - MailSync__SyncWindowStart=16:30
-      - MailSync__SyncWindowEnd=17:00
+      - MailSync__SyncWindowStart=18:00
+      - MailSync__SyncWindowEnd=20:00
       
       # ── Datenbankverbindung ─────────────────────────────
       # ⚠ Password unbedingt ändern (identisch mit POSTGRES_PASSWORD unten)

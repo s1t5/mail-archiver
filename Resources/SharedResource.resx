@@ -334,6 +334,21 @@
   <data name="SyncPending" xml:space="preserve">
     <value>Synchronization pending…</value>
   </data>
+  <data name="SyncWindow" xml:space="preserve">
+    <value>Sync window</value>
+  </data>
+  <data name="SyncWindowHint" xml:space="preserve">
+    <value>Scheduled syncs only run inside this daily time window (local time). Manual syncs are not affected.</value>
+  </data>
+  <data name="SyncWindowActiveNow" xml:space="preserve">
+    <value>Active now</value>
+  </data>
+  <data name="SyncWindowInactive" xml:space="preserve">
+    <value>Inactive</value>
+  </data>
+  <data name="SyncWindowNow" xml:space="preserve">
+    <value>Now</value>
+  </data>
   <data name="Days" xml:space="preserve">
     <value>days</value>
   </data>

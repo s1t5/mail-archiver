@@ -40,6 +40,25 @@ namespace MailArchiver.Models.ViewModels
         /// Whether the charts offer a resolution, a period and arrows to move it.
         /// </summary>
         public bool SelectablePeriods { get; set; }
+
+        /// <summary>
+        /// The resolved global sync window, or null when the feature is off (both config
+        /// values empty) or invalid. Set per request from the configuration so it can
+        /// never be a stale copy of the setting.
+        /// </summary>
+        public (TimeSpan Start, TimeSpan End)? SyncWindow { get; set; }
+
+        /// <summary>
+        /// Whether the current moment (in the display timezone) falls inside
+        /// <see cref="SyncWindow"/>. False when the window is off.
+        /// </summary>
+        public bool IsWithinSyncWindow { get; set; }
+
+        /// <summary>
+        /// The display timezone id the window is evaluated in (TimeZone:DisplayTimeZoneId),
+        /// for showing alongside the window on the dashboard.
+        /// </summary>
+        public string SyncWindowTimeZoneId { get; set; } = "Etc/UCT";
     }
 
     /// <summary>

@@ -30,6 +30,22 @@
 }
 
 /* Dark Mode Styles */
+[data-theme="dark"] .sync-window-timeline {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+[data-theme="dark"] .sync-window-segment {
+  background: rgba(160, 174, 192, 0.4);
+}
+
+[data-theme="dark"] .sync-window-segment.active {
+  background: rgba(46, 204, 113, 0.55);
+}
+
+[data-theme="dark"] .sync-window-now {
+  background: #e2e8f0;
+}
+
 [data-theme="dark"] body {
   background-color: var(--body-bg);
   color: var(--text-color);
