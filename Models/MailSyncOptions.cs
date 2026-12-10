@@ -50,5 +50,21 @@ namespace MailArchiver.Models
         /// job at three times the value. Zero switches the log off and leaves only the counters.
         /// </summary>
         public int MaxIssuesPerKind { get; set; } = 20;
+
+        /// <summary>
+        /// Optional global daily time window for scheduled syncs, in "HH:mm" format (e.g. "18:00").
+        /// Both null (the default) disables the window and every account syncs on its interval as
+        /// before. Both set restricts scheduled syncs to the window, inclusive of both endpoints,
+        /// evaluated in the timezone configured via TimeZone:DisplayTimeZoneId; the window may wrap
+        /// midnight (Start 22:00, End 06:00). If only one of the two is set the configuration is
+        /// invalid: a warning is logged at startup and the window is ignored. Manual syncs from the
+        /// UI are not affected by the window.
+        /// </summary>
+        public string? SyncWindowStart { get; set; }
+
+        /// <summary>
+        /// End of the global sync window, "HH:mm" format. See <see cref="SyncWindowStart"/>.
+        /// </summary>
+        public string? SyncWindowEnd { get; set; }
     }
 }

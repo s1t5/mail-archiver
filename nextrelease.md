@@ -1,3 +1,6 @@
+## ✨ New Features
+- **Global sync window** - Scheduled mail fetching can be restricted to a configurable daily time window (`MailSync__SyncWindowStart` / `MailSync__SyncWindowEnd`, `HH:mm`, wrap-around midnight supported, evaluated in the display timezone). Manual syncs are not affected.
+
 ## ⚙️ Improvements
 - **Faster archive list on large archives** - The list no longer sorts the whole archive before showing a page when no search term is set, reads only the columns the list renders, and runs the result count in parallel with the page query. A new index speeds up the folder tree and folder dropdown per account.
 

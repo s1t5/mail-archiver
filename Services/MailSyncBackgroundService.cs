@@ -58,6 +58,28 @@ namespace MailArchiver.Services
             // the initial burst of the first N tasks starting together).
             var interAccountDelaySeconds = _configuration.GetValue<int>("MailSync:InterAccountDelaySeconds", 0);
             if (interAccountDelaySeconds < 0) interAccountDelaySeconds = 0;
+            // Optional global daily sync window ("HH:mm"). Both unset = feature off. Only one
+            // set, or a value that is not "HH:mm", is an invalid configuration: warn once here
+            // at startup and ignore the window rather than guessing which half was meant.
+            var syncWindowStart = _configuration.GetValue<string>("MailSync:SyncWindowStart");
+            var syncWindowEnd = _configuration.GetValue<string>("MailSync:SyncWindowEnd");
+            if (!SyncWindow.TryResolveWindow(syncWindowStart, syncWindowEnd, out var syncWindow))
+            {
+                _logger.LogWarning(
+                    "Invalid sync window configuration: MailSync:SyncWindowStart is '{Start}' and MailSync:SyncWindowEnd is '{End}'. " +
+                    "Both must be set in HH:mm format (or both left unset). The sync window is disabled.",
+                    syncWindowStart, syncWindowEnd);
+                syncWindow = null;
+            }
+            else if (syncWindow.HasValue)
+            {
+                _logger.LogInformation(
+                    "Sync window active: scheduled syncs only run between {Start} and {End} (local time of TimeZone:DisplayTimeZoneId).",
+                    syncWindowStart, syncWindowEnd);
+            }
+            // The window is evaluated in the display timezone so "18:00" means 18:00 for the
+            // operator, not 18:00 UTC. An unknown id falls back to UTC inside SyncWindow.
+            var displayTimeZoneId = _configuration.GetValue<string>("TimeZone:DisplayTimeZoneId", "Etc/UCT");
 
             // Per-account next-run scheduling state, keyed by account Id. Persists across
             // poll cycles so that intervals survive the short 60s polling cadence. Uses
@@ -166,10 +188,26 @@ namespace MailArchiver.Services
                             running.Add(account.Id);
                     }
 
-                    var dispatchOrder = SyncDispatchPlanner.SelectDueAccounts(
-                        accounts.Select(a => (a.Id, nextRunUtc[a.Id])),
-                        nowUtc,
-                        running);
+                    // Outside the configured sync window nothing is dispatched at all - silently,
+                    // no error and no failed job. The due times stay where they are, so an account
+                    // whose interval elapsed while the window was closed is simply due the moment
+                    // the window opens; nothing is retroactively started here. Manual syncs from the
+                    // UI do not pass through this gate and work at any time.
+                    var windowOpen = syncWindow == null
+                        || SyncWindow.IsWithinWindow(nowUtc, displayTimeZoneId, syncWindow.Value.Start, syncWindow.Value.End);
+                    if (!windowOpen)
+                    {
+                        _logger.LogDebug(
+                            "Outside the sync window ({Start}-{End}), no account dispatched this tick",
+                            syncWindowStart, syncWindowEnd);
+                    }
+
+                    var dispatchOrder = windowOpen
+                        ? SyncDispatchPlanner.SelectDueAccounts(
+                            accounts.Select(a => (a.Id, nextRunUtc[a.Id])),
+                            nowUtc,
+                            running)
+                        : (IReadOnlyList<int>)Array.Empty<int>();
 
                     var accountsById = accounts.ToDictionary(a => a.Id);
 
