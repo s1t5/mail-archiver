@@ -17,17 +17,17 @@ namespace MailArchiver.Models.ViewModels
         public int TotalAttachments { get; set; }
         public int IncomingAttachments { get; set; }
         public int OutgoingAttachments { get; set; }
-        public string TotalStorageUsed { get; set; } // Formatiert als MB/GB
-        public List<AccountStatistics> EmailsPerAccount { get; set; }
+        public string TotalStorageUsed { get; set; } = string.Empty; // Formatiert als MB/GB
+        public List<AccountStatistics> EmailsPerAccount { get; set; } = new();
 
         /// <summary>
         /// The two charts for the period the dashboard starts on. Same type the chart endpoint
         /// returns for every later selection, so the first paint and every redraw are built from
         /// one definition of a series.
         /// </summary>
-        public DashboardSeries Series { get; set; }
+        public DashboardSeries Series { get; set; } = new();
 
-        public List<RecentEmailDto> RecentEmails { get; set; }
+        public List<RecentEmailDto> RecentEmails { get; set; } = new();
 
         /// <summary>
         /// Whether the counter cards carry their incoming and outgoing parts. Set per request
@@ -49,10 +49,10 @@ namespace MailArchiver.Models.ViewModels
     public class DashboardSeries
     {
         /// <summary>Bucket width actually used, which may differ from what was asked for.</summary>
-        public string Granularity { get; set; }
+        public string Granularity { get; set; } = string.Empty;
 
         /// <summary>Window actually used, which may differ from what was asked for.</summary>
-        public string Window { get; set; }
+        public string Window { get; set; } = string.Empty;
 
         /// <summary>Whether <see cref="TopSenders"/> counts sent mail instead of received.</summary>
         public bool OutgoingSenders { get; set; }
@@ -79,7 +79,7 @@ namespace MailArchiver.Models.ViewModels
         /// The period as one line, for a card that can be paged: the two pickers no longer say
         /// where the reader is once the window can move.
         /// </summary>
-        public string RangeLabel { get; set; }
+        public string RangeLabel { get; set; } = string.Empty;
 
         public List<EmailCountByPeriod> Emails { get; set; } = new();
         public List<EmailCountByAddress> TopSenders { get; set; } = new();
@@ -104,18 +104,18 @@ namespace MailArchiver.Models.ViewModels
     public class RecentEmailDto
     {
         public int Id { get; set; }
-        public string Subject { get; set; }
-        public string From { get; set; }
+        public string Subject { get; set; } = string.Empty;
+        public string From { get; set; } = string.Empty;
         public DateTime SentDate { get; set; }
         public bool IsOutgoing { get; set; }
-        public string MailAccountName { get; set; }
+        public string MailAccountName { get; set; } = string.Empty;
     }
 
     public class AccountStatistics
     {
         public int AccountId { get; set; }
-        public string AccountName { get; set; }
-        public string EmailAddress { get; set; }
+        public string AccountName { get; set; } = string.Empty;
+        public string EmailAddress { get; set; } = string.Empty;
         public int EmailCount { get; set; }
         public DateTime LastSyncTime { get; set; }
         public bool IsEnabled { get; set; }
@@ -123,7 +123,7 @@ namespace MailArchiver.Models.ViewModels
         public bool IsSyncing { get; set; }
         public bool IsSyncPending { get; set; }
         public bool LastRunHadIssues { get; set; }
-        public string StorageUsed { get; set; }
+        public string StorageUsed { get; set; } = string.Empty;
     }
 
     /// <summary>
@@ -139,7 +139,7 @@ namespace MailArchiver.Models.ViewModels
         /// </summary>
         public DateTime Start { get; set; }
 
-        public string Period { get; set; }
+        public string Period { get; set; } = string.Empty;
         public int Incoming { get; set; }
         public int Outgoing { get; set; }
         public int Count => Incoming + Outgoing;
@@ -147,7 +147,7 @@ namespace MailArchiver.Models.ViewModels
 
     public class EmailCountByAddress
     {
-        public string EmailAddress { get; set; }
+        public string EmailAddress { get; set; } = string.Empty;
         public int Count { get; set; }
     }
 }

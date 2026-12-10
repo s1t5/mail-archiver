@@ -20,6 +20,6 @@ namespace MailArchiver.Models
         /// <summary>Zeitpunkt der letzten Aktualisierung.</summary>
         public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
 
-        public virtual MailAccount MailAccount { get; set; }
+        public virtual MailAccount MailAccount { get; set; } = null!;
     }
 }

@@ -60,8 +60,10 @@ namespace MailArchiver.Services.Shared
             return WalkForCalendar(message.Body);
         }
 
-        private static CalendarExtraction? WalkForCalendar(MimeEntity entity)
+        private static CalendarExtraction? WalkForCalendar(MimeEntity? entity)
         {
+            if (entity == null)
+                return null;
             switch (entity)
             {
                 case MimePart part:
@@ -83,7 +85,7 @@ namespace MailArchiver.Services.Shared
                         try
                         {
                             using var ms = new MemoryStream();
-                            part.Content.DecodeToAsync(ms).GetAwaiter().GetResult();
+                            part.Content!.DecodeToAsync(ms).GetAwaiter().GetResult();
                             var content = Encoding.UTF8.GetString(ms.ToArray());
 
                             var fileName = !string.IsNullOrEmpty(part.FileName)
@@ -114,7 +116,7 @@ namespace MailArchiver.Services.Shared
                         return null;
                     }
                 case MessagePart messagePart:
-                    return WalkForCalendar(messagePart.Message.Body);
+                    return WalkForCalendar(messagePart.Message?.Body);
                 default:
                     return null;
             }
@@ -127,7 +129,7 @@ namespace MailArchiver.Services.Shared
         /// MeetingEnd, MeetingLocation, MeetingOrganizer, MeetingAttendees,
         /// MeetingDescription). Missing labels fall back to English defaults.
         /// </summary>
-        public static string ParseICalSummary(string icsContent, IReadOnlyDictionary<string, string>? labels = null)
+        public static string ParseICalSummary(string? icsContent, IReadOnlyDictionary<string, string>? labels = null)
         {
             if (string.IsNullOrWhiteSpace(icsContent)) return string.Empty;
 

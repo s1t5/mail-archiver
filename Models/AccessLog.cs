@@ -7,7 +7,7 @@ namespace MailArchiver.Models
         public int Id { get; set; }
         
         [Required]
-        public string Username { get; set; }
+        public string Username { get; set; } = string.Empty;
         
         [Required]
         public AccessLogType Type { get; set; }

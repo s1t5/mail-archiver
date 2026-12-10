@@ -22,8 +22,10 @@ namespace MailArchiver.Services.Providers.Eml
         /// <summary>
         /// Recursively collects all MimePart attachments and inline content from a MIME entity tree.
         /// </summary>
-        public void CollectAllAttachments(MimeEntity entity, List<MimePart> attachments)
+        public void CollectAllAttachments(MimeEntity? entity, List<MimePart> attachments)
         {
+            if (entity == null)
+                return;
             _logger.LogDebug("CollectAllAttachments: Processing entity type: {EntityType}", entity.GetType().Name);
 
             if (entity is MimePart mimePart)
@@ -59,7 +61,7 @@ namespace MailArchiver.Services.Providers.Eml
             else if (entity is MessagePart messagePart)
             {
                 _logger.LogDebug("Processing MessagePart");
-                CollectAllAttachments(messagePart.Message.Body, attachments);
+                CollectAllAttachments(messagePart.Message?.Body, attachments);
             }
             else
             {
@@ -148,7 +150,7 @@ namespace MailArchiver.Services.Providers.Eml
                 try
                 {
                     using var ms = new MemoryStream();
-                    await attachment.Content.DecodeToAsync(ms);
+                    await attachment.Content!.DecodeToAsync(ms);
 
                     var fileName = attachment.FileName;
                     if (string.IsNullOrEmpty(fileName))

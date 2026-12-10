@@ -333,7 +333,7 @@
                                     </tr>
                                 </thead>
                                 <tbody>
-                                    @foreach (var email in Model.SearchResults)
+                                    @foreach (var email in Model.SearchResults ?? new List<ArchivedEmail>())
                                     {
                                         var detailsUrl = Url.Action("Details", new { id = email.Id, returnUrl = Context.Request.GetDisplayUrl() });
                                         <tr class="email-row" data-email-url="@detailsUrl" style="cursor: pointer;">
@@ -378,7 +378,7 @@
 
                     <!-- Mobile Cards -->
                     <div class="d-lg-none p-3">
-                        @foreach (var email in Model.SearchResults)
+                        @foreach (var email in Model.SearchResults ?? new List<ArchivedEmail>())
                         {
                             var detailsUrl = Url.Action("Details", new { id = email.Id, returnUrl = Context.Request.GetDisplayUrl() });
                             <div class="card mb-3 email-card-mobile email-row" data-email-url="@detailsUrl" style="cursor: pointer;">

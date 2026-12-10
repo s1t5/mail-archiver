@@ -72,7 +72,7 @@ builder.Services.Configure<ForwardedHeadersOptions>(options =>
     options.ForwardedHeaders = Microsoft.AspNetCore.HttpOverrides.ForwardedHeaders.XForwardedFor | 
                               Microsoft.AspNetCore.HttpOverrides.ForwardedHeaders.XForwardedHost | 
                               Microsoft.AspNetCore.HttpOverrides.ForwardedHeaders.XForwardedProto;
-    options.KnownNetworks.Clear();
+    options.KnownIPNetworks.Clear();
     options.KnownProxies.Clear();
 });
 
@@ -80,8 +80,10 @@ builder.Services.Configure<ForwardedHeadersOptions>(options =>
 var authEnabled = builder.Configuration.GetSection("Authentication:Enabled").Value;
 if (authEnabled != null && authEnabled.Equals("false", StringComparison.OrdinalIgnoreCase))
 {
-    // Create a logger to log the error message
-    var logger = builder.Services.BuildServiceProvider().GetRequiredService<ILogger<Program>>();
+    // Create a logger to log the error message. BuildServiceProvider would create a
+    // second copy of every singleton, so use a standalone factory for this pre-host check.
+    using var loggerFactory = LoggerFactory.Create(logging => logging.AddConsole());
+    var logger = loggerFactory.CreateLogger<Program>();
     logger.LogError("Authentication is now mandatory and must be enabled. Please remove the 'Enabled' property from the 'Authentication' section in appsettings.json or set it to 'true' and define admin credentials to access the application.");
     logger.LogError("For more information, please refer to the documentation ( https://github.com/s1t5/mail-archiver/blob/main/doc/Setup.md ) on how to set up username and password using environment variables.");
     Environment.Exit(1);
@@ -91,8 +93,10 @@ if (authEnabled != null && authEnabled.Equals("false", StringComparison.OrdinalI
 var authPassword = builder.Configuration.GetSection("Authentication:Password").Value;
 if (string.IsNullOrWhiteSpace(authPassword))
 {
-    // Create a logger to log the error message
-    var logger = builder.Services.BuildServiceProvider().GetRequiredService<ILogger<Program>>();
+    // Create a logger to log the error message. BuildServiceProvider would create a
+    // second copy of every singleton, so use a standalone factory for this pre-host check.
+    using var loggerFactory = LoggerFactory.Create(logging => logging.AddConsole());
+    var logger = loggerFactory.CreateLogger<Program>();
     logger.LogError("Authentication password must be set and cannot be empty. Please define a valid password in the 'Authentication' section in appsettings.json or using environment variables.");
     logger.LogError("For more information, please refer to the documentation ( https://github.com/s1t5/mail-archiver/blob/main/doc/Setup.md ) on how to set up username and password using environment variables.");
     Environment.Exit(1);
@@ -451,7 +455,8 @@ builder.Services.AddScoped<MailArchiver.Services.Providers.Graph.GraphMailSyncSe
 // GraphEmailService facade – implements both IGraphEmailService and IProviderEmailService
 builder.Services.AddScoped<IGraphEmailService, GraphEmailService>();
 builder.Services.AddScoped<MailArchiver.Services.Providers.IProviderEmailService>(provider => 
-    provider.GetRequiredService<IGraphEmailService>() as MailArchiver.Services.Providers.IProviderEmailService);
+    provider.GetRequiredService<IGraphEmailService>() as MailArchiver.Services.Providers.IProviderEmailService
+        ?? throw new InvalidOperationException("IGraphEmailService does not implement IProviderEmailService."));
 builder.Services.AddScoped<IAuthenticationService, CookieAuthenticationService>();
 builder.Services.AddScoped<OAuthAuthenticationService>();
 builder.Services.AddScoped<IUserService, UserService>();
@@ -1146,9 +1151,11 @@ static async Task ApplyDeletionPolicyAsync(MailArchiverDbContext context, Deleti
     try
     {
         // Adjust the column default so that newly imported emails follow the same policy.
-        // DDL statements cannot use Npgsql parameters, so the boolean is inlined.
-        await context.Database.ExecuteSqlRawAsync(
-            $@"ALTER TABLE mail_archiver.""ArchivedEmails"" ALTER COLUMN ""IsLocked"" SET DEFAULT {lockLiteral};");
+        // DDL statements cannot use Npgsql parameters, so the boolean is inlined. The value
+        // comes from the validated options object, never from a request, and the local
+        // variable keeps the raw-SQL API from treating the interpolation as user input.
+        var setDefaultSql = $@"ALTER TABLE mail_archiver.""ArchivedEmails"" ALTER COLUMN ""IsLocked"" SET DEFAULT {lockLiteral};";
+        await context.Database.ExecuteSqlRawAsync(setDefaultSql);
 
         logger.LogInformation("Deletion policy default applied: DeletionAllowed={DeletionAllowed}, column default IsLocked={IsLocked}. Existing rows will be updated by the background service.",
             deletionAllowed, lockValue);

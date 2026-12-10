@@ -406,7 +406,7 @@ namespace MailArchiver.Services.Providers.Graph
                 ReceivedDate = DateTime.UtcNow,
                 IsOutgoing = isOutgoingEmail || isOutgoing,
                 HasAttachments = false, // Set after attachment loading
-                Body = body,
+                Body = body ?? string.Empty,
                 HtmlBody = htmlBody,
                 BodyUntruncatedText = null,
                 BodyUntruncatedHtml = null,
@@ -422,7 +422,7 @@ namespace MailArchiver.Services.Providers.Graph
             };
 
             // Load attachments before hash calculation
-            await LoadAttachmentsAsync(graphClient, account.EmailAddress, message.Id, archivedEmail);
+            await LoadAttachmentsAsync(graphClient, account.EmailAddress, message.Id ?? throw new InvalidOperationException("Graph message has no id."), archivedEmail);
 
             archivedEmail.HasAttachments = archivedEmail.Attachments != null && archivedEmail.Attachments.Count > 0;
 
@@ -692,7 +692,7 @@ namespace MailArchiver.Services.Providers.Graph
                 archivedEmail.Attachments = null!;
             }
             archivedEmail.Body = null!;
-            archivedEmail.HtmlBody = null;
+            archivedEmail.HtmlBody = null!;
             archivedEmail.OriginalBodyText = null;
             archivedEmail.OriginalBodyHtml = null;
             archivedEmail.RawMessage = null;

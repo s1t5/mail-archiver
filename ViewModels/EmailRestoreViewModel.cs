@@ -26,10 +26,10 @@ namespace MailArchiver.Models.ViewModels
         public List<SelectListItem> AvailableFolders { get; set; } = new List<SelectListItem>();
         
         // Return URL of the list view the user came from (preserves search/filter state)
-        public string ReturnUrl { get; set; }
+        public string ReturnUrl { get; set; } = string.Empty;
 
-        public string EmailSubject { get; set; }
+        public string EmailSubject { get; set; } = string.Empty;
         public DateTime EmailDate { get; set; }
-        public string EmailSender { get; set; }
+        public string EmailSender { get; set; } = string.Empty;
     }
 }

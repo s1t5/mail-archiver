@@ -8,11 +8,11 @@ namespace MailArchiver.Models
         
         [Required]
         [StringLength(320)]
-        public string Username { get; set; }
+        public string Username { get; set; } = string.Empty;
         
         [Required]
         [StringLength(100)]
-        public string Email { get; set; }
+        public string Email { get; set; } = string.Empty;
         
         public string? PasswordHash { get; set; }
 

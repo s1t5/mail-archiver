@@ -475,8 +475,10 @@ namespace MailArchiver.Services
         private static string Truncate(string value, int maxLength)
             => string.IsNullOrEmpty(value) ? value : (value.Length <= maxLength ? value : value.Substring(0, maxLength));
 
-        private static void TryDeleteFile(string path)
+        private static void TryDeleteFile(string? path)
         {
+            if (string.IsNullOrEmpty(path))
+                return;
             try
             {
                 if (File.Exists(path))

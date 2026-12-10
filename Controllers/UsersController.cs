@@ -69,8 +69,11 @@ namespace MailArchiver.Controllers
         [AdminRequired]
         public async Task<IActionResult> Create(CreateUserViewModel model, string password)
         {
+            if (model == null)
+                return BadRequest();
+
             _logger.LogInformation("Create user called with Username: {Username}, Email: {Email}, Password length: {PasswordLength}",
-                model?.Username, model?.Email, password?.Length ?? 0);
+                model.Username, model.Email, password?.Length ?? 0);
 
             // Validate password
             if (string.IsNullOrWhiteSpace(password))
@@ -106,7 +109,7 @@ namespace MailArchiver.Controllers
             if (!ModelState.IsValid)
             {
                 _logger.LogWarning("ModelState is invalid. Errors: {Errors}",
-                    string.Join(", ", ModelState.SelectMany(x => x.Value.Errors.Select(e => $"{x.Key}: {e.ErrorMessage}"))));
+                    string.Join(", ", ModelState.SelectMany(x => x.Value?.Errors.Select(e => $"{x.Key}: {e.ErrorMessage}") ?? Enumerable.Empty<string>())));
                 // Pass the password back to the view for form retention
                 ViewBag.Password = password;
                 return View(model);
@@ -118,7 +121,7 @@ namespace MailArchiver.Controllers
                 var newUser = await _userService.CreateUserAsync(
                     model.Username,
                     model.Email,
-                    password,
+                    password!,
                     model.IsAdmin);
 
                 // Set self-manager flag if specified
@@ -132,7 +135,7 @@ namespace MailArchiver.Controllers
                     var currentUsername = _authService.GetCurrentUserDisplayName(HttpContext);
                     if (!string.IsNullOrEmpty(currentUsername))
                     {
-                        Task.Run(async () =>
+                        _ = Task.Run(async () =>
                         {
                             try
                             {
@@ -191,12 +194,15 @@ namespace MailArchiver.Controllers
         [AdminRequired]
         public async Task<IActionResult> Edit(int id, EditUserViewModel model, string? newPassword)
         {
+            if (model == null)
+                return BadRequest();
+
             _logger.LogInformation("Edit POST called with id: {Id}, user: {User}, newPassword length: {PasswordLength}",
-                id, model?.Username, newPassword?.Length ?? 0);
+                id, model.Username, newPassword?.Length ?? 0);
 
             if (id != model.Id)
             {
-                _logger.LogWarning("ID mismatch: route id {RouteId} != model.Id {UserId}", id, model?.Id);
+                _logger.LogWarning("ID mismatch: route id {RouteId} != model.Id {UserId}", id, model.Id);
                 return NotFound();
             }
 
@@ -244,7 +250,7 @@ namespace MailArchiver.Controllers
             if (!ModelState.IsValid)
             {
                 _logger.LogWarning("ModelState is invalid. Errors: {Errors}",
-                    string.Join(", ", ModelState.SelectMany(x => x.Value.Errors.Select(e => $"{x.Key}: {e.ErrorMessage}"))));
+                    string.Join(", ", ModelState.SelectMany(x => x.Value?.Errors.Select(e => $"{x.Key}: {e.ErrorMessage}") ?? Enumerable.Empty<string>())));
             }
 
             if (ModelState.IsValid)
@@ -303,7 +309,7 @@ namespace MailArchiver.Controllers
                     var currentUsername = _authService.GetCurrentUserDisplayName(HttpContext);
                     if (!string.IsNullOrEmpty(currentUsername))
                     {
-                        Task.Run(async () =>
+                        _ = Task.Run(async () =>
                         {
                             try
                             {
@@ -415,7 +421,7 @@ namespace MailArchiver.Controllers
                     var currentUsername = _authService.GetCurrentUserDisplayName(HttpContext);
                     if (!string.IsNullOrEmpty(currentUsername))
                     {
-                        Task.Run(async () =>
+                        _ = Task.Run(async () =>
                         {
                             try
                             {
@@ -595,7 +601,7 @@ namespace MailArchiver.Controllers
             if (ModelState.IsValid)
             {
                 // Verify current password if user has a password
-                var isCurrentPasswordValid = !userHasPassword || await _userService.AuthenticateUserAsync(currentUser.Username, currentPassword);
+                var isCurrentPasswordValid = !userHasPassword || await _userService.AuthenticateUserAsync(currentUser.Username, currentPassword!);
                 if (!isCurrentPasswordValid)
                 {
                     ModelState.AddModelError("currentPassword", _localizer["PasswordCurrentIncorrect"]);

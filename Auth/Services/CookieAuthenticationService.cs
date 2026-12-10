@@ -113,7 +113,9 @@ namespace MailArchiver.Auth.Services
             };
 
             // Sign in the user using ASP.NET Core authentication
-            await _httpContextAccessor.HttpContext.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, claimsPrincipal, authProperties);
+            var httpContext = _httpContextAccessor.HttpContext
+                ?? throw new InvalidOperationException("No HttpContext available while signing in.");
+            await httpContext.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, claimsPrincipal, authProperties);
         }
 
         /// <summary>
@@ -207,8 +209,9 @@ namespace MailArchiver.Auth.Services
             // Get username from claims
             var username = context.User?.Identity?.Name;
             
-            // If we don't have a username from claims, return null
-            return username;
+            // If we don't have a username from claims, return an empty name; callers
+            // treat null and empty the same way.
+            return username ?? string.Empty;
         }
 
         public int? GetCurrentUserId(HttpContext context)

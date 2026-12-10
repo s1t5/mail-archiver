@@ -47,13 +47,13 @@
                 <div class="navbar-collapse collapse">
                     <ul class="navbar-nav me-auto">
                         <li class="nav-item">
-                            <a class="nav-link @(ViewContext.RouteData.Values["Controller"].ToString() == "Home" && ViewContext.RouteData.Values["Action"].ToString() == "Index" ? "active" : "")"
+                            <a class="nav-link @(ViewContext.RouteData.Values["Controller"]?.ToString() == "Home" && ViewContext.RouteData.Values["Action"]?.ToString() == "Index" ? "active" : "")"
                                 asp-controller="Home" asp-action="Index">
                                 <i class="bi bi-speedometer2 me-1"></i>@Localizer["Dashboard"]
                             </a>
                         </li>
                         <li class="nav-item">
-                            <a class="nav-link @(ViewContext.RouteData.Values["Controller"].ToString() == "Emails" && (ViewContext.RouteData.Values["Action"].ToString() == "Index" || ViewContext.RouteData.Values["Action"].ToString() == "Details") ? "active" : "")"
+                            <a class="nav-link @(ViewContext.RouteData.Values["Controller"]?.ToString() == "Emails" && (ViewContext.RouteData.Values["Action"]?.ToString() == "Index" || ViewContext.RouteData.Values["Action"]?.ToString() == "Details") ? "active" : "")"
                                 asp-controller="Emails" asp-action="Index">
                                 <i class="bi bi-archive me-1"></i>@Localizer["Archive"]
                             </a>
@@ -61,7 +61,7 @@
                         @if (AuthService.IsCurrentUserAdmin(Context) || AuthService.IsCurrentUserSelfManager(Context))
                         {
                             <li class="nav-item">
-                                <a class="nav-link @(ViewContext.RouteData.Values["Controller"].ToString() == "MailAccounts" ? "active" : "")"
+                                <a class="nav-link @(ViewContext.RouteData.Values["Controller"]?.ToString() == "MailAccounts" ? "active" : "")"
                                     asp-controller="MailAccounts" asp-action="Index">
                                     <i class="bi bi-envelope-at me-1"></i>@Localizer["MailAccounts"]
                                 </a>
@@ -70,7 +70,7 @@
                         @if (AuthService.IsCurrentUserAdmin(Context))
                         {
                             <li class="nav-item">
-                                <a class="nav-link @(ViewContext.RouteData.Values["Controller"].ToString() == "Users" ? "active" : "")"
+                                <a class="nav-link @(ViewContext.RouteData.Values["Controller"]?.ToString() == "Users" ? "active" : "")"
                                     asp-controller="Users" asp-action="Index">
                                     <i class="bi bi-people me-1"></i>@Localizer["Users"]
                                 </a>
@@ -79,7 +79,7 @@
                         @if (AuthService.IsCurrentUserAdmin(Context))
                         {
                             <li class="nav-item">
-                                <a class="nav-link @(ViewContext.RouteData.Values["Controller"].ToString() == "Emails" && ViewContext.RouteData.Values["Action"].ToString().Contains("BatchRestore") ? "active" : "")"
+                                <a class="nav-link @(ViewContext.RouteData.Values["Controller"]?.ToString() == "Emails" && ViewContext.RouteData.Values["Action"]?.ToString()?.Contains("BatchRestore") == true ? "active" : "")"
                                     asp-controller="Emails" asp-action="Jobs">
                                     <i class="bi bi-clock-history me-1"></i>
                                     @Localizer["Jobs"]
@@ -106,7 +106,7 @@
                             </li>
                         }
                         <li class="nav-item">
-                            <a class="nav-link @(ViewContext.RouteData.Values["Controller"].ToString() == "Logs" ? "active" : "")"
+                            <a class="nav-link @(ViewContext.RouteData.Values["Controller"]?.ToString() == "Logs" ? "active" : "")"
                                 asp-controller="Logs" asp-action="Index">
                                 <i class="bi bi-list-check me-1"></i>@Localizer["Log"]
                             </a>

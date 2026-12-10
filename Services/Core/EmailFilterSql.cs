@@ -232,7 +232,7 @@ namespace MailArchiver.Services.Core
         private static EmailFilterClause MatchesNothing(int nextParamIndex, string reason)
             => new(string.Empty, new List<NpgsqlParameter>(), nextParamIndex, MatchesNothing: true, reason);
 
-        internal static (string tsQuery, List<string> phrases, Dictionary<string, List<string>> fieldSearches, Dictionary<string, List<string>> fieldPhrases) ParseSearchTermForTsQuery(string searchTerm)
+        internal static (string? tsQuery, List<string> phrases, Dictionary<string, List<string>> fieldSearches, Dictionary<string, List<string>> fieldPhrases) ParseSearchTermForTsQuery(string? searchTerm)
         {
             if (string.IsNullOrWhiteSpace(searchTerm))
                 return (null, new List<string>(), new Dictionary<string, List<string>>(), new Dictionary<string, List<string>>());
@@ -297,7 +297,7 @@ namespace MailArchiver.Services.Core
                 }
             }
 
-            string tsQuery = null;
+            string? tsQuery = null;
             if (individualWords.Any())
             {
                 // Use prefix matching (:*) for each term to enable partial word matching
@@ -336,7 +336,7 @@ namespace MailArchiver.Services.Core
             if (string.IsNullOrWhiteSpace(phrase))
                 return null;
 
-            var words = phrase.Split((char[])null, StringSplitOptions.RemoveEmptyEntries);
+            var words = phrase.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
             var escapedTerms = new List<string>(words.Length);
             foreach (var word in words)
             {

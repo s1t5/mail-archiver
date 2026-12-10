@@ -13,7 +13,7 @@ namespace MailArchiver.Models
         public int MailAccountId { get; set; }
         
         // Navigation properties
-        public virtual User User { get; set; }
-        public virtual MailAccount MailAccount { get; set; }
+        public virtual User User { get; set; } = null!;
+        public virtual MailAccount MailAccount { get; set; } = null!;
     }
 }
