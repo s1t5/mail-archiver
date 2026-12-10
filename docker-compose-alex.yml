@@ -142,7 +142,7 @@ services:
     environment:
       POSTGRES_DB: MailArchiver
       POSTGRES_USER: mailuser
-      POSTGRES_PASSWORD: masterkey
+      POSTGRES_PASSWORD: ${db_pwd}
     volumes:
       - ./postgres-data:/var/lib/postgresql/data
     networks:
