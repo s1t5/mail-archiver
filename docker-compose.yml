@@ -11,6 +11,11 @@ services:
       - "5000:5000"
     networks:
       - postgres
+    environment:
+      # Authentication Settings
+      - Authentication__Username=admin
+      - Authentication__Password=secure123!
+      
     # The image ships an unauthenticated liveness health check, so no healthcheck block is
     # needed here. Override or disable it here if your setup needs a different check.
     volumes:
