@@ -1325,7 +1325,8 @@ namespace MailArchiver.Services.Core
                 Emails = emails,
                 TopSenders = (source.TopSenders ?? Enumerable.Empty<EmailCountByAddress>())
                     .Select(s => new EmailCountByAddress { EmailAddress = s.EmailAddress, Count = s.Count })
-                    .ToList()
+                    .ToList(),
+                SenderMailTotal = source.SenderMailTotal
             };
         }
 
@@ -1530,7 +1531,32 @@ namespace MailArchiver.Services.Core
         /// then says all time and has to mean it, including anything dated ahead.
         /// </param>
         internal static List<EmailCountByAddress> BuildTopSenders(
-            IQueryable<ArchivedEmail> emails, PeriodRange? range, bool outgoing, int take)
+            IQueryable<ArchivedEmail> emails, PeriodRange? range, bool outgoing, int take) =>
+            SenderMail(emails, range, outgoing)
+                .GroupBy(e => e.From)
+                .Select(g => new EmailCountByAddress
+                {
+                    EmailAddress = g.Key,
+                    Count = g.Count()
+                })
+                // The address breaks ties so that two senders of equal count keep their order
+                // between requests instead of swapping around in the legend.
+                .OrderByDescending(e => e.Count)
+                .ThenBy(e => e.EmailAddress)
+                .Take(take)
+                .ToList();
+
+        /// <summary>
+        /// All mail the sender card draws from, not only the top rows: the share each sender is
+        /// given is a share of this, so the percentages do not inflate when many senders sit
+        /// outside the top rows.
+        /// </summary>
+        internal static int CountSenderMail(
+            IQueryable<ArchivedEmail> emails, PeriodRange? range, bool outgoing) =>
+            SenderMail(emails, range, outgoing).Count();
+
+        private static IQueryable<ArchivedEmail> SenderMail(
+            IQueryable<ArchivedEmail> emails, PeriodRange? range, bool outgoing)
         {
             var inRange = emails.Where(e => e.IsOutgoing == outgoing);
             if (range != null)
@@ -1545,25 +1571,15 @@ namespace MailArchiver.Services.Core
                 }
             }
 
-            return inRange
-                .GroupBy(e => e.From)
-                .Select(g => new EmailCountByAddress
-                {
-                    EmailAddress = g.Key,
-                    Count = g.Count()
-                })
-                // The address breaks ties so that two senders of equal count keep their order
-                // between requests instead of swapping around in the legend.
-                .OrderByDescending(e => e.Count)
-                .ThenBy(e => e.EmailAddress)
-                .Take(take)
-                .ToList();
+            return inRange;
         }
 
         internal static DashboardSeries BuildSeries(
             IQueryable<ArchivedEmail> emails, PeriodRange range, bool outgoingSenders,
-            bool sendersOverWholeArchive = false) =>
-            new DashboardSeries
+            bool sendersOverWholeArchive = false)
+        {
+            var senderRange = sendersOverWholeArchive ? null : range;
+            return new DashboardSeries
             {
                 Granularity = range.Granularity.ToString(),
                 Window = range.Window.Key,
@@ -1574,9 +1590,10 @@ namespace MailArchiver.Services.Core
                 FirstBucketCollectsOlder = range.FirstBucketCollectsOlder,
                 RangeLabel = range.Label,
                 Emails = BuildEmailSeries(emails, range),
-                TopSenders = BuildTopSenders(
-                    emails, sendersOverWholeArchive ? null : range, outgoingSenders, TopSenderRows)
+                TopSenders = BuildTopSenders(emails, senderRange, outgoingSenders, TopSenderRows),
+                SenderMailTotal = CountSenderMail(emails, senderRange, outgoingSenders)
             };
+        }
 
         /// <summary>
         /// The series the dashboard shows before anything has been chosen. Both dashboard paths
