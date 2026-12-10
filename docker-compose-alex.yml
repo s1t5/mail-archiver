@@ -114,7 +114,7 @@ services:
       # - /path/to/your/mbox/files:/data/import
       - ./appsettings.json:/app/appsettings.json
       - ./logs:/app/logs
-      - ./data-protection-keys:/app/DataProtection-Keys
+      # - ./data-protection-keys:/app/DataProtection-Keys
       # Uncomment when RawMessages.Storage=filesystem: the stored original messages live
       # here, and without this mount they are lost when the container is recreated.
       # - ./raw-messages:/app/RawMessages
@@ -129,9 +129,9 @@ services:
       # - ./data-protection-keys:/app/DataProtection-Keys
 
       # Das auskommetieren
-      # - /mnt/data/backup/mail/raw-messages:/app/RawMessages
-      # - /mnt/data/backup/mail/import:/data/import
-      # - /mnt/data/backup/mail/data-protection-keys:/app/DataProtection-Keys
+      - /mnt/data/backup/mail/raw-messages:/app/RawMessages
+      - /mnt/data/backup/mail/import:/data/import
+      - /mnt/data/backup/mail/data-protection-keys:/app/DataProtection-Keys
 
     depends_on:
       - postgres
