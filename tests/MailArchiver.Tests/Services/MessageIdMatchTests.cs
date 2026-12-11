@@ -106,4 +106,36 @@ public class MessageIdMatchTests
         await SeedAsync(ctx, account, "Reminder", FirstSent);
         Assert.True(await IsArchivedAsync(ctx, account, "Other", FirstSent.AddDays(21), isHeaderMessageId: false));
     });
+
+    [Fact]
+    public Task MatchesStored_AgreesWithAnyConfirmedAsync() => RunAsync(async (ctx, account) =>
+    {
+        await SeedAsync(ctx, account, "Reminder", FirstSent);
+
+        var stored = await ctx.ArchivedEmails
+            .AsNoTracking()
+            .Where(e => e.MailAccountId == account.Id)
+            .Select(e => new { e.MessageId, e.Subject, e.SentDate })
+            .SingleAsync();
+
+        var cases = new (string Subject, DateTime? Sent, bool IsHeader)[]
+        {
+            ("Reminder", FirstSent, true),
+            ("Reminder", FirstSent.AddHours(23), true),
+            ("Reminder", FirstSent.AddDays(21), true),
+            ("Reminder: B", FirstSent, true),
+            ("Reminder", null, true),
+            ("Other", FirstSent.AddDays(21), false)
+        };
+
+        foreach (var (subject, sent, isHeader) in cases)
+        {
+            var match = new MessageIdMatch(new[] { ReusedId }, isHeader, subject, sent);
+            var expected = await match.AnyConfirmedAsync(ctx.ArchivedEmails
+                .Where(e => e.MailAccountId == account.Id)
+                .Where(match.Candidates));
+
+            Assert.Equal(expected, match.MatchesStored(stored.MessageId, stored.Subject, stored.SentDate));
+        }
+    });
 }

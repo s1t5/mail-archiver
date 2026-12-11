@@ -85,6 +85,29 @@ namespace MailArchiver.Services.Providers.Graph
 
                 var timedOut = false;
 
+                async Task HandleSyncCancelledAsync()
+                {
+                    _logger.LogInformation("Sync job {JobId} for account {AccountName} has been cancelled", jobId, account.Name);
+                    if (jobId != null)
+                    {
+                        _syncJobService.CompleteJob(jobId, false, "Job was cancelled");
+                    }
+                }
+
+                async Task HandleSyncTimeoutAsync()
+                {
+                    _logger.LogWarning("Graph API sync for account {AccountName} stopped at the configured sync timeout. " +
+                        "LastSync will NOT be updated. Processed: {Processed}, New: {New}, " +
+                        "Failed: {Failed}, Failed folders: {FailedFolders}",
+                        account.Name, processedEmails, newEmails, failedEmails, failedFolders);
+
+                    if (jobId != null)
+                    {
+                        _syncJobService.CompleteJobTimedOut(jobId,
+                            $"Sync timeout reached. Processed: {processedEmails}, New: {newEmails}. Sync will resume on the next run.");
+                    }
+                }
+
                 foreach (var folder in folders)
                 {
                     var stopReason = SyncInterruption.Evaluate(
@@ -93,11 +116,7 @@ namespace MailArchiver.Services.Providers.Graph
 
                     if (stopReason == SyncStopReason.Cancelled)
                     {
-                        _logger.LogInformation("Sync job {JobId} for account {AccountName} has been cancelled", jobId, account.Name);
-                        if (jobId != null)
-                        {
-                            _syncJobService.CompleteJob(jobId, false, "Job was cancelled");
-                        }
+                        await HandleSyncCancelledAsync();
                         return;
                     }
 
@@ -143,12 +162,7 @@ namespace MailArchiver.Services.Providers.Graph
                         // would advance LastSync although the folder never finished).
                         if (folderResult.StopReason == SyncStopReason.Cancelled)
                         {
-                            _logger.LogInformation("Sync job {JobId} for account {AccountName} has been cancelled",
-                                jobId, account.Name);
-                            if (jobId != null)
-                            {
-                                _syncJobService.CompleteJob(jobId, false, "Job was cancelled");
-                            }
+                            await HandleSyncCancelledAsync();
                             return;
                         }
 
@@ -185,19 +199,7 @@ namespace MailArchiver.Services.Providers.Graph
                 {
                     // A timeout is a pause, not a failure. Stop before the retention pass, leave
                     // LastSync alone and let the next scheduled run continue.
-                    // Same counters as the completion line below, Failed included: a chunk that
-                    // ended with failures is one whose account stays held back, and that is not
-                    // visible anywhere else in this line.
-                    _logger.LogWarning("Graph API sync for account {AccountName} stopped at the configured sync timeout. " +
-                        "LastSync will NOT be updated. Processed: {Processed}, New: {New}, " +
-                        "Failed: {Failed}, Failed folders: {FailedFolders}",
-                        account.Name, processedEmails, newEmails, failedEmails, failedFolders);
-
-                    if (jobId != null)
-                    {
-                        _syncJobService.CompleteJobTimedOut(jobId,
-                            $"Sync timeout reached. Processed: {processedEmails}, New: {newEmails}. Sync will resume on the next run.");
-                    }
+                    await HandleSyncTimeoutAsync();
                     return;
                 }
 
@@ -205,7 +207,26 @@ namespace MailArchiver.Services.Providers.Graph
                 var deletedEmails = 0;
                 if (account.DeleteAfterDays.HasValue && account.DeleteAfterDays.Value > 0)
                 {
-                    deletedEmails = await DeleteOldEmailsAsync(graphClient, account);
+                    deletedEmails = await DeleteOldEmailsAsync(graphClient, account, jobId, cancellationToken);
+
+                    // The retention pass runs inside the same timeout budget as the folder
+                    // sync. Without this check the timeout only bounded the sync and the
+                    // retention could keep running for hours.
+                    var retentionStopReason = SyncInterruption.Evaluate(
+                        jobId != null ? _syncJobService.GetJob(jobId)?.Status : null,
+                        cancellationToken.IsCancellationRequested);
+
+                    if (retentionStopReason == SyncStopReason.Cancelled)
+                    {
+                        await HandleSyncCancelledAsync();
+                        return;
+                    }
+
+                    if (retentionStopReason == SyncStopReason.TimedOut)
+                    {
+                        await HandleSyncTimeoutAsync();
+                        return;
+                    }
                 }
 
                 if (SyncCompletionPolicy.MayAdvanceLastSync(failedEmails, failedFolders))
@@ -845,16 +866,38 @@ namespace MailArchiver.Services.Providers.Graph
         }
 
         /// <summary>
+        /// One message whose archive state is still to be checked. The batch query needs the
+        /// match only; the IDs are kept for the debug log.
+        /// </summary>
+        private sealed record PendingGraphRetentionCheck(
+            string GraphMessageId, MessageIdMatch Match, string DisplayMessageId, string RawMessageId);
+
+        /// <summary>
         /// Deletes old emails from the M365 mailbox based on the account's retention policy.
         /// Reuses the Graph client from the sync run to avoid creating additional clients.
         /// </summary>
-        private async Task<int> DeleteOldEmailsAsync(GraphServiceClient graphClient, MailAccount account)
+        private async Task<int> DeleteOldEmailsAsync(GraphServiceClient graphClient, MailAccount account, string? jobId = null, CancellationToken cancellationToken = default)
         {
             if (!account.DeleteAfterDays.HasValue || account.DeleteAfterDays.Value <= 0)
                 return 0;
 
             var deletedCount = 0;
+            var skippedNotArchivedTotal = 0;
             var cutoffDate = DateTime.UtcNow.AddDays(-account.DeleteAfterDays.Value);
+
+            bool ShouldStopRetention()
+            {
+                var stopReason = SyncInterruption.Evaluate(
+                    jobId != null ? _syncJobService.GetJob(jobId)?.Status : null,
+                    cancellationToken.IsCancellationRequested);
+
+                if (stopReason == SyncStopReason.None)
+                    return false;
+
+                _logger.LogWarning("Retention for M365 account {AccountName} stopped ({Reason}). {Deleted} email(s) deleted so far. The next run continues.",
+                    account.Name, stopReason, deletedCount);
+                return true;
+            }
 
             _logger.LogInformation("Starting deletion of emails older than {Days} days (before {CutoffDate}) for M365 account {AccountName}",
                 account.DeleteAfterDays.Value, cutoffDate, account.Name);
@@ -872,6 +915,9 @@ namespace MailArchiver.Services.Providers.Graph
 
                 foreach (var folder in folders)
                 {
+                    if (ShouldStopRetention())
+                        return deletedCount;
+
                     var fullFolderPath = folderPaths.TryGetValue(folder.Id!, out var path) ? path : folder.DisplayName;
 
                     if (FolderExclusionMatcher.IsExcluded(
@@ -902,9 +948,13 @@ namespace MailArchiver.Services.Providers.Graph
                         int totalProcessedInFolder = 0;
                         int paginationCount = 0;
                         var folderRefusedCount = 0;
+                        var skippedNotArchivedInFolder = 0;
 
                         while (messagesResponse?.Value != null)
                         {
+                            if (ShouldStopRetention())
+                                return deletedCount;
+
                             paginationCount++;
                             var currentPageSize = messagesResponse.Value.Count;
                             totalOldEmailsFound += currentPageSize;
@@ -915,6 +965,7 @@ namespace MailArchiver.Services.Providers.Graph
                             if (currentPageSize > 0)
                             {
                                 var messageIdsToDelete = new List<string>();
+                                var pendingChecks = new List<PendingGraphRetentionCheck>();
 
                                 foreach (var message in messagesResponse.Value)
                                 {
@@ -972,19 +1023,31 @@ namespace MailArchiver.Services.Providers.Graph
                                     // Subject and date must match too, otherwise a mail with a
                                     // reused Message-ID is deleted without being archived (#622).
                                     var archivedMatch = _archiver.CreateMessageIdMatch(message, messageIdCandidates);
-                                    var isArchived = await DeletionGate.IsArchivedAsync(
-                                        _context.ArchivedEmails, account.Id, archivedMatch, CancellationToken.None);
+                                    pendingChecks.Add(new PendingGraphRetentionCheck(
+                                        message.Id!, archivedMatch, normalizedMessageId, rawMessageId ?? string.Empty));
+                                }
 
-                                    if (isArchived)
+                                // One query for the whole page instead of one per message.
+                                var archivedIndexes = await DeletionGate.GetArchivedMatchIndexesAsync(
+                                    _context.ArchivedEmails,
+                                    account.Id,
+                                    pendingChecks.Select(p => p.Match).ToList(),
+                                    cancellationToken);
+
+                                for (var index = 0; index < pendingChecks.Count; index++)
+                                {
+                                    var entry = pendingChecks[index];
+                                    if (archivedIndexes.Contains(index))
                                     {
-                                        messageIdsToDelete.Add(message.Id!);
+                                        messageIdsToDelete.Add(entry.GraphMessageId);
                                         _logger.LogDebug("Marking email with Message-ID {MessageId} (raw: {RawMessageId}) for deletion from folder {FolderName}",
-                                            normalizedMessageId, rawMessageId, folder.DisplayName);
+                                            entry.DisplayMessageId, entry.RawMessageId, folder.DisplayName);
                                     }
                                     else
                                     {
+                                        skippedNotArchivedInFolder++;
                                         _logger.LogDebug("Skipping deletion of email with Message-ID {MessageId} (raw: {RawMessageId}) from folder {FolderName} (not archived).",
-                                            normalizedMessageId, rawMessageId, folder.DisplayName);
+                                            entry.DisplayMessageId, entry.RawMessageId, folder.DisplayName);
                                     }
                                 }
 
@@ -1026,8 +1089,13 @@ namespace MailArchiver.Services.Providers.Graph
                             }
                         }
 
-                        _logger.LogInformation("Completed deletion processing for folder {FolderName}. Total found: {TotalFound}, Pages: {PagesProcessed}, Deleted: {DeletedInFolder}",
-                            folder.DisplayName, totalOldEmailsFound, paginationCount, totalProcessedInFolder);
+                        if (skippedNotArchivedInFolder > 0)
+                        {
+                            skippedNotArchivedTotal += skippedNotArchivedInFolder;
+                        }
+
+                        _logger.LogInformation("Completed deletion processing for folder {FolderName}. Total found: {TotalFound}, Pages: {PagesProcessed}, Deleted: {DeletedInFolder}, Skipped (not archived): {Skipped}",
+                            folder.DisplayName, totalOldEmailsFound, paginationCount, totalProcessedInFolder, skippedNotArchivedInFolder);
 
                         if (folderRefusedCount > 0)
                         {
@@ -1048,8 +1116,8 @@ namespace MailArchiver.Services.Providers.Graph
                     account.Name, ex.Message);
             }
 
-            _logger.LogInformation("Completed deletion process for M365 account {AccountName}. Deleted {Count} emails",
-                account.Name, deletedCount);
+            _logger.LogInformation("Completed deletion process for M365 account {AccountName}. Deleted {Count} emails, skipped {Skipped} not-archived emails",
+                account.Name, deletedCount, skippedNotArchivedTotal);
 
             if (deletedCount > 0)
             {

@@ -18,6 +18,8 @@ namespace MailArchiver.Services.Shared
     {
         private readonly bool _isHeaderMessageId;
         private readonly string _subject;
+        private readonly List<string> _candidateIds;
+        private readonly DateTime? _sentDate;
 
         /// <param name="messageIdCandidates">All stored forms of the ID.</param>
         /// <param name="isHeaderMessageId">False for a generated fallback ID.</param>
@@ -28,7 +30,9 @@ namespace MailArchiver.Services.Shared
         {
             _isHeaderMessageId = isHeaderMessageId;
             _subject = MailMatchKey.LooseSubject(MailMatchKey.NormalizeSubject(subject));
-            Candidates = BuildCandidates(messageIdCandidates.ToList(), isHeaderMessageId, sentDate);
+            _candidateIds = messageIdCandidates.ToList();
+            _sentDate = sentDate;
+            Candidates = BuildCandidates(_candidateIds, isHeaderMessageId, sentDate);
         }
 
         /// <summary>
@@ -47,6 +51,35 @@ namespace MailArchiver.Services.Shared
         /// <summary>Whether the stored subject matches the incoming one.</summary>
         public bool Confirms(string? storedSubject)
             => !_isHeaderMessageId || MailMatchKey.LooseSubject(storedSubject) == _subject;
+
+        /// <summary>All stored forms of the ID, for callers that batch the existence check.</summary>
+        public IReadOnlyList<string> CandidateIds => _candidateIds;
+
+        /// <summary>
+        /// Whether an already loaded row matches this ID, its date window and its subject.
+        /// The same rules as <see cref="Candidates"/> plus <see cref="Confirms"/>, for callers
+        /// that check a whole batch with one query instead of one query per message.
+        /// </summary>
+        public bool MatchesStored(string storedMessageId, string? storedSubject, DateTime storedSentDate)
+        {
+            if (!_candidateIds.Contains(storedMessageId))
+                return false;
+
+            if (!Confirms(storedSubject))
+                return false;
+
+            if (!_isHeaderMessageId || !_sentDate.HasValue || MailMatchKey.IsUnknownSentDate(_sentDate.Value))
+                return true;
+
+            var minSentDate = DateTimeHelper.MinimumPlausibleSentDate;
+            var maxSentDate = DateTimeHelper.MaximumPlausibleSentDate;
+            if (storedSentDate <= minSentDate || storedSentDate >= maxSentDate)
+                return true;
+
+            var lower = _sentDate.Value.AddSeconds(-MailMatchKey.MessageIdDateToleranceSeconds);
+            var upper = _sentDate.Value.AddSeconds(MailMatchKey.MessageIdDateToleranceSeconds);
+            return storedSentDate > lower && storedSentDate < upper;
+        }
 
         /// <summary>
         /// First row whose subject matches. <paramref name="rows"/> must already be filtered by
