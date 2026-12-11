@@ -47,7 +47,7 @@ namespace MailArchiver.Controllers
         }
 
         [HttpGet]
-        public IActionResult Login(string returnUrl = null)
+        public IActionResult Login(string? returnUrl = null)
         {
             // If already authenticated, redirect to return URL or home
             if (_authService.IsAuthenticated(HttpContext))
@@ -110,7 +110,7 @@ namespace MailArchiver.Controllers
         [HttpPost]
         [ValidateAntiForgeryToken]
         [EnableRateLimiting("LoginAttempts")]
-        public async Task<IActionResult> Login(LoginViewModel model, string returnUrl = null)
+        public async Task<IActionResult> Login(LoginViewModel model, string? returnUrl = null)
         {
             ViewData["ReturnUrl"] = returnUrl;
 
@@ -154,22 +154,10 @@ namespace MailArchiver.Controllers
                         CookieAuthenticationDefaults.AuthenticationScheme
                         , model.Username
                         , model.RememberMe);
-                    
-                    // Force a password change while the account still uses the bootstrap
-                    // password from appsettings.json. This used to require an empty archive
-                    // (mailAccountCount == 0), which meant an existing installation kept a
-                    // working admin login with the shipped default password forever.
-                    var configuration = HttpContext.RequestServices.GetRequiredService<IConfiguration>();
-                    var defaultUsername = configuration["Authentication:Username"];
-                    var defaultPassword = configuration["Authentication:Password"];
 
-                    if (model.Username == defaultUsername &&
-                        user != null && _userService.VerifyPassword(defaultPassword, user.PasswordHash ?? ""))
-                    {
-                        HttpContext.Session.SetString("MustChangePassword", "true");
-                        _logger.LogWarning("User {Username} logged in with the configured bootstrap password - forcing password change", model.Username);
-                    }
-                    
+                    // A password change is forced while the account still uses the bootstrap
+                    // password from appsettings.json. That is decided where the cookie is issued
+                    // (CookieAuthenticationService), so it holds for the two-factor login as well.
                     return RedirectToLocal(returnUrl);
                 }
                 else
@@ -223,7 +211,7 @@ namespace MailArchiver.Controllers
             if (!string.IsNullOrEmpty(username))
             {
                 var sourceIp = HttpContext.Connection.RemoteIpAddress?.ToString() ?? "Unknown";
-                Task.Run(async () =>
+                _ = Task.Run(async () =>
                 {
                     try
                     {
@@ -294,7 +282,7 @@ namespace MailArchiver.Controllers
         }
         
         [HttpGet]
-        public IActionResult Blocked(string message = null)
+        public IActionResult Blocked(string? message = null)
         {
             if (!string.IsNullOrEmpty(message))
             {
@@ -303,7 +291,7 @@ namespace MailArchiver.Controllers
             return View();
         }
 
-        private IActionResult RedirectToLocal(string returnUrl)
+        private IActionResult RedirectToLocal(string? returnUrl)
         {
             if (Url.IsLocalUrl(returnUrl))
             {

@@ -14,6 +14,6 @@ namespace MailArchiver.Models
         /// <summary>Zeitpunkt der Fertigstellung des Backfills fuer diesen Account.</summary>
         public DateTime? CompletedAt { get; set; }
 
-        public virtual MailAccount MailAccount { get; set; }
+        public virtual MailAccount MailAccount { get; set; } = null!;
     }
 }

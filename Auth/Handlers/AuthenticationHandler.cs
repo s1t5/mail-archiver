@@ -42,10 +42,12 @@ namespace MailArchiver.Auth.Handlers
             , IIdentity? remoteIdentity = null)
         {
             // get the local user
-            User localUser;
+            User? localUser;
             if (authenticationSchema == OpenIdConnectDefaults.AuthenticationScheme)
             {
-                localUser = await _userService.GetOrCreateUserFromRemoteIdentity(remoteIdentity as ClaimsIdentity);
+                var claimsIdentity = remoteIdentity as ClaimsIdentity
+                    ?? throw new InvalidOperationException("OIDC login did not provide a claims identity.");
+                localUser = await _userService.GetOrCreateUserFromRemoteIdentity(claimsIdentity);
                 
                 // SECURITY: Check if OIDC user requires admin approval
                 if (localUser.RequiresApproval)
@@ -72,12 +74,17 @@ namespace MailArchiver.Auth.Handlers
             }
 
             // start a user session
+            if (localUser == null)
+            {
+                throw new InvalidOperationException($"No local user found for '{userIdentifier}'.");
+            }
+
             await _authenticationService.StartUserSessionAsync(
                 localUser
                 , persistAuthentication);
 
             // log access
-            var sourceIp = _httpContextAccessor.HttpContext.Connection.RemoteIpAddress?.ToString() ?? "Unknown";
+            var sourceIp = _httpContextAccessor.HttpContext?.Connection.RemoteIpAddress?.ToString() ?? "Unknown";
             await _accessLogService.LogAccessAsync(localUser.Username, AccessLogType.Login, searchParameters: $"IP: {sourceIp}");
 
             // set last login time

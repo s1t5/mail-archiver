@@ -427,7 +427,7 @@ public sealed class InvoicePdfRenderer : IDisposable
             .Where(s => !string.IsNullOrWhiteSpace(s)));
         if (zipCity.Length > 0) yield return zipCity;
 
-        string country = CountryName(p.Country);
+        string? country = CountryName(p.Country);
         if (!string.IsNullOrWhiteSpace(country)) yield return country;
     }
 

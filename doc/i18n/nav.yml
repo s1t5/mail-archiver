@@ -1,20 +1,20 @@
 de:
   API Reference: API-Referenz
   Access Logging: Zugriffsprotokollierung
-  Account Export (EML / MBox): Account-Export (EML / MBox)
-  Account Import: Account-Import
+  Account Export (EML / MBox): Kontenexport (EML / MBox)
+  Account Import: Kontenimport
   Administration & Security: Administration & Sicherheit
   Attachment Deduplication: Anhang-Deduplizierung
   Audit Data Export: Audit-Datenexport
   Azure App Registration (M365): Azure App-Registrierung (M365)
-  Background Jobs: Hintergrund-Jobs
+  Background Jobs: Hintergrundprozesse
   Backup and Restore: Backup und Wiederherstellung
   CLI Commands: CLI-Befehle
   Database Maintenance: Datenbankwartung
-  Date-Windowed Offload: Zeitfensterbasiertes Auslagern
-  Dev Tag (Development Versions): Dev-Tag (Entwicklungsversionen)
+  Date-Windowed Offload: Zeitfenster-basiertes Offloading
+  Dev Tag (Development Versions): Dev Tag (Entwicklungsversionen)
   Docker Compose Logs: Docker Compose Logs
-  Emergency Account Recovery: Notfall-Account-Wiederherstellung
+  Emergency Account Recovery: Notfall-Kontowiederherstellung
   Getting Mail In: E-Mail-Empfang
   Gmail Best Practices: Gmail Best Practices
   Health and Metrics: Status und Metriken
@@ -25,23 +25,23 @@ de:
   M365 Tenant Mailbox Import: M365 Tenant Postfach-Import
   MCP Server: MCP Server
   Mail Search: E-Mail-Suche
-  Mail Synchronization: E-Mail-Synchronisation
+  Mail Synchronization: E-Mail-Synchronisierung
   Mailbox Migration: Postfach-Migration
   Mailcow Instances: Mailcow-Instanzen
   OIDC / SSO: OIDC / SSO
   Operations & Development: Betrieb & Entwicklung
   Original Message Storage: Speicherung der Originalnachrichten
-  Per-Account Storage: Account-basierte Speicherung
+  Per-Account Storage: Speicher pro Konto
   Personal Microsoft Accounts: Persönliche Microsoft-Konten
   PostgreSQL Major Upgrade: PostgreSQL Major Upgrade
   Programmatic Access: Programmatischer Zugriff
   Provider Guides: Anbieter-Leitfäden
   REST API: REST API
-  Rate Limit Handling: Umgang mit Rate-Limits
+  Rate Limit Handling: Umgang mit Rate Limits
   Retention Policies: Aufbewahrungsrichtlinien
   Reverse Proxy: Reverse Proxy
-  Setup and Parameters: Setup und Parameter
-  Two-Factor Authentication: Zwei-Faktor-Authentifizierung
+  Setup and Parameters: Einrichtung und Parameter
+  Two-Factor Authentication: Zwei-Faktor-Authentisierung
   User Management & Permissions: Benutzerverwaltung & Berechtigungen
   Web Import (EML / MBox): Web-Import (EML / MBox)
   Working with the Archive: Arbeiten mit dem Archiv
@@ -53,15 +53,15 @@ es:
   Account Export (EML / MBox): Exportación de cuentas (EML / MBox)
   Account Import: Importación de cuentas
   Administration & Security: Administración y seguridad
-  Attachment Deduplication: Eliminación de duplicados de archivos adjuntos
+  Attachment Deduplication: Deduplicación de archivos adjuntos
   Audit Data Export: Exportación de datos de auditoría
   Azure App Registration (M365): Registro de aplicación en Azure (M365)
   Background Jobs: Tareas en segundo plano
   Backup and Restore: Copia de seguridad y restauración
-  CLI Commands: Comandos de CLI
+  CLI Commands: Comandos CLI
   Database Maintenance: Mantenimiento de la base de datos
-  Date-Windowed Offload: Descarga por intervalo de fechas
-  Dev Tag (Development Versions): Etiqueta de desarrollo (Versiones de desarrollo)
+  Date-Windowed Offload: Descarga por ventana de fechas
+  Dev Tag (Development Versions): Etiqueta Dev (Versiones de desarrollo)
   Docker Compose Logs: Logs de Docker Compose
   Emergency Account Recovery: Recuperación de cuenta de emergencia
   Getting Mail In: Recepción de correo
@@ -86,7 +86,7 @@ es:
   Programmatic Access: Acceso programático
   Provider Guides: Guías de proveedores
   REST API: API REST
-  Rate Limit Handling: Gestión de límites de tasa
+  Rate Limit Handling: Gestión de límites de velocidad
   Retention Policies: Políticas de retención
   Reverse Proxy: Proxy inverso
   Setup and Parameters: Configuración y parámetros
@@ -98,7 +98,7 @@ es:
   Yahoo Mail Limitations: Limitaciones de Yahoo Mail
 fr:
   API Reference: Référence de l'API
-  Access Logging: Journal d'accès
+  Access Logging: Journalisation des accès
   Account Export (EML / MBox): Exportation de compte (EML / MBox)
   Account Import: Importation de comptes
   Administration & Security: Administration et sécurité
@@ -115,16 +115,16 @@ fr:
   Emergency Account Recovery: Récupération de compte d'urgence
   Getting Mail In: Réception des e-mails
   Gmail Best Practices: Bonnes pratiques Gmail
-  Health and Metrics: Santé et métriques
+  Health and Metrics: État de santé et métriques
   Home: Accueil
   Installation & Maintenance: Installation et maintenance
   Language and Localization: Langue et localisation
   Local Test Environment: Environnement de test local
-  M365 Tenant Mailbox Import: Importation de boîte de réception de locataire M365
+  M365 Tenant Mailbox Import: Importation de boîte mail de locataire M365
   MCP Server: Serveur MCP
   Mail Search: Recherche d'e-mails
   Mail Synchronization: Synchronisation des e-mails
-  Mailbox Migration: Migration de boîte de réception
+  Mailbox Migration: Migration de boîte mail
   Mailcow Instances: Instances Mailcow
   OIDC / SSO: OIDC / SSO
   Operations & Development: Opérations et développement
@@ -143,7 +143,7 @@ fr:
   User Management & Permissions: Gestion des utilisateurs et des permissions
   Web Import (EML / MBox): Importation Web (EML / MBox)
   Working with the Archive: Utilisation de l'archive
-  XRechnung Invoice Preview: Aperçu des factures XRechnung
+  XRechnung Invoice Preview: Aperçu de facture XRechnung
   Yahoo Mail Limitations: Limitations de Yahoo Mail
 hu:
   API Reference: API dokumentáció
@@ -151,25 +151,25 @@ hu:
   Account Export (EML / MBox): Fiók exportálás (EML / MBox)
   Account Import: Fiók importálás
   Administration & Security: Adminisztráció és biztonság
-  Attachment Deduplication: Mellékletek szűrése (duplikáció mentesség)
+  Attachment Deduplication: Csatlakozók duplikációmentesítése
   Audit Data Export: Audit adatok exportálása
   Azure App Registration (M365): Azure alkalmazás regisztráció (M365)
   Background Jobs: Háttérfolyamatok
   Backup and Restore: Mentés és visszaállítás
   CLI Commands: CLI parancsok
   Database Maintenance: Adatbázis karbantartás
-  Date-Windowed Offload: Időalapú adatmentés/átvitel
-  Dev Tag (Development Versions): Dev Tag (Fejlesztői verziók)
+  Date-Windowed Offload: Időalapú adatátvitel
+  Dev Tag (Development Versions): Dev Tag (fejlesztői verziók)
   Docker Compose Logs: Docker Compose naplók
-  Emergency Account Recovery: Sürgős fiókfelállítás
+  Emergency Account Recovery: Sürgős fiókhelyreállítás
   Getting Mail In: Bejövő levelek kezelése
   Gmail Best Practices: Gmail legjobb gyakorlatok
-  Health and Metrics: Állapot és mérések
+  Health and Metrics: Állapot és métriák
   Home: Kezdőlap
   Installation & Maintenance: Telepítés és karbantartás
   Language and Localization: Nyelv és lokalizáció
-  Local Test Environment: Lokal tesztkörnyezet
-  M365 Tenant Mailbox Import: M365 bérfoglalási levélbázis importálás
+  Local Test Environment: Lokális tesztkörnyezet
+  M365 Tenant Mailbox Import: M365 Tenant levélbázis importálás
   MCP Server: MCP szerver
   Mail Search: Levélkeresés
   Mail Synchronization: Levél szinkronizálás
@@ -178,25 +178,25 @@ hu:
   OIDC / SSO: OIDC / SSO
   Operations & Development: Üzemeltetés és fejlesztés
   Original Message Storage: Eredeti üzenetek tárolása
-  Per-Account Storage: Fióлonkénti tárolás
+  Per-Account Storage: Fiólonkénti tárolás
   Personal Microsoft Accounts: Személyes Microsoft fiókok
   PostgreSQL Major Upgrade: PostgreSQL főverzió frissítés
-  Programmatic Access: Programprogramozható hozzáférés
+  Programmatic Access: Programozható hozzáférés
   Provider Guides: Szolgáltatói útmutatók
   REST API: REST API
-  Rate Limit Handling: Sebz limit kezelés
+  Rate Limit Handling: Sebességkorlát kezelése
   Retention Policies: Megőrzési irányelvek
   Reverse Proxy: Reverse Proxy
   Setup and Parameters: Beállítások és paraméterek
   Two-Factor Authentication: Kétfaktoros hitelesítés
   User Management & Permissions: Felhasználói kezelés és jogosultságok
   Web Import (EML / MBox): Webes importálás (EML / MBox)
-  Working with the Archive: Archívum kezelése
+  Working with the Archive: Archívumkezelés
   XRechnung Invoice Preview: XRechnung számla előnézet
   Yahoo Mail Limitations: Yahoo Mail korlátok
 it:
   API Reference: Riferimento API
-  Access Logging: Log di accesso
+  Access Logging: Log degli accessi
   Account Export (EML / MBox): Esportazione account (EML / MBox)
   Account Import: Importazione account
   Administration & Security: Amministrazione e sicurezza
@@ -209,10 +209,10 @@ it:
   Database Maintenance: Manutenzione del database
   Date-Windowed Offload: Offload basato su intervallo di date
   Dev Tag (Development Versions): Tag Dev (Versioni di sviluppo)
-  Docker Compose Logs: Log di Docker Compose
+  Docker Compose Logs: Log Docker Compose
   Emergency Account Recovery: Recupero account di emergenza
   Getting Mail In: Ricezione della posta
-  Gmail Best Practices: Best practice per Gmail
+  Gmail Best Practices: Best practice Gmail
   Health and Metrics: Stato del sistema e metriche
   Home: Home
   Installation & Maintenance: Installazione e manutenzione
@@ -221,7 +221,7 @@ it:
   M365 Tenant Mailbox Import: Importazione caselle postali tenant M365
   MCP Server: Server MCP
   Mail Search: Ricerca mail
-  Mail Synchronization: Sincronizzazione della posta
+  Mail Synchronization: Sincronizzazione posta
   Mailbox Migration: Migrazione caselle postali
   Mailcow Instances: Istanze Mailcow
   OIDC / SSO: OIDC / SSO
@@ -233,7 +233,7 @@ it:
   Programmatic Access: Accesso programmatico
   Provider Guides: Guide ai provider
   REST API: REST API
-  Rate Limit Handling: Gestione del limite di velocità (Rate Limit)
+  Rate Limit Handling: Gestione dei limiti di frequenza
   Retention Policies: Politiche di conservazione
   Reverse Proxy: Reverse Proxy
   Setup and Parameters: Configurazione e parametri
@@ -241,7 +241,7 @@ it:
   User Management & Permissions: Gestione utenti e permessi
   Web Import (EML / MBox): Importazione Web (EML / MBox)
   Working with the Archive: Lavorare con l'archivio
-  XRechnung Invoice Preview: Anteprima fattura XRechnung
+  XRechnung Invoice Preview: Anteprima fatture XRechnung
   Yahoo Mail Limitations: Limitazioni Yahoo Mail
 ja:
   API Reference: APIリファレンス
@@ -250,16 +250,16 @@ ja:
   Account Import: アカウントのインポート
   Administration & Security: 管理とセキュリティ
   Attachment Deduplication: 添付ファイルの重複排除
-  Audit Data Export: 監査データのエクスポート
-  Azure App Registration (M365): Azure アプリの登録 (M365)
+  Audit Data Export: 監査データの書き出し
+  Azure App Registration (M365): Azure アプリ登録 (M365)
   Background Jobs: バックグラウンドジョブ
   Backup and Restore: バックアップと復元
   CLI Commands: CLIコマンド
-  Database Maintenance: データベースメンテナンス
-  Date-Windowed Offload: 期間指定オフロード
-  Dev Tag (Development Versions): 開発タグ (開発バージョン)
+  Database Maintenance: データベースのメンテナンス
+  Date-Windowed Offload: 日付範囲指定によるオフロード
+  Dev Tag (Development Versions): Devタグ (開発バージョン)
   Docker Compose Logs: Docker Compose ログ
-  Emergency Account Recovery: 緊急アカウントリカバリ
+  Emergency Account Recovery: 緊急アカウント復旧
   Getting Mail In: メールの受信
   Gmail Best Practices: Gmailのベストプラクティス
   Health and Metrics: ヘルスチェックとメトリクス
@@ -267,10 +267,10 @@ ja:
   Installation & Maintenance: インストールとメンテナンス
   Language and Localization: 言語とローカライズ
   Local Test Environment: ローカルテスト環境
-  M365 Tenant Mailbox Import: M365 テナントメールボックスのインポート
+  M365 Tenant Mailbox Import: M365 テナントのメールボックスインポート
   MCP Server: MCPサーバー
   Mail Search: メール検索
-  Mail Synchronization: メール同期
+  Mail Synchronization: メールの同期
   Mailbox Migration: メールボックスの移行
   Mailcow Instances: Mailcow インスタンス
   OIDC / SSO: OIDC / SSO
@@ -286,7 +286,7 @@ ja:
   Retention Policies: 保持ポリシー
   Reverse Proxy: リバースプロキシ
   Setup and Parameters: セットアップとパラメータ
-  Two-Factor Authentication: 二要素認証
+  Two-Factor Authentication: 2要素認証
   User Management & Permissions: ユーザー管理と権限
   Web Import (EML / MBox): Webインポート (EML / MBox)
   Working with the Archive: アーカイブの操作
@@ -302,44 +302,44 @@ nl:
   Audit Data Export: Audit Data Export
   Azure App Registration (M365): Azure App Registratie (M365)
   Background Jobs: Achtergrondtaken
-  Backup and Restore: Backup en Herstel
-  CLI Commands: CLI-commando's
+  Backup and Restore: Back-up en Herstel
+  CLI Commands: CLI-opdrachten
   Database Maintenance: Databaseonderhoud
-  Date-Windowed Offload: Offload op basis van Datumbereik
+  Date-Windowed Offload: Data-venster Offload
   Dev Tag (Development Versions): Dev Tag (Ontwikkelversies)
   Docker Compose Logs: Docker Compose Logs
   Emergency Account Recovery: Noodherstel van Accounts
-  Getting Mail In: E-mail Ontvangst
+  Getting Mail In: E-mail Ontvangen
   Gmail Best Practices: Gmail Best Practices
   Health and Metrics: Gezondheid en Statistieken
   Home: Home
   Installation & Maintenance: Installatie & Onderhoud
   Language and Localization: Taal en Lokalisatie
   Local Test Environment: Lokale Testomgeving
-  M365 Tenant Mailbox Import: M365 Tenant Postvak Import
+  M365 Tenant Mailbox Import: M365 Tenant Postvakimport
   MCP Server: MCP Server
-  Mail Search: E-mail Zoeken
-  Mail Synchronization: E-mail Synchronisatie
-  Mailbox Migration: Postvak Migratie
+  Mail Search: E-mail zoeken
+  Mail Synchronization: E-mailsynchronisatie
+  Mailbox Migration: Postvakmigratie
   Mailcow Instances: Mailcow Instanties
   OIDC / SSO: OIDC / SSO
   Operations & Development: Operations & Ontwikkeling
   Original Message Storage: Opslag van Originele Berichten
   Per-Account Storage: Opslag per Account
-  Personal Microsoft Accounts: Persoonlijke Microsoft Accounts
-  PostgreSQL Major Upgrade: Grote PostgreSQL Upgrade
+  Personal Microsoft Accounts: Persoonlijke Microsoft-accounts
+  PostgreSQL Major Upgrade: PostgreSQL Grote Upgrade
   Programmatic Access: Programmatische Toegang
   Provider Guides: Provider Gidsen
   REST API: REST API
-  Rate Limit Handling: Afhandeling Rate Limits
+  Rate Limit Handling: Afhandeling van Rate Limits
   Retention Policies: Bewaartermijnen
   Reverse Proxy: Reverse Proxy
-  Setup and Parameters: Configuratie en Parameters
-  Two-Factor Authentication: Tweestapsverificatie
+  Setup and Parameters: Instellingen en Parameters
+  Two-Factor Authentication: Twee-factor Authenticatie
   User Management & Permissions: Gebruikersbeheer & Rechten
   Web Import (EML / MBox): Webimport (EML / MBox)
   Working with the Archive: Werken met het Archief
-  XRechnung Invoice Preview: XRechnung Factuur Preview
+  XRechnung Invoice Preview: XRechnung Factuurvoorbeeld
   Yahoo Mail Limitations: Beperkingen van Yahoo Mail
 pl:
   API Reference: Dokumentacja API
@@ -347,25 +347,25 @@ pl:
   Account Export (EML / MBox): Eksport kont (EML / MBox)
   Account Import: Import kont
   Administration & Security: Administracja i bezpieczeństwo
-  Attachment Deduplication: Usuwanie duplikatów załączników
+  Attachment Deduplication: Deduplikacja załączników
   Audit Data Export: Eksport danych audytowych
   Azure App Registration (M365): Rejestracja aplikacji Azure (M365)
   Background Jobs: Zadania w tle
-  Backup and Restore: Kopia zapasowa i odzyskiwanie
+  Backup and Restore: Kopia zapasowa i przywracanie
   CLI Commands: Polecenia CLI
   Database Maintenance: Konserwacja bazy danych
   Date-Windowed Offload: Przenoszenie danych według zakresu dat
-  Dev Tag (Development Versions): Tag Dev (wersje rozwojowe)
+  Dev Tag (Development Versions): Tag Dev (Wersje rozwojowe)
   Docker Compose Logs: Logi Docker Compose
   Emergency Account Recovery: Awaryjne odzyskiwanie konta
   Getting Mail In: Odbieranie poczty
-  Gmail Best Practices: Najlepsze praktyki Gmail
+  Gmail Best Practices: Dobre praktyki Gmail
   Health and Metrics: Stan systemu i metryki
   Home: Strona główna
   Installation & Maintenance: Instalacja i konserwacja
   Language and Localization: Język i lokalizacja
   Local Test Environment: Lokalne środowisko testowe
-  M365 Tenant Mailbox Import: Import skrzynek pocztowych z dzierżawy M365
+  M365 Tenant Mailbox Import: Import skrzynek z dzierżawy M365
   MCP Server: Serwer MCP
   Mail Search: Wyszukiwanie poczty
   Mail Synchronization: Synchronizacja poczty
@@ -374,13 +374,13 @@ pl:
   OIDC / SSO: OIDC / SSO
   Operations & Development: Operacje i rozwój
   Original Message Storage: Przechowywanie oryginalnych wiadomości
-  Per-Account Storage: Przechowywanie na konto
+  Per-Account Storage: Przechowywanie danych na konto
   Personal Microsoft Accounts: Osobiste konta Microsoft
   PostgreSQL Major Upgrade: Główna aktualizacja PostgreSQL
   Programmatic Access: Dostęp programowy
   Provider Guides: Przewodniki dostawców
   REST API: REST API
-  Rate Limit Handling: Obsługa limitów prędkości
+  Rate Limit Handling: Obsługa limitów zapytań
   Retention Policies: Polityki retencji
   Reverse Proxy: Reverse Proxy
   Setup and Parameters: Konfiguracja i parametry
@@ -392,8 +392,8 @@ pl:
   Yahoo Mail Limitations: Ograniczenia Yahoo Mail
 pt-BR:
   API Reference: Referência da API
-  Access Logging: Registro de Acessos
-  Account Export (EML / MBox): Exportação de Conta (EML / MBox)
+  Access Logging: Registro de Acesso
+  Account Export (EML / MBox): Exportação de Contas (EML / MBox)
   Account Import: Importação de Contas
   Administration & Security: Administração e Segurança
   Attachment Deduplication: Deduplicação de Anexos
@@ -403,10 +403,10 @@ pt-BR:
   Backup and Restore: Backup e Restauração
   CLI Commands: Comandos CLI
   Database Maintenance: Manutenção do Banco de Dados
-  Date-Windowed Offload: Descarregamento por Intervalo de Data
+  Date-Windowed Offload: Descarregamento por Janela de Data
   Dev Tag (Development Versions): Tag Dev (Versões de Desenvolvimento)
   Docker Compose Logs: Logs do Docker Compose
-  Emergency Account Recovery: Recuperação de Conta de Emergência
+  Emergency Account Recovery: Recuperação de Emergência de Conta
   Getting Mail In: Recebimento de E-mails
   Gmail Best Practices: Melhores Práticas do Gmail
   Health and Metrics: Saúde e Métricas
@@ -417,7 +417,7 @@ pt-BR:
   M365 Tenant Mailbox Import: Importação de Caixa de E-mail de Tenant M365
   MCP Server: Servidor MCP
   Mail Search: Busca de E-mails
-  Mail Synchronization: Sincronização de E-mail
+  Mail Synchronization: Sincronização de E-mails
   Mailbox Migration: Migração de Caixas de E-mail
   Mailcow Instances: Instâncias Mailcow
   OIDC / SSO: OIDC / SSO
@@ -425,11 +425,11 @@ pt-BR:
   Original Message Storage: Armazenamento de Mensagens Originais
   Per-Account Storage: Armazenamento por Conta
   Personal Microsoft Accounts: Contas Microsoft Pessoais
-  PostgreSQL Major Upgrade: Atualização de Versão do PostgreSQL
+  PostgreSQL Major Upgrade: Atualização Principal do PostgreSQL
   Programmatic Access: Acesso Programático
   Provider Guides: Guias de Provedores
   REST API: API REST
-  Rate Limit Handling: Gerenciamento de Limite de Taxa
+  Rate Limit Handling: Tratamento de Limite de Taxa
   Retention Policies: Políticas de Retenção
   Reverse Proxy: Proxy Reverso
   Setup and Parameters: Configuração e Parâmetros
@@ -447,7 +447,7 @@ ru:
   Administration & Security: Администрирование и безопасность
   Attachment Deduplication: Дедупликация вложений
   Audit Data Export: Экспорт аудиторских данных
-  Azure App Registration (M365): Регистрация приложения в Azure (M365)
+  Azure App Registration (M365): Регистрация приложения Azure (M365)
   Background Jobs: Фоновые задачи
   Backup and Restore: Резервное копирование и восстановление
   CLI Commands: Команды CLI
@@ -464,14 +464,14 @@ ru:
   Language and Localization: Язык и локализация
   Local Test Environment: Локальная тестовая среда
   M365 Tenant Mailbox Import: Импорт почтовых ящиков тенанта M365
-  MCP Server: MCP-сервер
+  MCP Server: MCP сервер
   Mail Search: Поиск почты
   Mail Synchronization: Синхронизация почты
   Mailbox Migration: Миграция почтовых ящиков
   Mailcow Instances: Экземпляры Mailcow
   OIDC / SSO: OIDC / SSO
   Operations & Development: Эксплуатация и разработка
-  Original Message Storage: Хранение оригиналов сообщений
+  Original Message Storage: Хранение оригинальных сообщений
   Per-Account Storage: Хранилище для каждого аккаунта
   Personal Microsoft Accounts: Личные учетные записи Microsoft
   PostgreSQL Major Upgrade: Мажорное обновление PostgreSQL
@@ -483,60 +483,60 @@ ru:
   Reverse Proxy: Обратный прокси
   Setup and Parameters: Настройка и параметры
   Two-Factor Authentication: Двухфакторная аутентификация
-  User Management & Permissions: Управление пользователями и правами
+  User Management & Permissions: Управление пользователями и правами доступа
   Web Import (EML / MBox): Веб-импорт (EML / MBox)
   Working with the Archive: Работа с архивом
-  XRechnung Invoice Preview: Предварительный просмотр счетов XRechnung
+  XRechnung Invoice Preview: Предпросмотр счетов XRechnung
   Yahoo Mail Limitations: Ограничения Yahoo Mail
 sl:
-  API Reference: Referenčni priročnik API
-  Access Logging: Evidenca dostopov
+  API Reference: Referenca API
+  Access Logging: Zapisovanje dostopov
   Account Export (EML / MBox): Izvoz računov (EML / MBox)
   Account Import: Uvoz računov
-  Administration & Security: Upravljanje in varnost
-  Attachment Deduplication: Razdruščanje prilog
+  Administration & Security: Administracija in varnost
+  Attachment Deduplication: Odpravljanje podvojenih prilog
   Audit Data Export: Izvoz revizijskih podatkov
   Azure App Registration (M365): Registracija aplikacije Azure (M365)
-  Background Jobs: Poslovanja v ozadju
-  Backup and Restore: Zalogiranje in obnavljanje
-  CLI Commands: Ukazi CLI
+  Background Jobs: Zadaje v ozadju
+  Backup and Restore: Zaslona kopija in obnavljanje
+  CLI Commands: CLI ukazi
   Database Maintenance: Vzdrževanje baze podatkov
-  Date-Windowed Offload: Prenos z določenim časovnim oknom
+  Date-Windowed Offload: Prenos podatkov glede na časovni okvir
   Dev Tag (Development Versions): Dev oznaka (razvojne različice)
   Docker Compose Logs: Dnevnik Docker Compose
   Emergency Account Recovery: Nujno obnavljanje računa
-  Getting Mail In: Prejem pošte
+  Getting Mail In: Privzibavanje pošte
   Gmail Best Practices: Najboljše prakse za Gmail
   Health and Metrics: Stanje in metrike
   Home: Domov
   Installation & Maintenance: Namestitev in vzdrževanje
   Language and Localization: Jezik in lokalizacija
   Local Test Environment: Lokalno testno okolje
-  M365 Tenant Mailbox Import: Uvoz poštovnih predalov M365 klijenta
+  M365 Tenant Mailbox Import: Uvoz poštovnih predalov M365 ponudnika
   MCP Server: MCP strežnik
   Mail Search: Iskanje pošte
-  Mail Synchronization: Sinkronizacija pošte
+  Mail Synchronization: Sinhronizacija pošte
   Mailbox Migration: Migracija poštovnih predalov
   Mailcow Instances: Mailcow instance
   OIDC / SSO: OIDC / SSO
   Operations & Development: Delovanje in razvoj
   Original Message Storage: Shranjevanje originalnih sporočil
   Per-Account Storage: Shranjevanje na račun
-  Personal Microsoft Accounts: Zasebni Microsoft računi
-  PostgreSQL Major Upgrade: Glavni prehod na PostgreSQL
+  Personal Microsoft Accounts: Osebni Microsoft računi
+  PostgreSQL Major Upgrade: Glavna nadgradnja PostgreSQL
   Programmatic Access: Programski dostop
-  Provider Guides: Navodila za ponudnike
+  Provider Guides: Navodila ponudnikov
   REST API: REST API
   Rate Limit Handling: Obvladovanje omejitev števila zahtev
-  Retention Policies: Politike shranjevanja
-  Reverse Proxy: Reverse Proxy
+  Retention Policies: Politike zadržanja podatkov
+  Reverse Proxy: Reverse proxy
   Setup and Parameters: Nastavitev in parametri
-  Two-Factor Authentication: Dvoslovna avtentikacija
+  Two-Factor Authentication: Dvosmiselna avtentikacija
   User Management & Permissions: Upravljanje uporabnikov in dovoljenja
-  Web Import (EML / MBox): Uvoz prek spletnega brskalnika (EML / MBox)
+  Web Import (EML / MBox): Spletni uvoz (EML / MBox)
   Working with the Archive: Delo z arhivom
-  XRechnung Invoice Preview: Predogled XRechnung računov
-  Yahoo Mail Limitations: Omejitve Yahoo Mail
+  XRechnung Invoice Preview: Predogled računov XRechnung
+  Yahoo Mail Limitations: Omejitve Yahoo pošte
 zh:
   API Reference: API 参考
   Access Logging: 访问日志
@@ -550,11 +550,11 @@ zh:
   Backup and Restore: 备份与恢复
   CLI Commands: CLI 命令
   Database Maintenance: 数据库维护
-  Date-Windowed Offload: 按日期范围卸载
+  Date-Windowed Offload: 按日期窗口卸载
   Dev Tag (Development Versions): 开发标签 (开发版本)
   Docker Compose Logs: Docker Compose 日志
   Emergency Account Recovery: 紧急账号恢复
-  Getting Mail In: 邮件接收
+  Getting Mail In: 邮件摄取
   Gmail Best Practices: Gmail 最佳实践
   Health and Metrics: 健康状况与指标
   Home: 首页
@@ -570,10 +570,10 @@ zh:
   OIDC / SSO: OIDC / SSO
   Operations & Development: 运维与开发
   Original Message Storage: 原始邮件存储
-  Per-Account Storage: 单账号存储
+  Per-Account Storage: 按账号存储
   Personal Microsoft Accounts: 个人 Microsoft 账号
   PostgreSQL Major Upgrade: PostgreSQL 大版本升级
-  Programmatic Access: 编程访问
+  Programmatic Access: 程序化访问
   Provider Guides: 服务商指南
   REST API: REST API
   Rate Limit Handling: 速率限制处理
@@ -582,7 +582,7 @@ zh:
   Setup and Parameters: 设置与参数
   Two-Factor Authentication: 双重身份验证
   User Management & Permissions: 用户管理与权限
-  Web Import (EML / MBox): Web 导入 (EML / MBox)
+  Web Import (EML / MBox): 网页导入 (EML / MBox)
   Working with the Archive: 归档操作
   XRechnung Invoice Preview: XRechnung 发票预览
   Yahoo Mail Limitations: Yahoo Mail 限制

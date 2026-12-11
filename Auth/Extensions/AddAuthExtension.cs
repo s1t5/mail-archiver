@@ -221,9 +221,12 @@ namespace MailArchiver.Auth.Extensions
                         name = Regex.Replace(name, @"<[^>]*>", string.Empty); // Remove HTML tags
                         name = name.Trim();
 
-                        var identity = ctx.Principal.Identity as ClaimsIdentity;
-                        identity.AddClaim(new Claim(ClaimTypes.Email, email));
-                        identity.AddClaim(new Claim(ClaimTypes.Name, name));
+                        var identity = ctx.Principal?.Identity as ClaimsIdentity;
+                        if (identity != null)
+                        {
+                            identity.AddClaim(new Claim(ClaimTypes.Email, email));
+                            identity.AddClaim(new Claim(ClaimTypes.Name, name));
+                        }
 
                         try
                         {
@@ -231,7 +234,7 @@ namespace MailArchiver.Auth.Extensions
                                 OpenIdConnectDefaults.AuthenticationScheme
                                 , id
                                 , persistAuthentication: false
-                                , remoteIdentity: ctx.Principal.Identity);
+                                , remoteIdentity: ctx.Principal?.Identity);
                         }
                         catch (InvalidOperationException ex)
                         {

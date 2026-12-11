@@ -15,7 +15,8 @@ namespace MailArchiver.Services.Core
         List<NpgsqlParameter> Parameters,
         int NextParamIndex,
         bool MatchesNothing,
-        string? NoMatchReason = null);
+        string? NoMatchReason = null,
+        bool HasSearchPredicate = false);
 
     /// <summary>
     /// Single source of truth for the archive filter semantics. Search, deletion
@@ -38,6 +39,7 @@ namespace MailArchiver.Services.Core
             var whereConditions = new List<string>();
             var parameters = new List<Npgsql.NpgsqlParameter>();
             var paramCounter = startParamIndex;
+            var hasSearchPredicate = false;
 
             // Full-text search condition
             if (!string.IsNullOrWhiteSpace(searchTerm))
@@ -141,6 +143,7 @@ namespace MailArchiver.Services.Core
                 if (searchConditions.Any())
                 {
                     whereConditions.Add($"({string.Join(" AND ", searchConditions)})");
+                    hasSearchPredicate = true;
                 }
             }
 
@@ -222,13 +225,14 @@ namespace MailArchiver.Services.Core
             }
 
             var whereClause = whereConditions.Any() ? "WHERE " + string.Join(" AND ", whereConditions) : "";
-            return new EmailFilterClause(whereClause, parameters, paramCounter, MatchesNothing: false);
+            return new EmailFilterClause(whereClause, parameters, paramCounter, MatchesNothing: false,
+                HasSearchPredicate: hasSearchPredicate);
         }
 
         private static EmailFilterClause MatchesNothing(int nextParamIndex, string reason)
             => new(string.Empty, new List<NpgsqlParameter>(), nextParamIndex, MatchesNothing: true, reason);
 
-        internal static (string tsQuery, List<string> phrases, Dictionary<string, List<string>> fieldSearches, Dictionary<string, List<string>> fieldPhrases) ParseSearchTermForTsQuery(string searchTerm)
+        internal static (string? tsQuery, List<string> phrases, Dictionary<string, List<string>> fieldSearches, Dictionary<string, List<string>> fieldPhrases) ParseSearchTermForTsQuery(string? searchTerm)
         {
             if (string.IsNullOrWhiteSpace(searchTerm))
                 return (null, new List<string>(), new Dictionary<string, List<string>>(), new Dictionary<string, List<string>>());
@@ -293,7 +297,7 @@ namespace MailArchiver.Services.Core
                 }
             }
 
-            string tsQuery = null;
+            string? tsQuery = null;
             if (individualWords.Any())
             {
                 // Use prefix matching (:*) for each term to enable partial word matching
@@ -332,7 +336,7 @@ namespace MailArchiver.Services.Core
             if (string.IsNullOrWhiteSpace(phrase))
                 return null;
 
-            var words = phrase.Split((char[])null, StringSplitOptions.RemoveEmptyEntries);
+            var words = phrase.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
             var escapedTerms = new List<string>(words.Length);
             foreach (var word in words)
             {

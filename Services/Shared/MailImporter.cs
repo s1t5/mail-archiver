@@ -66,29 +66,27 @@ namespace MailArchiver.Services.Shared
                 var dateTimeHelper = scope.ServiceProvider.GetRequiredService<DateTimeHelper>();
                 var checkSentDate = dateTimeHelper.ConvertToDisplayTimeZone(
                     MailContentHelper.ExtractEmailDate(message.Date, message.Headers));
-                var toleranceSeconds = MailMatchKey.TimestampToleranceSeconds;
 
                 var messageIdCandidates = MailContentHelper.MessageIdMatchCandidates(messageId).ToList();
 
-                // Both sides of the timestamp criterion are restricted to the plausible range.
-                // The incoming value already went through ClampToPlausibleRange inside
-                // ConvertToDisplayTimeZone; the column side is clamped here, because rows written
-                // by earlier versions may hold a year-1 SentDate from a malformed Date header and
-                // the unclamped subtraction overflows PostgreSQL's interval type.
-                var minSentDate = DateTimeHelper.MinimumPlausibleSentDate;
-                var maxSentDate = DateTimeHelper.MaximumPlausibleSentDate;
+                var messageIdMatch = new MessageIdMatch(
+                    messageIdCandidates, isHeaderMessageId: !string.IsNullOrEmpty(message.MessageId),
+                    checkSubject, checkSentDate);
 
-                var existing = await context.ArchivedEmails
+                // Two real but different Message-IDs identify two different mails (#637). The
+                // envelope fingerprint may only decide a duplicate when at least one side has no
+                // real ID: the incoming message here, or a stored row the archive generated an
+                // ID for. Otherwise the Message-ID arm stands alone.
+                var fingerprint = messageIdMatch.IsHeaderMessageId
+                    ? ArchivedEmailMatch.ByFingerprintForFallbackStoredId(
+                        checkFrom, checkTo, checkSubject, checkSentDate)
+                    : ArchivedEmailMatch.ByFingerprint(checkFrom, checkTo, checkSubject, checkSentDate);
+
+                var exists = await messageIdMatch.AnyConfirmedAsync(context.ArchivedEmails
                     .Where(e => e.MailAccountId == account.Id)
-                    .Where(e =>
-                        messageIdCandidates.Contains(e.MessageId) ||
-                        (e.From == checkFrom && e.To == checkTo && e.Subject == checkSubject &&
-                         Math.Abs(((e.SentDate < minSentDate ? minSentDate :
-                                     e.SentDate > maxSentDate ? maxSentDate : e.SentDate)
-                                   - checkSentDate).TotalSeconds) < toleranceSeconds))
-                    .FirstOrDefaultAsync();
+                    .Where(ArchivedEmailMatch.Or(messageIdMatch.Candidates, fingerprint)));
 
-                if (existing != null)
+                if (exists)
                 {
                     _logger.LogInformation(
                         "Job {JobId}: Skipping duplicate email. Subject: '{Subject}', From: '{From}', MessageId: '{MessageId}'",
@@ -185,7 +183,7 @@ namespace MailArchiver.Services.Shared
                     BccDisplayNames = string.IsNullOrEmpty(bccDisplayNames) ? null : bccDisplayNames,
                     SentDate = convertedSentDate, ReceivedDate = DateTime.UtcNow,
                     IsOutgoing = DetermineIfOutgoing(message, account, targetFolder),
-                    HasAttachments = allAttachments.Any(), Body = body, HtmlBody = htmlBody,
+                    HasAttachments = allAttachments.Any(), Body = body ?? string.Empty, HtmlBody = htmlBody,
                     BodyUntruncatedText = null, BodyUntruncatedHtml = null,
                     OriginalBodyText = (hasNullBytesInText || (!string.IsNullOrEmpty(originalTextBody) && originalTextBody != body))
                         ? Encoding.UTF8.GetBytes(hasNullBytesInText ? rawTextBody! : originalTextBody!) : null,
@@ -202,7 +200,7 @@ namespace MailArchiver.Services.Shared
                         try
                         {
                             using var ms = new MemoryStream();
-                            await attachment.Content.DecodeToAsync(ms);
+                            await attachment.Content!.DecodeToAsync(ms);
                             var fileName = GetAttachmentFileName(attachment);
                             archivedEmail.Attachments.Add(new EmailAttachment
                             {
@@ -242,15 +240,27 @@ namespace MailArchiver.Services.Shared
 
                 // The row goes in first: the filesystem backend keys its file by the email id,
                 // which the database assigns. A Postgres-backed row carries its bytes along.
-                context.ArchivedEmails.Add(archivedEmail);
-                await context.SaveChangesAsync();
-
-                var storedRaw = _rawMessageStore.CreateRow(archivedEmail.Id, rawMessage);
-                if (storedRaw != null)
+                //
+                // A mail that could not be saved is taken out of the change tracker before its
+                // failure is reported. A pending insert would otherwise be retried by the next
+                // import's SaveChanges and fail there as well.
+                try
                 {
-                    archivedEmail.RawMessage = storedRaw;
-                    await _rawMessageStore.PersistAsync(storedRaw, rawMessage);
+                    context.ArchivedEmails.Add(archivedEmail);
                     await context.SaveChangesAsync();
+
+                    var storedRaw = _rawMessageStore.CreateRow(archivedEmail.Id, rawMessage);
+                    if (storedRaw != null)
+                    {
+                        archivedEmail.RawMessage = storedRaw;
+                        await _rawMessageStore.PersistAsync(storedRaw, rawMessage);
+                        await context.SaveChangesAsync();
+                    }
+                }
+                catch
+                {
+                    ArchivedEmailChangeTracker.DetachFailedSave(context, archivedEmail);
+                    throw;
                 }
 
                 return ImportResult.CreateSuccess();

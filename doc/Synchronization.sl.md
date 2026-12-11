@@ -4,20 +4,22 @@
 
 ## 📋 Pregled {#overview}
 
-Mail Archiver samodejno v ozadju sinhronizira vsako vklopljeno poštovno predal preko `MailSyncBackgroundService`. Storitev izvaja kratek intervalan ciklični nadzor (vsako 60 s), določi, katera računa so pripravljena, in jih sinhronizira — do `MailSync:MaxConcurrentSyncs` računov hkrati v enem ciklusu — nato pa vsak račun ponovno načrtuje glede na njegov lastni interval sinhronizacije. Intervale je mogoče konfigurirati globalno preko `appsettings.json` in jih spremeniti za posamezen račun na strani za ustvarjanje/urejanje.
+Mail Archiver samodejno v ozadju sinhronizira vsako omogočeno poštno sanduče prek `MailSyncBackgroundService`. Storitev izvaja kratek zbirni cikel (vsakih 60 s), določi, katera računa so na vrsti, in jih sinhronizira — do `MailSync:MaxConcurrentSyncs` računov hkrati znotraj enega cikla — preden ponovno načrtuje vsak račun glede na njegov lastni interval sinhronizacije. Intervalov je mogoče konfigurirati globalno prek `appsettings.json` in jih prek strani za ustvarjanje/urejanje prekлично nastaviti za posamezen račun.
 
 Obstajata dva ločena načina sinhronizacije:
 
-| Način | Sproži | Obseg |
+| Način | Sprožilec | Obseg |
 |------|--------------|-------|
-| **Quick Sync** (inkrementalna) | Vsak ciklus sinhronizacije (interval za posamezen račun) | Le nove/spemenjene sporočile od zadnje uspešne sinhronizacije |
-| **Full Sync** (ponovna sinhronizacija) | Nov račun, ročni gumb, `AlwaysForceFullSync` ali interval za Full Sync za posamezen račun / globalno | Vsako sporočilo v vsaki mapi, ki ni izključena |
+| **Quick Sync** (inkrementalna) | Vsak cikel sinhronizacije (interval na račun) | Le nove/spoiljene sporoč same od zadnje uspešne sinhronizacije |
+| **Full Sync** (ponovna sinhronizacija) | Nov račun, ročni gumb, `AlwaysForceFullSync` ali interval za Full Sync na račun / globalno | Vsako sporočilo v vsaki mapah, ki ni izključena |
 
-Ob oba načina je ponovno izvajanje amanetično – Mail Archiver zazna duplikate (preko `MessageId`, ali preko From/To/Subject/SentDate, ko `MessageId` ni prisotna) in preskoči sporočila, ki so že arhivirana.
+Ob oba načina je ponovno zagnajanje varno – Mail Archiver zazna duplikate in preskoči sporočile, ki so že arhivirana. E-pošta se šteje kot duplikat, ko je `MessageId` že v arhivu in se zadeva in datum pošiljanja ujemata v okviru enega dne; če je kateričerkoli datum neznan, se primerja le zadeva. Sinhronizacija M365 in uvoz EML/MBOX dodatno obdeljata sporočilo kot duplikat, ko se pošiljatelj, prejemniki, zadeva in čas pošiljanja ujemajo v okviru dveh sekund, vendar le, če pri prihodnjem sporočilu ali arhivirani kopiji ni uporabnega `MessageId`. Dve pravi, a različni `MessageId` sta vedno dve različni e-pošti; odtis (fingerprint) ju ne povezuje več.
+
+Enodnevni oken je nameren, saj so lahko starejši vrstki shranjeni z offsetom časovnega pasu. Kompromis je ta, da se lahko pošiljatelj, ki ponovno uporablja `MessageId` za neopchanged zado za **več kot enkrat na dan** (npr. opomnik vsakih nekaj ur), še vedno zamenja za duplikat: kasnejša e-pošta je nato izključena iz arhiviranja in, če je vklopljeno delete-after-archiving, izbrisana s strežnika, ne da bi bila kdaj arhivirana. E-pošta, poslana z razmakom polnega dneva ali več, se vedno arhivira ločeno.
 
 ---
 
-## 🔁 Sinoptični pregled ciklusa sinhronizacije {#the-sync-cycle-at-a-glance}
+## 🔁 Sinopsis cikla sinhronizacije {#the-sync-cycle-at-a-glance}
 
 ```mermaid
 %%{init: {"flowchart": {"rankSpacing": 22, "nodeSpacing": 30, "padding": 6}}}%%
@@ -39,161 +41,160 @@ flowchart TD
     K --> L
 ```
 
-Zadnja odločitev je tista, ki je pomembna. `LastSync` napreduje le takrat, ko je izvedba
-končala brez neuspešnih sporočil **in** brez neuspešnih map. Zato poštovni predal z eno nečitljivo mapo nenehno ponovno bere isto okno namesto da bi tiho prešel mimo — in zakaj izvedba, ki se konča gledučasno (timeout, preklič, omejitev števila zahtev), pomeni ponovno branje namesto izgube pošte.
+Zadnja odločitev je tista, ki šteje. `LastSync` napreduje le takrat, ko je tečaj
+končal brez neuspešnih sporočil **in** brez neuspešnih map. Zato se
+poštni predal z eno nečitljivo mapo nenehno ponovno bere namesto da
+tiho nadaljuje – in zato tečaj, ki se konča zgodnje (timeout, prekinitva, rate limit),
+povzroči ponovno branje namesto izgube pošte.
 
 ---
 
 ## ⚡ Hitra sinhronizacija (inkrementalna sinhronizacija) {#quick-sync-incremental-sync}
 
-Hitra sinhronizacija je običajni operativni način, ki se samodejno izvaja v nastavljenem intervalu. Globalni privzetek je `MailSync:IntervalMinutes` minut (privzeto 15); vsak račun lahko to prekriži z lastno vrednostjo `SyncIntervalMinutes`, ki je nastavljena na strani za ustvarjanje/urejanje (pustite prazno za uporabo globalnega privzetka).
+Hitra sinhronizacija je običajni operativni način, ki se samodejno izvaja v določenem intervalu. Globalna privzeta vrednost je `MailSync:IntervalMinutes` minut (privzeto 15); vsako račun lahko prekriva s svojo vrednostjo `SyncIntervalMinutes`, ki je nastavljena na strani za ustvarjanje/urejanje (pustite prazno, če želite uporabiti globalno privzeto vrednost).
 
 ### Kako deluje {#how-it-works}
 
 1. Za vsak omogočen račun (razen računov ponudnika `IMPORT`) storitev prebere časovni žig `LastSync` računa.
-2. Datumski filter je izgrajen iz `LastSync`:
+2. Datumska filtracija je izgrajena iz `LastSync`:
    - **IMAP**: `SearchQuery.DeliveredAfter(LastSync − 12 hours)`
    - **M365 (Graph)**: `receivedDateTime ge (LastSync − 12 hours)`
-3. 12-urn remot overlap je nameren. Ta zajame sporočila, ki jih je ponudnik dostavil po začetku prejšnje sinhronizacije, vendar z nekoliko starejšim časovnim žigom strežnika, hkrati pa omogoča tolerance za manjše odклоčenje časa med e-poštnim strežnikom in gostiteljem Mail Archiverja. Dvojniki jih izfiltrira preverjanje dvojnikov, zato overlap nikoli ne ustvari dvojnih vnosov.
-4. Za vsako neizključeno mapo je filtrirani seznam sporočil prenesen v paketih in arhiviran. Obstoječa sporočila so preskočena.
-5. Ob **uspešni zaključitvi** (brez neuspešnih sporočil, brez map, ki so neuspešno sinhronizirane kot celota, brez doseganja omejitve hitrosti), je `LastSync` nastavljen na `DateTime.UtcNow` in naslednji cikel se začne od te točke.
-6. Če se je **ob processing za katero sporočilo ne uspelo** ali če **ni bilo mogoče sinhronizirati nobene mape** (poglejte [Mape, ki neuspejo kot celota](#-folders-that-fail-as-a-whole)), se `LastSync` **ne** posodobi, zato naslednji cikel ponovno poskuša z istim oknom.
-7. Če je račun **omejen glede hitrosti** (poglejte [Obvladovanje omejitve hitrosti](RateLimitHandling.md)), je tudi `LastSync` ostal nedotikljiv in se sinhronizacija nadaljuje od kontrolne točke za posamezno mapo, ko se dnevna kvota ponastavi.
+3. 12-urnovni prelap je nameren. S tem zajame sporočila, ki jih je ponudnik dostavil po tem, ko se je začela prejšnja sinhronizacija, vendar z nekoliko starejšim časovnim žigom strežnika, hkrati pa omogoča tolerance manjših odклоjev v času med pošiljateljevim e-poštnim strežnikom in gostiteljem Mail Archiverja. Duplikati so izfiltrirani s preverjanjem duplikata, zato prelap nikoli ne ustvari dvojnih vnosov.
+4. Za vsko mapo, ki ni izključena, se filtrirani seznam sporočil prevzame v paketih in arhivira. Obstoječa sporočila so preskočena.
+5. Ob ** uspešni zaključitvi** (brez neuspešnih sporočil, brez map, ki so neuspešno obdelane kot celota, brez dosega omejitve številnih zahtev), je `LastSync` nastavljen na `DateTime.UtcNow` in naslednji cikel se začne od te točke.
+6. Če se je **kakšno sporočilo ne uspelo** obdelati ali če **nobena mapa ni bila sinhronizirana sploh** (poglejte [Mappe, ki neuspešno obdelajo celoto](#-folders-that-fail-as-a-whole)), se `LastSync` **ne** posodobi, zato naslednji cikel ponovno poskuša isti časovni oken.
+7. Če je račun **omejen glede na število zahtev** (poglejte [Obvladovanje omejitev števila zahtev](RateLimitHandling.md)), je tudi `LastSync` ostal neposredno nedotaknjen in se sinhronizacija nadaljuje s kontrolno točko na nivoju mape, ko se ponastavi dnevna kvota.
 
-### Kdaj to vidite {#when-you-see-it}
+### Kdaj jo vidite {#when-you-see-it}
 
-- Samodejno, vsake nekaj minut, za vse omogočene račune.
-- Po tem, ko je končana začetna sinhronizacija novega računa (prvi cikel je Full Sync, poglejte spodaj).
-- Ni zahtevano nobene uporabniške akcije.
+- Samodejno, vsak nekaj minut, za vse omogočene račune.
+- Po tem, ko je končala začetna sinhronizacija novega računa (prvi cikel je polna sinhronizacija, poglejte spodaj).
+- Noben uporabniški ukrep ni potreben.
 
 ## 🗄️ Celovit sinhronizacija (Resync) {#full-sync-resync}
 
-Celovita sinhronizacija ignorira filter datuma in prelije **vsa** sporočila iz vsakega mape, ki ni izključena, s strežnika, ne glede na njihovo starost.
+Celovit sinhronizacija ignorira filter datuma in prevzema **vsako** sporočilo iz vsakega mape, ki ni izključena, s strežnika, ne glede na starost.
 
-### Kaj sproži celovito sinhronizacijo {#what-triggers-a-full-sync}
+### Kaj sproži celovit sinhroniz way {#what-triggers-a-full-sync}
 
-Celovita sinhronizacija se sproži, kadar je `LastSync` računa nastavljen na Unix epoch (`1970-01-01T00:00:00Z`). To se zgodi v štirih situacijah:
+Celovit sinhronizacija se sproži vsoli, ko je `LastSync` računa nastavljen na Unix epoch (`1970-01-01T00:00:00Z`). To se zgodi v štirih situacijah:
 
-1. **Nov račun** – Vsak nov ustvarjen IMAP ali M365 račun se začne s `LastSync = 1970-01-01`. Prvi načrtovani ciklus sinhronizacije za ta račun je zato samodejno celovita sinhronizacija, ki opravi začetni uvoz arhiva.
+1. **Nov račun** – Vsak nov ustvarjen IMAP ali M365 račun se začne s `LastSync = 1970-01-01`. Prvi načrtovani ciklus sinhronizacije za ta račun je zato samodejno celovit sinhroniz way, ki opravi začetni uvoz arhiva.
 2. **Ročni gumb "Full Resync"** – Na strani *Account Details* gumb **Full Resync** (`MailAccounts/Resync`) ponastavi `LastSync` na epoch in takoj začne sinhronizacijo v prvi vrsti zahtev.
-3. **`MailSync:AlwaysForceFullSync = true`** – Ko je ta konfiguracijska zastavica omogočena, servis v ozadju ponastavi `LastSync` na epoch za **vsak omogočen račun na začetku vsakega cikla sinhronizacije**. To dejansko spremeni vsak ciklus v celovito sinhronizacijo. To je namenjeno le za reševanje težav in ga je treba ponovno izklopiti, ko je težava odpravljena, saj to drastično poveča obremenitev e-poštnega strežnika in instance Mail Archiver.
-4. **Interval celovite sinhronizacije na račun ali globalno** – Ko ima račun nastavljen `FullSyncIntervalHours` (stran Create/Edit) ali je nastavljena globalna privzeta vrednost `MailSync:FullSyncIntervalHours` v `appsettings.json`, servis v ozadju samodejno sproži celovito sinhronizacijo, ko mine ta interval od zadnje celovite sinhronizacije računa (`LastFullSync`). Vrednost na račun ima prednost; ko nobena ni nastavljena, se ne izvaja samodejna celovita sinhronizacija in ostane le ročni gumb za ponastavitev (in `AlwaysForceFullSync` zgoraj). Po tem, ko se celovita sinhronizacija zaključi, se `LastFullSync` posodobi na `DateTime.UtcNow`, tako da je naslednja celovita sinhronizacija načrtovana od te točke naprej.
+3. **`MailSync:AlwaysForceFullSync = true`** – Ko je ta konfiguracijska zastavica omogočena, ozadinski servis ponastavi `LastSync` na epoch za **vsak omogočen račun na začetku vsakega cikla sinhronizacije**. To dejansko vsak cikel spremeni v celovit sinhronizacijo. To je namenjeno le za reševanje težav in ga je treba izključiti, ko je težava odpravljena, saj drastično poveča obremenitev e-poštnega strežnika in instance Mail Archiver.
+4. **Interval celovite sinhronizacije na račun ali globalno** – Ko ima račun nastavljen `FullSyncIntervalHours` (stran Create/Edit), ali je nastavljena globalna privzeta vrednost `MailSync:FullSyncIntervalHours` v `appsettings.json`, ozadinski servis samodejno sproži celovit sinhronizacijo, ko mine ta interval od zadnje celovite sinhronizacije računa (`LastFullSync`). Prednost ima vrednost na račun; ko nobena ni nastavljena, se ne izvaja samodejna celovita sinhronizacija in ostane le ročni gumb za resync (in `AlwaysForceFullSync` zgoraj). Po tem, ko se celovita sinhronizacija zaključi, se `LastFullSync` posodobi na `DateTime.UtcNow`, tako da je naslednja celovita sinhronizacija načrtovana od te točke naprej.
 
 ### Obnašanje med celovito sinhronizacijo {#behavior-during-a-full-sync}
 
 - Ni uporabljen filter `DeliveredAfter` / `receivedDateTime ge …`. Od strežnika se zahteva vrnitev vseh sporočil v mapi.
-- Če strežnik vrne manj rezultatov, kot jih mapa dejansko vsebuje (nekateri IMAP strežniki omejujejo število `SEARCH` rezultatov), Mail Archiver zazna neskladje in se preklopi na pridobivanje vseh `UniqueId` po številki zaporedja, da sporočila ne bi bila tiho izpuščena.
-- Sporočila, ki so že v arhivu, se zaznajo kot duplikati in preskočijo – obstoječa arhivirana kopija **ni** pretečena. Če je duplikat najden v drugačnem imenu mape kot prej, se shranjeno polje `FolderName` posodobi, da odraža trenutno lokacijo.
-- Za zelo velike predvrtnike lahko celovita sinhronizacija traja več ur ali celo dni. Ko je omogočeno sledenje pasovni širini, sinhronizacija lehko zaustavi pri dnevni kvoti in nadaljuje od kontrolnih točk posamezne mape naslednji dan (glejte [Rate Limit Handling](RateLimitHandling.md)).
+- Če strežnik vrne manj rezultatov, kot jih mapa dejansko vsebuje (nekateri IMAP strežniki omejijo rezultate `SEARCH`), Mail Archiver zazna neskladje in se preklopi na pridobivanje vseh `UniqueId` s številko zaporedja, da sporočil ne bi tiho izlobilo.
+- Sporočila, ki so že v arhivu, se zaznajo kot duplikati in preskočijo – obstoječa arhivirana kopija **ni** pretečena. Če je duplikat najden v drugačnem imenu mape kot prej, se polje `FolderName` posodobi, da odraža trenutno lokacijo.
+- Za zelo velike predvrture lahko celovit sinhroniz way traja več ur ali celo dni. Ko je vklopljeno sledenje pasovni širini, sinhronizacija lepo postane pri dnevni kvoti in se naslednji dan nadaljuje s kontrolnih točk na mapi (glejte [Rate Limit Handling](RateLimitHandling.md)).
 - `LastSync` se posodobi na `DateTime.UtcNow` šele po tem, ko se celovita sinhronizacija zaključi brez neuspešnih sporočil in brez neuspešnih map, točno tako kot Quick Sync.
 
 ### Kdaj uporabiti ročno celovito sinhronizacijo {#when-to-use-a-manual-full-sync}
 
 Uporabite gumb **Full Resync**, ko:
 
-- Ste spremenili seznam **izločenih map** računa in želite potrditi, da se arhiv ujema z izbiro.
-- Sumite, da v arhivu manjkajo sporočila (npr. po migraciji strežnika, izpadu ponudnika ali incidentu s časovnim premikom).
-- Ste migrirali predvrtnik na drugačno pozadinsko infrastrukturo in želite preveriti celovitost.
-- Želite ponovno zaznati sporočila, ki so bila premiknena med mape na strežniku.
-- So se mape, ki so bile prej Mail Archiver nevidne, ponovno pojavile — npr. mape Outlook.com, ustvarjene prek tretjih oseb, ki so bile izfiltrirane iz seznama IMAP map, dokler niso bile preimenovane prek spletnega uporabniškega vmesnika (glejte [Personal Microsoft Account Setup → Troubleshooting](MSA_Outlook_Setup.md#-troubleshooting)). Potrebna je celovita sinhronizacija, saj Quick Sync ne bi dodal starejših sporočil v te mape.
+- Spremenili ste seznam **izločenih map** računa in želite potrditi, da se arhiv ujema z izbranim izborom.
+- Sumite, da v arhivu manjkajo sporočila (npr. po migraciji strežnika, izpadu ponudnika ali incidentu s časovnim zamikom).
+- Migrirali ste predvrturo na drugačno pozadinsko infrastrukturo in želite preveriti celovitost.
+- Želite ponovno zaznati sporočila, ki so bila premikana med mapami na strežniku.
+- Mape, ki so bile prej Mail Archiveru nevidne, so ponovno postale vidne — npr. mape Outlook.com, ustvarjene prek tretih strank, ki so bile izključene iz seznama IMAP map, dokler niso bile preimenovane prek spletnega vmesnika (glejte [Personal Microsoft Account Setup → Troubleshooting](MSA_Outlook_Setup.md#-troubleshooting)). Celovita sinhronizacija je potrebna, ker Quick Sync ne bi dodal starejših sporočil v te mape.
 
 **Ne** uporabljajte celovite sinhronizacije:
 
-- Kot običajno operacijo – poveča nepotrebno obremenitev ponudnika in vaše instance Mail Archiver.
-- Za "osvežitev" vsebine sporočil ali metapodatkov – duplikati se preskočijo, zato celovita sinhronizacija ne posodobi obstoječih arhiviranih kopij. Da bi zamenjali arhivirano sporočilo, ga morate najprej izbrisati iz arhiva, nato pa izvedeti (Quick ali Full) sinhronizacijo.
-- Trajno preko `AlwaysForceFullSync=true` – v produkciji to izклюčite. To je diagnostično stikalo, ne način delovanja.
+- Kot običajno opravilo – pove nepotrebno obremenitev ponudnika in vaše instance Mail Archiver.
+- Za "osvežitev" vsebine sporočil ali metapodatkov – duplikati se preskočijo, zato obstoječe arhivirane kopije celovita sinhronizacija ne posodobi. Da bi zamenjali arhivirano sporočilo, ga morate najprej izbrisati iz arhiva, nato pa izvedeti (Quick ali Full) sinhronizacijo.
+- Trajno preko `AlwaysForceFullSync=true` – to izključite v produkciji. To je diagnostično stikalo, ne način delovanja.
 
----
+## 🆚 Hitra vs. celovita sinhronizacija na prvi pogled {#quick-sync-vs-full-sync-at-a-glance}
 
-## 🆚 Quick Sync vs. Full Sync na povzetek {#quick-sync-vs-full-sync-at-a-glance}
-
-| Aspekt | Quick Sync | Full Sync |
+| Aspekt | Hitra sinhronizacija | Celovita sinhronizacija |
 |--------|-----------|-----------|
-| Filter datuma | od `LastSync − 12 h` do zdaj | Brez (vsa sporočila) |
-| Tipičen obseg | Nekaj novih sporočil | Celotno poštensko nabirko |
-| Trajanje | Sekunde do minut | Minute do dni (odvisno od velikosti nabirke in omejitev ponudnika) |
-| Vpliv na pasovni širino | Nizek | Visok |
-| `LastSync` posodarljen ob uspehu | Da | Da |
-| `LastSync` posodarljen ob napaki / omejitvi stopnje | Ne (ponovitev v naslednjem ciklu) | Ne (nadaljevanje od kontrolne točke) |
-| Obvladovanje medih | Preskoči že arhivirana sporočila | Preskoči že arhivirana sporočila |
-| Sproženo z | Razporejevalnik (interval po računu) | Nov račun, ročni gumb, `AlwaysForceFullSync` ali interval za Full Sync |
+| Filter datuma | od `LastSync − 12 h` do zdaj | Brez filtra (vsa sporočila) |
+| Tipičen obseg | Nekaj novih sporočil | Celotni poštni predal |
+| Trajanje | Sekunde do minut | Minute do dni (odvisno od velikosti predala in omejitev ponudnika) |
+| Vpliv na pasovno širino | Nizek | Visok |
+| `LastSync` posodovito ob uspehu | Da | Da |
+| `LastSync` posodovito ob napaki / omejitvi hızı | Ne (poskusi v naslednjem ciklu) | Ne (nadaljuj od kontrolne točke) |
+| Obdelava duplikatov | Preskoči že arhivirana sporočila | Preskoči že arhivirana sporočila |
+| Sproženo z | Češček (interval na račun) | Nov račun, ročni gumb, `AlwaysForceFullSync` ali interval za celovito sinhronizacijo |
 | Priporočeno za | Vsakodnevno delovanje | Začetni uvoz in občasno preverjanje |
 
 ## ⚙️ Konfiguracija {#configuration}
 
-Obnašanje sinhronizacije nadzoruje oddelek `MailSync` v `appsettings.json` (ali spremenljivke okolja `MailSync__*` v Dockerju). Za celoten seznam parametrov poglejte [Setup.md](Setup.md).
+O vedenju sinhronizacije upravlja razdelek `MailSync` v `appsettings.json` (ali okoljske spremenljivke `MailSync__*` v Dockerju). Za celoten seznam parametrov poglejte [Setup.md](Setup.md).
 
-| Nastavitev | Privzeto | Opis |
+| Nastavitev | Z умолчанию | Opis |
 |---------|---------|-------------|
-| `MailSync:IntervalMinutes` | `15` | Globalni privzeto za interval sinhronizacije na račun, v minutah. Vsak račun lahko to prekliče na strani Create/Edit (pustite prazno za uporabo te privzeto vrednosti). |
-| `MailSync:FullSyncIntervalHours` | _unset_ | Izbirni globalni privzeto za samodejne popolne ponovne sinhronizacije, v urah. Ko ni nastavljeno (privzeto), se ne izvaja samodejna popolna sinhronizacija, razen če je nastavjena vrednost `FullSyncIntervalHours` za posamezen račun. Vrednosti za posamezen račun prenašajo to nastavitev. |
-| `MailSync:TimeoutMinutes` | `0` (none) | Čas izteka sinhronizacije za posamezen račun. Sinhronizacija, ki traja dlje, se ustavi pri naslednji meji sporočila in nadaljuje pri naslednjem zagonu. `0` (privzeto, ali katera koli nepozitivna vrednost) pomeni brez časa izteka. Poglejte [Stopping a Sync Early](#-stopping-a-sync-early). |
-| `MailSync:ConnectionTimeoutSeconds` | `300` | Čas izteka IMAP povezave. |
-| `MailSync:CommandTimeoutSeconds` | `600` | Čas izteka IMAP ukaza. |
-| `MailSync:AlwaysForceFullSync` | `false` | Ko je `true`, je vsak cikel Polna sinhronizacija (Full Sync) za vse račune. **Samo za diagnostiko – v produkciji držite izključeno.** |
-| `MailSync:IgnoreSelfSignedCert` | `false` | Sprejemanje samodejane certifikacije TLS (nepoveren koren, nepopolna veriga) in neskladov hostnega imena za IMAP povezave — npr. Proton Bridge, čiji certifikat je izdan za `127.0.0.1`. Ostale težave z verigo, kot je potečena certifikacija, so še vedno zavržene. |
-| `MailSync:MaxConcurrentSyncs` | `1` | Koliko sinhronizacij računov lahko teče hkrati. Mesta se ponovno napolnijo, ko so prosti, poglejte [How accounts are scheduled](#-how-accounts-are-scheduled). `1` ohranja sinhronizacije zaporedne; povečajte za vzporedno obdelavo — upoštevajte omejitve hitrosti ponudnika in lokalno porabo virov. |
-| `MailSync:InterAccountDelaySeconds` | `0` | Izbirni zamudni interval v sekundah, ki se uporabi ob koncu vsake naloge sinhronizacije računa. Uporabno za izogibanje nenavadnim začetkom, ko je `MaxConcurrentSyncs > 1`. `0` to izključi. |
-| `MailSync:MaxIssuesPerKind` | `20` | Koliko težav vs kinda si žeton sinhronizacije zapomni za stran računa — neuspešni klas器, manjkajoči klas器 in neuspeli sporočili se štejejo posebej. Vse, kar je čez to, se šteje, ne pa shranjuje. `0` izključi podrobnosti in pusti samo številke. |
-| `MailSync:GlobalExcludedFolders` | _empty_ | Klas器, izključeni iz sinhronizacije za vsak račun, dodajni k lastni listi vsakega računa. Poglejte [Excluded Folders](#-excluded-folders) spodaj. |
-| `MailSync:ExcludeSubfolders` | `false` | Ali izključni zapis zajema tudi klasire pod tistega, ki ga navaja, v obeh listih. Poglejte [Excluded Folders](#-excluded-folders) spodaj. |
+| `MailSync:IntervalMinutes` | `15` | Globalna privzeta vrednost za interval sinhronizacije na posamezno konto, v minutah. Vsak konto lahko to nastavitvo prekrije na strani Create/Edit (pustite prazno, da uporabite to privzeto vrednost). |
+| `MailSync:FullSyncIntervalHours` | _unset_ | Valjana globalna privzeta vrednost za samodejne popolne ponovne sinhronizacije, v urah. Ko ni nastavljena (privzeto), se ne izvaja nobena samodejna popolna sinhronizacija, razen če je nastavljena vrednost `FullSyncIntervalHours` za posamezen konto. Vrednosti za posamezne konto to prekrivajo. |
+| `MailSync:TimeoutMinutes` | `0` (none) | Čas izteka (timeout) sinhronizacije za posamezen konto. Sinhronizacija, ki traja dlje, se ustavi pri naslednji mejni mejniku in nadaljuje pri naslednjem zagonu. `0` (privzeto, ali katera koli nepozitivna vrednost) pomeni brez časovnega izteka. Poglejte [Stopping a Sync Early](#-stopping-a-sync-early). |
+| `MailSync:ConnectionTimeoutSeconds` | `300` | Čas izteka (timeout) IMAP povezave. |
+| `MailSync:CommandTimeoutSeconds` | `600` | Čas izteka (timeout) IMAP ukazov. |
+| `MailSync:AlwaysForceFullSync` | `false` | Ko je `true`, je vsak cikel popolna sinhronizacija (Full Sync) za vse konto. **Samo za diagnostiko – v produkciji ob tem obdržite izključeno.** |
+| `MailSync:IgnoreSelfSignedCert` | `false` | Sprejemanje samopotrdenih TLS certifikatov (neprišteven koren, nepopolna veriga) in neskladij z imiunom gostitelja za IMAP povezave — npr. Proton Bridge, katerega certifikat je izdan za `127.0.0.1`. Ostale težave verige, kot so zastareli certifikati, so še vedno zavrnjene. |
+| `MailSync:MaxConcurrentSyncs` | `1` | Koliko sinhronizacij kontov lahko teče hkrati. Mesta se ponovno zapolnijo, ko postanejo prosti, poglejte [How accounts are scheduled](#-how-accounts-are-scheduled). `1` ohranja sinhronizacije zaporedne; povečajte, da jih izvedete hkrati — upoštevajte omejitve števila zahtev ponudnika in lokalno porabo virov. |
+| `MailSync:InterAccountDelaySeconds` | `0` | Valjana zakasnitev (stagger delay) v sekundah, ki se uporabi ob koncu vsake naloge sinhronizacije konta. Uporabno za izogibanje zaporednim zagonom, ko je `MaxConcurrentSyncs > 1`. `0` to izključi. |
+| `MailSync:MaxIssuesPerKind` | `20` | Koliko težav vsake vrste zapomni naloga sinhronizacije za stran konta — neuspešni deški, manjkajoči deški in neuspešna sporočila so v ločenih proračunih. Vse, kar preseže to, se šteje, ne pa shranjuje. `0` izključi podrobnosti in pusti le števalnice. |
+| `MailSync:GlobalExcludedFolders` | _empty_ | Deški, izključeni iz sinhronizacije za vsak konto, kot dodatek k lastnemu seznamu posameznega konta. Poglejte [Excluded Folders](#-excluded-folders) spodaj. |
+| `MailSync:ExcludeSubfolders` | `false` | Ali vpis izključitve pokriva tudi deške pod tistim, ki ga navaja, v obeh seznamih. Poglejte [Excluded Folders](#-excluded-folders) spodaj. |
 
-> 💡 Tole lahko prekličite za posamezen račun na strani **Create/Edit Mail Account** tako za običajni interval sinhronizacije kot za interval popolne sinhronizacije. Polja za posamezen račun pustite prazna, da se uporabijo zgoraj navedene globalne privzeto vrednosti. Da bi račun popolnoma odstranili iz načrtovalnika, ga izključite (preklopite *Enabled* na *off* na strani Account Details).
+> 💡 Oba intervala — običajni interval sinhronizacije in interval popolne sinhronizacije — lahko prekričite za posamezen konto na strani **Create/Edit Mail Account**. Polja za posamezne konto pustite prazna, da se uporabijo globalne privzete vrednosti zgoraj. Če želite konto popolnoma odstraniti iz načrtovalnika, ga onemogočite (izklopite *Enabled* na strani Account Details).
 
 ---
 
 ## 🚫 Izključeni mapi {#excluded-folders}
 
-Mapi lahko izključite iz sinhronizacije na dveh mestih in to sta **nadgradilni (additive)**: mapa je preskočena, če ustreza **katere koli** od obeh seznamov. Noben seznam ne more ponovno vključiti tistega, kar je izključil drugi, zato lahko vnos kjerkoli le odstrani mape iz sinhronizacije.
+Mapi lahko izključite iz sinhronizacije na dveh mestih in ta dva mesta sta **nadstępna**: mapa se preskoči, če ustreza **katere koli** od obeh seznamov. Noben seznam ne more ponovno vključiti tistega, kar je izključil drugi, zato lahko dodajanje vnosov kadarkoli le odstrani mape iz sinhronizacije.
 
 | Vir | Obseg | Kje |
 |--------|-------|-------|
 | Seznam izključitev računa | En račun | stran *Create/Edit Mail Account* |
 | `MailSync:GlobalExcludedFolders` | Vsak račun v namestitvi | `appsettings.json` ali `MailSync__GlobalExcludedFolders__<n>` |
 
-Globalni seznam je **privzeto prazen**, zato se namestitev, ki ga nikoli ne konfigurira, obnaša točno tako kot prej. Obstaja za primer, ko se iz istega strežnika uvozi več poštovnih predalov in bi bila alternativa vzdrževanje identičnega seznama izključitev pri vsakem posameznem računu.
+Globalni seznam je **samodejno prazen**, zato se namestitev, ki ga nikoli ne konfigurira, obnašatočno tako kot prej. Obstaja za primer, ko je iz uvoženih veliko poštovnih predalov z istega strežnika in je alternativa vzdrževanje identičnega seznama izključitev pri vsakem posameznem računu.
 
-Oba seznama uporabljata enaka pravila ujemanja, zato se ne lahko odmakneta:
+Oba seznama uporabljata iste pravila ujemanja, zato se ne morejo odstopiti drug od drugega:
 
-1. natančno ujemanje s polno potjo mapi (`INBOX/Drafts`);
-2. natančno ujemanje z imenom same mape (`Drafts`), kar zajame vnos, tipkan kot kratko ime, ko strežnik poroča pot z prefiksom;
-3. ujemanje z sufiksom poti, ki zajema različice ločevalnikov — `Drafts` ujema tudi `INBOX.Drafts` in `INBOX/Drafts` — ter imena s prefiksom strežnika, kot je `[Provider]/Drafts`;
-4. vse pod mapo, ki jo vnos navaja, zato `Archive` pokriva tudi `Archive/Team` in `INBOX.Archive.Team`, kadar je `MailSync:ExcludeSubfolders` omogočeno (privzeto je izклюčeno, kar ustreza vedenju, preden je bila ta možnost na voljo). Nastavite na `true`, da izključite drevo poštovnega predala tako, da navedete njegovo korenino namesto vsake mape v njem; s privzeto nastavitvijo vnos ustreza le tisti mapi, ki jo navaja.
+1. natančno ujemanje s polno potjo mape (`INBOX/Drafts`);
+2. natančno ujemanje z imenom same mape (`Drafts`), kar zajame vnos, vnesen kot kratko ime, ko strežnik poroča pot z prefiksom;
+3. ujemanje z koncem poti (path-suffix), ki zajema različice ločilnikov — `Drafts` ustreza tudi `INBOX.Drafts` in `INBOX/Drafts` — ter imena s predponom strežnika, kot je `[Provider]/Drafts`;
+4. vse pod mapo, ki jo vnos navaja, zato `Archive` pokriva tudi `Archive/Team` in `INBOX.Archive.Team`, kadar je `MailSync:ExcludeSubfolders` omogočeno (samodejno je izклюčeno, kar ustreza obnašanju, preden je ta možnost obstajala). Nastavite na `true`, da izključite celoten drevesni strukturo poštnega predala tako, da navedete njegovo korenino namesto vsake mape v njej; s privzeto nastavitvijo vnos ustreza le tisti eni mapi, ki jo navaja.
 
-Vsa primerjavanja so ne glede na velikost črk. Pravilo sufiksa polne poti se uskladi s ločilom poti, zato `Archive` ne vključuje mape z imenom `ArchiveWeek`. Primerjavo imen ni mogoče uskladiti na isti način: kratki vnos ustreza tudi katerikoli mapi, katere ime se **konča z** njim, zato `Archive` zajame mapo z imenom `OldArchive`. Če želite izključiti točno eno mapo med similarly imenovanimi, vnesite njeno polno pot.
+Vsa primerjavanja so neobzirna glede velike/male črke. Pravilo za končec polne poti je navezano na ločilnik poti, zato `Archive` ne vključi mape z imenom `ArchiveWeek`. Primerjavo imen ni mogoče navezati na isti način: kratki vnos ustreza tudi katerikoli mapi, katere ime se **konča z** njim, zato `Archive` vključi mapo z imenom `OldArchive`. Če želite izključiti natančno eno mapo med similarly poimenovanimi, vnesite njeno polno pot.
 
-Pravilo 4 se uskladi z ločilom na isti način kot pravilo 3, zato zajema cele mape in nikoli le dela imena: `Archive` pokriva `Archive/Team`, medtem ko poštovna mapa z imenom `Team Archive Review` ostane v sinhronizaciji. Predniki se primerjajo le po poti, zato se neurejeno primerjavo imen ne prenaša na zamejene mape. `.` šteje kot ločilnik, kadar koli se pojavi, kar pomeni, da na strežniku, ki uporablja `/` kot ločilnik, se mapa prve ravni z dejanskim imenom `Archive.ics` bere kot pod `Archive`.
+Pravilo 4 je navezano na ločilnik na isti način kot pravilo 3, zato zajema celotne mape in nikoli le dela imena: `Archive` pokriva `Archive/Team`, medtem ko mapa z imenom `Team Archive Review` ostane v sinhronizaciji. Predniki se primerjajo le po poti, zato se neurejeno primerjavo imen ne prenaša na otroke mape. `.` šteje kot ločilnik, wherever se pojavi, kar pomeni, da na strežniku, ki uporablja `/` kot ločilnik, se mapa na najvišji ravni, ki je dobesedno poimenovana `Archive.ics`, bere kot da se nahaja pod `Archive`.
 
-**Nobena mapa po privzetih nastavitvah ni izključena.** To, katere imena je vredno navesti, je popolnoma odvisno od strežnika in njegovega jezika — drevo poštovnega predala, ki vsebuje tudi mape za koledar, kontakte, naloge in beležke, je pogost razlog za uporabo, vendar Mail Archiver tega ne predpostavlja. Za primer konfiguracije poglejte [Setup.md](Setup.md).
+**Nobeno ime mape ni izključeno samodejno.** To, katera imena je vredno navesti, je odvisno izključno od strežnika in njegovega jezika — drevo poštnega predala, ki vsebuje tudi mape za koledar, kontakte, naloge in opombe, je pogost razlog za uporabo tega, vendar Mail Archiver tega ne predpostavlja. Za primer konfiguracije si oglejte [Setup.md](Setup.md).
 
-S spremembo poljubnega seznama ne odstranite že arhiviranih podatkov. Po tem za potrditev, da se arhiv ujema z trenutno izbiro, zaženite [Full Sync](#-full-sync-resync).
+S spremembo katerega koli seznama ne odstranite ničesar, kar je že arhivirano. Po tem izvedite [Full Sync](#-full-sync-resync), če želite potrditi, da se arhiv ujema z trenutno izbiro.
 
-Izključitev velja wszde, kjer se obhodlja seznam map, ne le za arhiviranje: izključena mapa je preskočena tudi pri fazi brisanja na strani strežnika (glejte spodaj), zato vnos zaščiti mapo tudi na strežniku.
+Izključitev se uporablja wszde, kjer se prešteje seznam map, ne le pri arhiviranju: izključena mapa je preskočena tudi pri fazi brisanja na strani strežnika (poglejte spodaj), zato vnos ščiti mapo tudi na strežniku.
 
 ## 🗑️ Brisanje na strani strežnika med sinhronizacijo {#server-side-deletion-during-sync}
 
-Če ima ima račun konfiguriran `DeleteAfterDays` (> 0), Mail Archiver po vsaki sinhronizaciji izbriše sporočilo, ki so starejša od konfiguriranega praga, s **poštanskega strežnika**:
+Če ima račun konfiguriran `DeleteAfterDays` (> 0), Mail Archiver po vsaki sinhronizaciji iz **poštovnega strežnika** izbriše sporočila, ki so starejša od konfiguriranega praga:
 
-- **IMAP**: `SearchQuery.SentBefore(now − DeleteAfterDays)` na mapo, nato izbriše (expunge).
-- **M365 (Graph)**: `receivedDateTime lt (now − DeleteAfterDays)` na mapo, nato izbriše.
+- **IMAP**: `SearchQuery.SentBefore(now − DeleteAfterDays)` po mapi, nato expunge.
+- **M365 (Graph)**: `receivedDateTime lt (now − DeleteAfterDays)` po mapi, nato delete.
 
-Arhivirane kopije v Mail Archiveru niso **podobno** vplivane na to – zgolj se mailbox na strani strežnika zreduži. Mape na seznamu izključitev ([Excluded Folders](#-excluded-folders)) so preskočene med tem procesom brisanja in ostanejo nedotaknjene na strežniku. Za lokalni prot|_{\text{opol}}ma gledeč na zadrževanje podatkov, ki nadzoruje, kako dolgo so arhivirane kopije shranjene, poglejte [Retention Policies](RetentionPolicies.md).
-
----
+Arhivirane kopije v Mail Archiverju niso **pripetane** s tem – zmanjšuje se le predvalvna pošta na strani strežnika. Mape na katerikoli seznamu izključitev ([Excluded Folders](#-excluded-folders)) jih ta proces brisanja preskoči in jih na strežniku pusti nedotaknjene. Za lokalni protetni counterpart, ki nadzoruje, kako dolgo so arhivirane kopije shranjene, poglejte [Retention Policies](RetentionPolicies.md).
 
 ## 🛟 Obnavljanje sporočil, ki jih strežnik prijavi kot manjkajoča {#recovering-messages-the-server-reports-as-missing}
 
-Nekateri strežniki zavrnejo sporočilo pri običajnem povzetku UID, vendar pa še vedno vrnejo uporaben MIME dokument za navaden `BODY[]` povzetek. To je bilo opazilo na starejših lokalnih sistemih Exchange, kjer povzetek ne uspe z napako:
+Nekateri strežniki zavrnejo sporočilo prek običajnega UID fetch in še vedno vrnejo uporabljiv MIME dokument za običajen `BODY[]` fetch. To je bilo opaziti pri starejših on-premises Exchange sistemih, kjer fetch ne uspe:
 
 ```
 MailKit.MessageNotFoundException: The IMAP server did not return the requested message.
 ```
 
-Brez nadomestnega postopka (fallback) se šteje to sporočilo kot neuspešno e-poštno sporočilo, in ker se `LastSync` ne napreduje, dokler ima račun napake, račun ob vsakem zagonu ponovno bere ista sporočila in nikoli ne napreduje.
+Brez nadomestnega ukrepa (fallback) se takšno sporočilo šteje kot neuspešno e-poštno sporočilo, in ker se `LastSync` ne napreduje, dokler ima račun napake, račun ob vsakem zagonu ponovno bere ista sporočila in nikoli ne naredi napredka.
 
-**Kaj Mail Archiver naredi:** natančno en dodatni poskus povzetka za ta UID in le za to specifično napako. Te težave z avtentikacijo, izgubo povezave, omejevanjem (throttling) in napake pri razlaganju (parse errors) niso vključene, obstoječe vedenje za začasne ponovne poskuse (transient-retry) pa ostaja nespremenjeno. Poskus je samo za branje: sporočilo ni označeno kot prebrano, zastavica ni spremenjena, nič ni premaknuto ali izbrisano. Šteje se kot uspešno le, če so surovi podatki dejansko priseli **in** bili razlagani kot MIME sporočilo — vse pod tem ostane neuspešno e-poštno sporočilo. Obnovljena sporočila nato sledijo običajni poti arhiviranja, vključno s preverjanjem ponovitev, tako da ponovni popolni sinhronizacija teh sporočil ne arhivira dvakrat.
+**Kaj Mail Archiver naredi:** natančno en dodatni poskus fetch za ta UID, in to le v primeru te specifične napake. Te težave z avtentikacijo, izgubo povezave, omejevanjem (throttling) in napake pri razlaganju (parse errors) niso vplivane, obstoječe vedenje za začasne ponovne poskuse (transient-retry) pa ostaja nespremenjeno. Poskus je samo za branje: nobena sporočilo ni označeno kot prebrano, nobena zastavica (flag) ni spremenjena, nič ni premaknuto ali izbrisano. Šteje za uspešno le, če so surovi podatki dejansko prispeli **in** bili razlagani kot MIME sporočilo — vse pod tem ostane neuspešno e-poštno sporočilo. Obnovljena sporočila nato sledijo običajni poti arhiviranja, vključno s preverjanjem podvojenih sporočil, tako da ponovni polni sinhronizacija (full sync) ne arhivira sporočil dvakrat.
 
-**Nih placeholderji ponudnika:** tisto, kar vrne strežnik, pogosto ni izvirno sporočilo, temveč dokument, ki ga je namesto njega ustvaril ponudnik, na primer:
+**Predlogani simboli za napake ponudnika:** tisto, kar vrne strežnik, pogosto ni originalno sporočilo, temveč dokument, ki ga je ponudnik ustvaril namesto njega, na primer:
 
 ```
 Subject: Retrieval using the IMAP4 protocol failed for the following message: 270198
@@ -202,140 +203,134 @@ From: Microsoft Exchange Server 2010
 The server couldn't retrieve the following message: ...
 ```
 
-To se arhivira točno tako, kot je bilo prejeto, in v njem nikoli ne bo prepisano v pošiljatelja, zdobo ali vsebino citata. Mail Archiver ne more obnoviti vsebine, ki je ponudnik sam zavrnil pretvoriti v MIME; ohranja najboljšo predstavitev, ki jo je strežnik sposoben izpostaviti, poleg dejstva, da je prišlo samo mesto za nadomestek (placeholder). Vsak primer je zabeležen na ravni `Warning` z računom, mapo, UID in zdobo.
+To se arhivira točno tako, kot je prejeto, in se nikoli ne prepisuje v pošiljatelja, zadevo (subject) ali telo, citirano znotraj njega. Mail Archiver ne more obnoviti vsebine, ki je ponudnik sam zavrnil pretvorbo v MIME; tisto, kar ohranja, je najboljša predstavitev, ki jo lahko strežnik razpolože, plus dejstvo, da je prišlo samo nadomestno sporočilo (placeholder). Vsako od njih je zabeleženo na ravni `Warning` s podatki o računu, mapi, UID in zadevi.
 
-**Ko nadomestni postopek vrne prazno vrednost**, sporočilo ostane neuspešno e-poštno sporočilo, točno kot prej, in poskus je zabeležen pri `Warning` namesto da bi se tiho prebil — neizvlečeno sporočilo nikoli ne sme izgledati kot arhivirano. Če se bo strežnik vedno tako obnašal, je dokumentiran naslednji korak, da se povzeta `BODY.PEEK[HEADER]` in `BODY.PEEK[TEXT]` ločeno in sestavita v en MIME dokument. To je dejansko drugačna zahteva, medtem ko je trenutni fallback ista zahteva, a prebrana drugač. To je namerno ni implementirano: zahteva drugi obisk (round trip) na sporočilo in dodaja stanje "začetni del je prispel, besedilo ni", ki ga je treba definirati, in do zdaj nismo videli nobene strežnika, ki bi to potreboval.
+**Ko nadomestni ukrep vrne prazno vrednost**, sporočilo ostane neuspešno e-poštno sporočilo, točno kot prej, poskus pa je zabeležen na ravni `Warning` namesto da bi mimo 지나л — neizbrano sporočilo ne sme nikoli izgledati kot arhivirano. Če bi se strežnik kdaj ves čas obnašal tako, je dokumentiran naslednji korak, da se izbrata `BODY.PEEK[HEADER]` in `BODY.PEEK[TEXT]` ločeno in združita v en MIME dokument. To je resnično drugačna zahteva, medtem ko je trenutni fallback ista zahteva, le drugače prebrana. To je namerno neimplementirano: zahteva drugi krog komunikacije na sporočilo in dodaja stanje "zavodba prišla, besedilo ni", ki bi ga bilo treba definirati, pri nobenem do sedaj videnem strežniku pa to ni potrebno.
 
-Oba številčna vrednost sta vidni v vrstici dnevnika za zaključek računa:
+Oba številčna vrednosti se pojavita v vrstici dnevnika za dokončanje računa:
 
 ```
 Sync completed for account: Example. New: 0, Failed: 0, Deleted: 0, Recovered: 25, Provider placeholders: 25, Failed folders: 0
 ```
 
-`Recovered` šteje sporočila, ki jih je nadomestni postopek rešil; `Provider placeholders` je podskupina tistih, ki so se izkazala za dokumente napak, ki jih je ustvaril ponudnik. `Failed: 0` skupaj z njimi je bistvo funkcije — račun več ni blokiran.
+`Recovered` šteje sporočila, ki jih je nadomestni ukrep rešil; `Provider placeholders` je podskupina tistih, ki so se izkazala za dokumente o napakah, ki jih je ustvaril ponudnik. `Failed: 0` skupaj z njimi je bistvo funkcije — račun več ni blokiran.
 
----
+## 📁 Mnenje, ki neuspešno delujejo kot celota {#folders-that-fail-as-a-whole}
 
-## 📁 Mapi, ki ne delujejo kot celota {#folders-that-fail-as-a-whole}
+Sporočilo lahko neuspešno deluje samo po sebi, mapa pa lahko neuspešno deluje kot celota — strežnik jo navede, vendar odpiranje ali iskanje v njej povzroči napako. Nekateri strežniki oglašujejo mape prek `LIST`/`LSUB`, ki nato odgovorijo `NO ... doesn't exist` na `EXAMINE`.
 
-Sporočilo lahko ne uspe prejemati same po sebi, mapa pa lahko ne uspe kot celota — strežnik jo navede, odpiranje ali iskanje v njej pa povzroči napako. Nekateri strežniki objavljajo mape prek `LIST`/`LSUB`, ki nato odgovarjajo s `NO ... doesn't exist` na `EXAMINE`.
-
-Ti se štejejo ločeno, ena za vsako mapo:
+Te so šteje posebej, ena na mapo:
 
 ```
 Sync completed for account: Example. New: 120, Failed: 0, Deleted: 0, Recovered: 0, Provider placeholders: 0, Failed folders: 2
 ```
 
-`Failed folders: 2` pomeni, da dve mapi sploh nista lahko sinhronizirani. To **ne** pomeni, da je poslano kakšno določeno sporočilo — ko mape ni mogoče odpreti, o sporočilih v njej ni nič znano, zato število neuspešnih sporočil ne bi bilo resnično.
+`Failed folders: 2` pomeni, da dve mapi sploh nista mogli biti sinhronizirani. To **ne** pomeni, da je neko določeno sporočilo neuspelo — ko mape ni mogoče odpreti, o sporočilih v njej ni nič znano, zato nobena številka neuspešnih sporočil ne bi bila resnična.
 
-**Zakaj je to poseben števec.** Napako na ravni mape je nekoč beležilo kot neuspešna *sporočila*, in to v številih toliko, kolikih je bilo v tisti mapi do tistega trenutka obdelanih. To število je bilo izmišljeno in je prepišalo dejanske neuspešne posamezne prejem mesečnikov mape. Zato bi lahko ena nedostopna mapa poročala o stesekah neuspešnih sporočil, ki so bila dejansko odlično arhivirana.
+**Zakaj je to ločen števec.** Napaka na ravni mape je bila nekoč zabeležena kot neuspešna *sporočila*, v številih toliko, kolikor jih je bilo v tisti mapi do tistega trenutka obdelanih. Ta številka je bila izmišljena in je prepišala dejanske neuspešne posamezne sporočila v mapi. Ena nedostopna mapa je lahko zato poročala o stesek hundreds neuspešnih sporočil, ki so bila v resnici arhivirana popolnoma pravilno.
 
-**Vpliv na `LastSync`, neposredno.** Mapa, ki ne deluje kot celota, še vedno preprečuje napredovanje `LastSync`, prav tako kot je to storila, ko je bila štejena kot neuspešna sporočila. Spremenilo se je le poročanje, ne pa vedenje: račun še vedno poskuša zadejati isto okno v naslednjem ciklu. To je namerno — inkrementalna sinhronizacija, ki je prešla mimo mape, ki je nikoli ne uspela prebrati, se nikoli ne bi vrnila po pošto, ki je v njej.
+**Vpliv na `LastSync`, neopredeljen.** Mapa, ki je neuspela kot celota, še vedno preprečuje napredovanje `LastSync`, prav tako kot je bilo, ko je bila štejena kot neuspešna sporočila. Zmijenilo se je le poročanje, ne pa vedenje: račun še vedno poskuša ponovno zitihi isto okno v naslednjem ciklu. To je namerno — inkrementalna sinhronizacija, ki je prešla mimo mape, ki je nikoli ne uspela prebrati, se ne bi nikoli vrnila po pošti v njej.
 
-Oba številka sta vidni na ravni `Information`, opozorilo, ki ju imenuje, pa se izda, kadar je `LastSync` zadržan:
+Oba štejanja sta vidna na ravni `Information`, opozorilo, ki ju imenuje, pa se izda vsakič, ko je `LastSync` zadržan:
 
 ```
 Not updating LastSync for account Example: 0 failed emails, 2 folders that could not be synced at all
 ```
 
-### Mapi, ki so izginile, v nasprotju z okvarjenimi {#folders-that-are-gone-as-opposed-to-broken}
+### Mape, ki so izginile, v nasprotju z okvarjenimi {#folders-that-are-gone-as-opposed-to-broken}
 
-Mapa, ki jo strežnik navede in nato odkloni odpiranje, ni samodejno napaka. Najpogostejši razlog sploh ni okvara: RFC 3501 strežniku ne dovoljuje odstraniti imena iz seznama naročnikov, ko je poštni predal za njim izbrisan, zato je mapa, na katero se je nekdo nekoč naročil v IMAP odjemalcu, še vedno poročana tudi `LSUB` let kasneje. Iskanje map izvzeta iz unije `LIST` in `LSUB`, zato ta imena dosežejo sinhronizacijo in `EXAMINE` nato odgovarja na `NO ... doesn't exist`.
+Mapa, ki jo strežnik navede in nato odkloni odpiranje, ni samodejno napaka. Najpogostejši razlog sploh ni napaka: RFC 3501 strežniku ne dovoljuje odstraniti imena iz seznama naročnikov, ko je poštni predal, ki se nahaja za njim, izbrisan, zato je mapa, na katero se je nekdo nekoč naročil v IMAP klientu, še vedno prijavljena prek `LSUB` tudi čez leta. Iskanje map izvzema union `LIST` in `LSUB`, zato ta imena dosežejo sinhronizacijo, `EXAMINE` pa nato odgovori na `NO ... doesn't exist`.
 
-To je odgovor, ne napaka. Ničesar ni za ponovni poskus in ničesar, česar ne bi bilo smiselno ponovno obiskati, zato se to šteje ločeno in **ne** zadržuje `LastSync`:
+To je odgovor, ne pa napaka. Ničesar ni za ponovni poskus in ničesar ni za povzetek, zato se to šteje posebej in **ne** zadržuje `LastSync`:
 
 ```
 Sync completed for account: Example. New: 120, Failed: 0, ..., Failed folders: 0, Missing folders: 16
 ```
 
-Če bi to štejeno kot napako, bi se račun trajno ustavil, ker mapa, ki ne obstaja, nikoli ne bo znova začela obstajati. To je bil točno tisti primer pri poštnem predalu z 16 zastarelim naročniki: račun je prenehal napredovati `LastSync` in se ni mogel sam odpraviti.
+Števanje tega kot napake bi stalno ustavilo račun, ker mapa, ki ne obstaja, nikoli ne začne ponovno obstajati. To je bilo pravto tisto, kar se je zgodilo pri poštnem predalu s 16 zastarelim naročniki: račun je prenehal napredovati `LastSync` in se ni mogel sam obnoviti.
 
-Vse ostalo ostane napaka in še naprej zadržuje račun — ni dovoljenja, prekinjena povezava, omejitev hitrosti (throttling), napaka strežnika. Ti lahko uspejo pri naslednjem zagonu.
+Vse ostalo ostane napaka in še naprej zadržuje račun — nobena dovoljenja, prekinjena povezava, omejitev hitrosti (throttling), napaka strežnika. Te lahko uspejo pri naslednjem zagonu.
 
-`Missing folders: N` je vredno ukrepanja, čeprav je neškodljivo: to pomeni, da poštni predal vsebuje naročnine na mape, ki ne obstajajo več. Čiščenje teh naročnin je `UNSUBSCRIBE` na ime, opravljeno z katerimkoli IMAP odjemalcem, sinhronizacija pa to namerno **ne** izvaja — arhivator ne sme spreminjati poštnega predala, ki ga bere.
+`Missing folders: N` je vredno obdelati, čeprav je neškodljivo: to pomeni, da poštni predal vsebuje naročnike na mape, ki ne obstajajo več. Čiščenje teh naročnikov je `UNSUBSCRIBE` na ime, opravljeno z katerimkoli IMAP klientom, sinhronizacija pa to namerno **ne** izvaja — arhivator ne sme spreminjati poštnega predala, ki ga bere.
 
-Samo IMAP. Microsoft Graph šteje mape prek API, kjer izbrisanih map preprosto ne vrne, zato se situacija tam ne lahko zgodi.
+Samo IMAP. Microsoft Graph navaja mape prek API, kjer izbrana mapa preprosto ni vrnjena, zato situacija tam ne more nastati.
 
 Velja za oba ponudnika, IMAP in M365 (Graph).
 
-## 🗓️ Kako so načrtovana računi {#how-accounts-are-scheduled}
+## 🗓️ Kako so računi načrtovani {#how-accounts-are-scheduled}
 
-V ozadju teče interval (tick) enkrat na minuto. Naloži omogočene račune, izračuna, kateri so pripravljeni, in začne toliko njih, kolikor je prostih prostih mest za sinhronizacijo: skupaj `MailSync:MaxConcurrentSyncs`.
-**Ne čaka** na sinhronizacije, ki jih je začel. Vse, kar ne ustrezata, ostane za naslednji interval, ki ponovno odloča od začetka.
+V ozadju teče ciklično delovanje (tick), ki se izvaja enkrat na minuto. Naloži omogočene račune, izračuna, kateri so primerni za sinhronizacijo, in začne toliko njih, kolikor je prostih prostih delovnih mest za sinhronizacijo: skupaj `MailSync:MaxConcurrentSyncs`.
+**Ne** čaka na sinhronizacije, ki jih je začel. Vse, kar ne gre v prid, ostane za naslednji ciklični korak, ki nato ponovno odloči od začetka.
 
 Naslednji zagon vsakega računa je načrtovan, ko se njegova sinhronizacija **konča**, od tistega trenutka plus njegov interval.
-Račun, čija sinhronizacija traja dlje kot njegov interval, je torej znova pripravljen takoj ko je končana, vendar nikoli dvakrat hkrati: račun, ki že teče, se preskoči, ne pa vstavi v vrsto.
+Račun, čija sinhronizacija traja dlje od njegovega intervala, je torej primeren za ponovni zagon takoj ko je končal, vendar nikoli dvakrat hkrati: račun, ki že teče, se preskoči, ne pa doda v vrsto čakanja.
 
-Ko je pripravljen več računov kot je prostih mest, **najprej gre tisti, ki najbolj zamuja**. Ob enakih vrednostih se odloči po ID računa, da se zaostale naloge predelajo ponovljivo.
+Ko je primernih več računov, kot je prostih prostih delovnih mest, **prvi gre tisti, ki najbolj zamuja**. V primeru enakih časovnih terminov se odloči glede na account id, tako da se zaostali naloži predelujejo ponovljivo.
 
-Končana sinhronizacija takoj aktivira načrtovalnik, tako da zanka ne čaka na svoj minutni čas mirovanja, ko se je že uveljavilo prosto mesto: zaostale naloge se predelajo zaporedno tudi z `MaxConcurrentSyncs: 1`, prav tako kot je delal stari zbirni zomek (batch loop), medtem ko je minuta ostala le najdaljši interval med dvema pregledoma seznama računov.
+Končana sinhronizacija takoj zbudi načrtovalnik, tako da zanka ne čaka na svoj minutni interval idle časa, ko se je že sprostilo delovno mesto: zaostali naloži se predelujejo neposredno drug za drugim, tudi pri `MaxConcurrentSyncs: 1`, prav tako kot je deloval stari batch loop, medtem ko minuta ostane le najdaljši razmak med dvema pregledoma seznama računov.
 
-Če imate več kot eno mesto, razmislite o nastavitvi `MailSync:TimeoutMinutes`, ki je privzeto `0` (brez časovnega omejitev). Sinhronizacija ohranja svoje mesto tako dolgo, dokler teče, zato lahko en sam račun, ki trajno ustavi napredovanje, trajno zmanjša število prostih mest za vse ostale. Časovna omejitev (timeout) konča takšen zagon kot pavzo, ki ohranja svoje kontrolne točke, mesto pa postane ponovno prosto pri naslednjem intervalu.
+Pri več kot enem prostem delovnem mestu razmislite o nastavitvi `MailSync:TimeoutMinutes`, ki je privzeto `0` (brez časovnega omejitev). Sinhronizacija ohranja svoje delovno mesto tako dolgo, kot teče, zato lahko en sam račun, ki trajno ne napreduje, trajno zmanjša število prostih delovnih mest za vse ostale. Časovna omejitev (timeout) takšno delovanje prekine kot pavzo, ki ohrani svoje kontrolne točke (checkpoints), delovno mesto pa postane ponovno prosto pri naslednjem cikličnem koraku.
 
-> ℹ️ Pred tem je interval zbral vse pripravljene račune in čakal na vse тях, preden bi znova pogledal. Zato je ena velika poštovni predal zadržala vse ostale račune tako dolgo, kot je trajala njena sinhronizacija: mesta so se uveljavila, vendar ničesar ni bilo ponovno ocenjeno, dokler se zadnji ni vrnil, zato je bila namestitev z `MaxConcurrentSyncs: 10` in enim šesturnim poštovnim predalom dejansko sinhronizirala vse na šesturnem intervalu. Računi, ki se hitro končajo, se zdaj držijo svojega intervala, ne glede na to, kaj drugega teče.
+> ℹ️ Pred tem je ciklični korak zbral vse primerne račune in čakal na vse njih, preden bi ponovno pregledal seznam. Zato je ena velika poštanska predala ustavljala vse ostale račune tako dolgo, kot je trajala njena sinhronizacija: delovna mesta so se sprostila, vendar se nič ni ponovno ocenilo, dokler se zadnji račun ni vrnil, zato je bila namestitev z `MaxConcurrentSyncs: 10` in enim šesturnim poštanskim predalom v praktičnem smislu sinhronizirana vse na šesturnem intervalu. Računi, ki se hitro končajo, se zdaj držijo svojega intervala, ne glede na to, kaj drugega teče.
 
-Ob izklopju storitev čaka do 30 sekund na sinhronizacije, ki še tečejo, namesto da bi ugasila proces pod odprto IMAP sesijo. Te niso prekinjane; za informacije o tem, kaj sinhronizacijo ustavi, poglejte [Stopping a Sync Early](#-stopping-a-sync-early).
-
----
+Ob ustavljanju storitev čaka do 30 sekund na še tekoče sinhronizacije, namesto da bi proces ugasnila med odprto IMAP sesijo. Te niso prekličane; za informacije o tem, kaj sinhronizacijo dejansko prekine, si oglejte [Stopping a Sync Early](#-stopping-a-sync-early).
 
 ## ⏹️ Prečasna ustavitev sinhronizacije {#stopping-a-sync-early}
 
-Tečiša sinhronizacija se ustavi predenega, da bi prešla skozi vse mape, iz natančno dveh razlogov: nekdo prekliče opravilo na strani **Jobs** ali pa poteče `MailSync:TimeoutMinutes` računa. Oba razloga se preverita v treh točkah: pred vsako mapo, pred vsako paketo in pred vsako posamezno sporočilo, tako da nobena od teh ne čaka na zaključek obsežne mape.
+V tekoča sinhronizacija se ustavi, še preden obdelava vsako mapo, točno iz dveh razlogov: nekdo prekliče opravilo na strani **Jobs**, ali pa poteče `MailSync:TimeoutMinutes` računa. Oba razloga se preverita v treh točkah: pred vsako mapo, pred vsako paketo in pred vsako posamezno sporočilo, tako da nobena od teh ne čaka, da se konča velika mapa.
 
-Časovna omejitev (timeout) velja **le za načrtovane sinhronizacije**. Sinhronizacija, začeta preko uporabniškega vmesnika, akcije "Sync now" ali popolne ponovne sinhronizacije, teče brez časovne omejitve, zato dolga ročna sinhronizacija nikoli ne padevično prekmaljš.
+Časovna omejitev velja **le za načrtovane sinhronizacije**. Sinhronizacija, zagnana iz uporabniškega vmesnika, z ukazom "Sync now" ali polna ponovna sinhronizacija, teče brez časovne omejitve, zato dolga ročna sinhronizacija nikoli ne pride prekrajšana.
 
-Oba načina zaprejo opravilo drugačije in razlika je pomembna:
+Ti dve načini opravilo končata na drugačen način, kar je pomembno:
 
 | | Status opravila | `LastSync` | Checkpoints | Retention passes |
 |---|---|---|---|---|
-| Prekličano iz uporabniškega vcesnika | `Failed`, z "Job was cancelled" | ni napredkovalo | ohranjeno | preskočeno |
-| Potečena časovna omejitve sinhronizacije | `Timed Out` | ni napredkovalo | ohranjeno | preskočeno |
+| Prekličano iz UI | `Failed`, z "Job was cancelled" | ni napredovalo | ohranjeno | preskočeno |
+| Potečla časovna omejitev sinhronizacije | `Timed Out` | ni napredovalo | ohranjeno | preskočeno |
 
-Časovna omejitev je **pavza, ne neuspešnost**. Sinhronizacija se ustavi tam, kjer je, obdrži tisto, kar je že arhiviralo, pusti `LastSync` nedotak prisneto in preskoči faze ohranjanja na strani strežnika in lokalno, saj bi te faze uničile namen omejitve trajanja. Naslednje načrtovano opravilo nadaljuje od kontrolne točke (checkpoint).
+Časovna omejitev je **pavza, ne napaka**. Sinhronizacija se ustavi tam, kjer je, ohrani tisto, kar je že arhivirala, pusti `LastSync` nedotikljivo in preskoči preverjanja za ohranjanje (retention passes) na strani strežnika in lokalno, saj bi njihovo izvajanje uničilo namen omejitve trajanja. Naslednje načrtovano izvajanje nadaljuje od kontrolne točke (checkpoint).
 
 ### Checkpoints {#checkpoints}
 
-Napredovanje se beleži za vsak račun in mapo v `mail_archiver.SyncCheckpoints`: UID zadnje arhivirane zgodine v tej mapi skupaj z UIDVALIDITY te mape v tistem trenutku. Vsaka namestitev jih zapisuje; prej so bile povezane z `BandwidthTracking:Enabled`, kar je pomenilo, da je lahko prekinjena sinhronizacija nadaljala le tam, kjer je bila povezana funkcija vklopljena. Checkpointi se ponovno zavrtijo takoj, ko račun zaključi brez napak.
+Napredovanje se beleži za vsak račun in mapo v `mail_archiver.SyncCheckpoints`: UID zadnje arhivirane sporočilo v tej mapi skupaj s trenutno vrednostjo UIDVALIDITY te mape. Vsaka namestitev jih zapisuje; prej so bili povezani s `BandwidthTracking:Enabled`, kar je pomenilo, da je lahko prekinjena sinhronizacija nadaljevala le tam, kjer je bila ta nepovezana funkcija bila vklopljena. Kontrolne točke se ponovno izbrišejo takoj, ko račun konča brez napak.
 
-Ponovno začeta mapa izvaja **točno isto iskanje**, kot bi izvajala brez checkpointa. Le UID-ji na ali pod vodilom (watermark) so kasneje iztaknjeni iz rezultata, zato se okno iskanja nikoli ne premakne in nobena zgodba ne more izstopiti iz njega.
+Ponovno zagnana mapa izvaja **točno isto iskanje**, kot bi ga izvedala brez kontrolne točke. Po tem so iz rezultata izločene le tiste UID, ki so na mejni vrednosti ali pod njo, zato se okno iskanja ne premika in nobena sporočilo ne more izstopiti iz njega.
 
-Vodil (watermark) ne napreduje več, ko poslmsg v tej mapi ne uspe. Zgodbe se obdelujejo v naraščajočem vrstnem redom UID, zato bi vodilo nad neuspešnim UID sporočilo naslednjemu obravnavanju povedalo, da je neuspešno sporočilo že arhivirano, in ga ne bi več poskušalo ponovno obdelati, kar je točno namen zadržanega `LastSync`. Zato se vse nad napako naslednjič spet prebere; to povzroči ponovno branje in preverjanje duplikatov to absorbira.
+Mejna vrednost (watermark) ne napreduje takoj, ko pri sporočilu v tej mapi pride do napake. Sporočila se obdelujejo v naraščajočem vrstnem redu UID, zato bi bila mejna vrednost nad neuspelim UID naslednjemu izvajanju povedala, da je neuspešno sporočilo že arhivirano, in ga ne bi nikoli ponovno poskusilo obdelati, kar je pravto namen, zaradi katerega obstaja zadržan `LastSync`. Vse nad napako se zato naslednjič ponovno prebere; to povzroči ponovno branje, a ga preverjanje duplikatov absorbe.
 
-Checkpoint se prezre in mapa se prečita v celoti, ko ni mogoče dokazati njegove veljavnosti: še ni zabeleženega UID, ni zabeleženega UIDVALIDITY ali pa se UIDVALIDITY ne ujema več z mapo. V zadnjem primeru pomeni, da je strežnik preštevil poštni predal, zato imenani UID imenuje druga zgodbo. Ponovno branje mape zahteva čas in ga preverjanje duplikatov absorbe; če bi ga preskočili, bi se poštevno izgubila pošta, zato vsak okrajni primer prebere v celoti.
+Kontrolna točka se ignorira in mapa se prebere v celoti, kadar ni mogoče dokazati, da velja: še ni zabeležen noben UID, še ni zabeležena UIDVALIDITY ali pa UIDVALIDITY ne ustreza več mapi. Zadnji primer pomeni, da je strežnik preštevil poštni predal, zato zabeleženi UID imenuje drugo sporočilo. Ponovno branje mape zahteva čas in ga absorbe preverjanje duplikatov; preskakanje bi povzročilo tiho izgubo pošte, zato se v vsakem dvomljivem primeru mapa prebere v celoti.
 
-Ponudnik Graph API ne piše UID checkpointov, ker Graph API nima ujemajoča IMAP-ovih UID-ov. M365 sinhronizacija, ki je časovno omejena ali omejena s pasovno širino, se "nadaljuje" le v smislu, da se `LastSync` ne napreduje, zato naslednje obravnavanje ponovno prebere celotno okno in preverjanje duplikatov absorbeje overlap.
+Ponudnik Graph API ne piše UID kontrolnih točk, ker Graph API nima čnothinga, čemur bi ustrezali IMAP-ovi UID-ji. Sinhronizacija M365, ki je časovno omejena ali omejena s pasovno širino, "nadaljuje" le v smislu, da se `LastSync` ne napreduje, zato naslednje izvajanje ponovno prebere celotno okno in preverjanje duplikatov absorbe prek립.
 
-> ℹ️ Pred tem je checkpoint shranoval **Date header** zadnje arhivirane zgodine in ga vključeval v iskanje v mapi, na kaj strežnik odgovarja z INTERNALDATE, kar je drugačna ura, ki lahko pri migrirani pošti odstopa za več let, medtem ko se zgodbe obdelujejo po vrstnem reduju UID in ne po datumu. Oba neskladja bi lahko premaknila okno iskanja čez pošto, ki še nikoli ni bila arhivirana. Sledenjo pot se uporablja tudi, ko sinhronizacija zaustavi omejitev pasivne širine, zato je tudi nadaljevanje popravljeno s to spremembo.
+> ℹ️ Pred tem je kontrolna točka shranjevala **zavod (Date header)** zadnjega arhiviranega sporočila in ga uporabljala pri iskanju v mapi, na čem strežnik odgovarja z INTERNALDATE, kar je drugaji časovni mehanizem, ki lahko pri migrirani pošti odstopa za več let, medtem ko se sporočila obdelujejo v vrstnem redu UID, ne pa v vrstnem redu datumov. Oba neskladja bi lahko premaknila okno iskanja mimo pošte, ki še nikoli ni bila arhivirana. Isto pot se uporablja tudi, ko se sinhronizacija ustavi zaradi omejitve pasovne širine, zato je tudi ta nadaljevanje popravljeno s to spremembo.
 
 ### Veliki poštni predali in časovna omejitev {#large-mailboxes-and-the-timeout}
 
-Prva popolna sinhronizacija poštnega predala z 150.000 sporočili traja uras, časovna omejitev, ki je krajša od tega, pa bi jo vsakič ustavila. Nadaljuje od svojega checkpointa namesto da bi začela znova, vendar račun ne bo dosegel stanja zaključka in zato ne bo napredoval do `LastSync`, dokler en obisk ne konča celotnega procesa. Preverite vrednost za svoje poštne predale in nastavite na `0`, če želite, da sploh ne bo časovne omejitve.
-
----
+Prva polna sinhronizacija poštnega predala z 150.000 sporočili traja uras, časovna omejitev, ki bi bila krajša od tega, bi jo vsakič ustavila. Sinhronizacija nadaljuje od svoje kontrolne točke namesto da bi začela znova, vendar račun ne bo dosegel stanja končane, zato pa ne bo napredoval `LastSync`, dokler celotno izvajanje ne bo uspešno zaključeno. Preglej vrednost za svoje poštne predale in jo nastavite na `0`, če bi raje imeli sploh nožne časovne omejitve.
 
 ## 👀 Opazovanje sinhronizacije {#observing-the-sync}
 
-### Stran računa odgovarja na vprašanje "kaj je naredil zadnji zagon" {#the-account-page-answers-what-did-the-last-run-do}
+### Stran računa odgovarja na vprašanje "kaj je naredilo zadnje izvajanje" {#the-account-page-answers-what-did-the-last-run-do}
 
-Vsak e-poštni račun ima kartico **Last Sync Run**, ki prikazuje zadnji zaključen zagon: kdaj se je končal, koliko je trajal, koliko sporočil je obdelal in koliko je bilo novih. Podatki preživijo 24-urno zadrževanje opravil, zato ima nabojni box, ki je bil ves dan neaktiven, še vedno odgovor — le ponovni zagon ga izbriše, kartica pa to jasno navede, namesto da bi pretvarjala, da je z računom vse v порядке.
+Vsak e-poštni račun vsebuje kartico **Last Sync Run**, ki prikazuje izvajanje, ki je končano nedavno: kdaj je končalo, koliko je trahalo, koliko sporočil je obdelalo in koliko je bilo novih. Kartica ostane vidna tudi po 24-urnem obdobju shranjevanja oprav, zato ima nabiralnik, ki je bil č всего dan brez aktivnosti, še vedno odgovor — le ponovni zagon jo izbriše, pri čemer kartica to jasno navede namesto da bi pretvarjala, da je z računom vse v redu.
 
 Ko je prišlo do napake, jo kartica navede, razvrščeno in omejeno glede na vrsto:
 
-- **Folders that could not be read** — mapa ni bila lahko prebrana kot enota. To zadržuje `LastSync`.
-- **Folders the server does not have** — poročeno s prepoznavanjem, zavrnjeno ob odpiranju. Običajno gre za preostale naročnine na izbrisanih mapah; ne zadržuje `LastSync`. Poglejte [Folders that are gone](#folders-that-are-gone-as-opposed-to-broken).
-- **Messages that could not be archived** — z oznako mape, teme, UID in lastno besedilo strežnika.
+- **Folders that could not be read** — izvajanje mape ni uspelo kot celota. To zadržuje `LastSync`.
+- **Folders the server does not have** — prijavljeno pri iskanju, zavrnjeno ob odpiranju. Običajno gre za preostale naročnine na izbrisanih mapah; to ne zadržuje `LastSync`. Poglej [Folders that are gone](#folders-that-are-gone-as-opposed-to-broken).
+- **Messages that could not be archived** — z mapo, z thuso, UID in lastno besedilo strežnika.
 
-Vsaka skupina je omejena s `MailSync:MaxIssuesPerKind` in poroča tisto, kar ni ustrezalo, kot "in še N", da plov deluge ene vrste ne lahko zakrije drugih. Ko je bil `LastSync` zadržan, kartica to navede tudi v enem stavku, saj je to vprašanje, ki ga dejansko postavlja zastarel časovni žig.
+Vsaka skupina je omejena z `MailSync:MaxIssuesPerKind` in tisto, kar ni zmelo, poročila kot "and N more", da bi preplavljanje ene vrste ne preglobilo drugih. Ko je bil `LastSync` zadržan, kartica to navede tudi v enem stavku, saj je to vprašanje, ki ga dejansko postavi zastarel časovni žig.
 
-Seznam računov obeleži račune, katerih zadnji zagon je poročal o težavah, poleg časovnega žiga. Namerno le te: kljukica na vsakem vrstnem reda bi bila hrošč in bi izničila namen oznake.
+Seznam računov ob([[X11]]) označuje račune, na katerih je bilo zadnje izvajanje prijavilo težave, poleg časovnega žiga. Namerno le te: kljukica v vsakem vrstici bi bila hrup in bi uničila namen oznake.
 
-- **Account Details stran**: Prikazuje trenutni `LastSync` časovni žig in aktivno sinhronizacijsko opravilo (mapa, število obdelanih sporočil, število novih sporočil, število neuspešnih sporočil). Gumb **Full Resync** se nahaja tukaj.
+- **Account Details stran**: Prikazuje trenutni `LastSync` časovni žig in aktivno opravo sinhronizacije (mapa, število obdelanih, število novih, število neuspelih). Gumb **Full Resync** se nahaja tukaj.
 - **Logs**: Napredovanje sinhronizacije je zabeleženo na ravni `Information`. V Dockerju:
   ```bash
   docker compose logs -f mailarchive-app | grep -i sync
   ```
-  Za nasvete glede filtriranja dnevnišških zapisov poglejte [Docker Compose Logs Guide](DockerComposeLogs.md).
-- **Rate limiting**: Ko je sinhronizacija ustavljena zaradi omejitev pasivne širine hrošča, račun prikaže status "Rate-Limited" in se samodejno nadaljuje po obdobju ponastavitve. Poglejte [Rate Limit Handling](RateLimitHandling.md).
-- **Timeouts**: Sinhronizacija, ki jo je ustavil `MailSync:TimeoutMinutes`, prikaže "Timed Out" in se nadaljuje od svojega kontrolnega točka ob naslednjem zagonu. Poglejte [Stopping a Sync Early](#-stopping-a-sync-early).
+  Za naslete pri filtriranju dnevnišnikov poglej [Docker Compose Logs Guide](DockerComposeLogs.md).
+- **Rate limiting**: Ko je sinhronizacija ustavljena zaradi omejitev pasovne širine, račun prikaže status "Rate-Limited" in se samodejno nadaljuje po obdobju ponastavitve. Poglej [Rate Limit Handling](RateLimitHandling.md).
+- **Timeouts**: Sinhronizacija, ki jo je ustavil `MailSync:TimeoutMinutes`, prikazuje "Timed Out" in se ob naslednjem zagonu nadaljuje od svojega kontrolnega mesta. Poglej [Stopping a Sync Early](#-stopping-a-sync-early).
 
 ---

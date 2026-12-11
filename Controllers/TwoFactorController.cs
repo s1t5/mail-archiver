@@ -281,7 +281,7 @@ namespace MailArchiver.Controllers
                     
                     // Log the successful login to access log
                     var sourceIp = HttpContext.Connection.RemoteIpAddress?.ToString() ?? "Unknown";
-                    Task.Run(async () =>
+                    _ = Task.Run(async () =>
                     {
                         try
                         {
@@ -333,7 +333,7 @@ namespace MailArchiver.Controllers
                 
                 // Log the successful login to access log
                 var sourceIp = HttpContext.Connection.RemoteIpAddress?.ToString() ?? "Unknown";
-                Task.Run(async () =>
+                _ = Task.Run(async () =>
                 {
                     try
                     {

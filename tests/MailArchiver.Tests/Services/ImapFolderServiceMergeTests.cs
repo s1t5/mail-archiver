@@ -89,7 +89,7 @@ public class ImapFolderServiceMergeTests
         var secondary = new List<Holder>
         {
             new Holder("Sent"),
-            null
+            null!
         };
 
         var merged = ImapFolderService.MergeFolderLists(items, secondary, h => h?.Path);

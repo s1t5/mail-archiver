@@ -49,7 +49,11 @@ namespace MailArchiver.Services.Providers.Graph
         /// <param name="isOutgoing">Whether the folder indicates outgoing mail.</param>
         /// <param name="folderName">The folder path for storage.</param>
         /// <param name="skipDuplicateCheck">Set to true when the caller has already performed the duplicate check.</param>
-        /// <returns>True if a new email was archived, false if it already existed.</returns>
+        /// <returns>
+        /// True if a new email was archived, false if it already existed. A mail that could not
+        /// be archived throws, so the caller can count the failure instead of reading it as a
+        /// duplicate. The same contract as EmailCoreService.ArchiveEmailAsync.
+        /// </returns>
         public async Task<bool> ArchiveGraphEmailAsync(
             GraphServiceClient graphClient,
             MailAccount account,
@@ -72,14 +76,23 @@ namespace MailArchiver.Services.Providers.Graph
             }
 
             // Build and persist the archived email
+            ArchivedEmail? archivedEmail = null;
+
+            // Set once the email row is committed. A failure before that point means the mail
+            // is not archived and reaches the caller as a failure. A failure after it leaves an
+            // archived mail without its stored original, which is kept as it is.
+            var emailRowCommitted = false;
+
             try
             {
                 _logger.LogDebug("Archiving new email {MessageId} for account {AccountName}", messageId, account.Name);
 
-                var (archivedEmail, rawCapture) = await BuildArchivedEmailAsync(graphClient, account, message, messageId, isOutgoing, folderName);
+                var (builtEmail, rawCapture) = await BuildArchivedEmailAsync(graphClient, account, message, messageId, isOutgoing, folderName);
+                archivedEmail = builtEmail;
 
                 _context.ArchivedEmails.Add(archivedEmail);
                 await _context.SaveChangesAsync();
+                emailRowCommitted = true;
 
                 // The id exists now, so a filesystem-backed original can be written and its
                 // metadata row added.
@@ -118,11 +131,31 @@ namespace MailArchiver.Services.Providers.Graph
 
                 return true;
             }
-            catch (Exception ex)
+            catch (Exception ex) when (emailRowCommitted)
             {
+                // The row exists, so the mail is archived; only its original is missing.
+                // Release whatever is still pending so the next save does not retry it.
+                if (archivedEmail != null)
+                {
+                    ArchivedEmailChangeTracker.DetachFailedSave(_context, archivedEmail);
+                }
+
                 _logger.LogError(ex, "Error archiving Graph API email: Subject={Subject}, From={From}, Error={Message}",
                     message.Subject, message.From?.EmailAddress?.Address, ex.Message);
                 return false;
+            }
+            catch (Exception ex)
+            {
+                // Nothing was committed. Take the failed mail out of the change tracker,
+                // otherwise every later SaveChanges retries the insert and fails the same way.
+                if (archivedEmail != null)
+                {
+                    ArchivedEmailChangeTracker.DetachFailedSave(_context, archivedEmail);
+                }
+
+                _logger.LogError(ex, "Error archiving Graph API email: Subject={Subject}, From={From}, Error={Message}",
+                    message.Subject, message.From?.EmailAddress?.Address, ex.Message);
+                throw;
             }
         }
 
@@ -181,42 +214,32 @@ namespace MailArchiver.Services.Providers.Graph
                     MailMatchKey.ToMaxBytes);
                 var checkSubject = MailMatchKey.NormalizeSubject(message.Subject);
 
-                // SentDate is stored converted into the display timezone (see convertedSentDate
-                // on the write path), so the incoming value has to be converted the same way
-                // before the two-second window is applied. This mirrors that expression exactly,
-                // including which overload it calls: passing SentDateTime?.DateTime instead would
-                // hand over a DateTime of Kind Unspecified, which ConvertToDisplayTimeZone
-                // returns untouched, quietly reintroducing the mismatch this is fixing.
-                var checkDate = message.SentDateTime.HasValue
-                    ? _dateTimeHelper.ConvertToDisplayTimeZone(message.SentDateTime.Value)
-                    : _dateTimeHelper.ConvertToDisplayTimeZone(DateTime.UtcNow);
-                var toleranceSeconds = MailMatchKey.TimestampToleranceSeconds;
+                // Same value the write path stores.
+                var checkDate = StoredSentDateOrNow(message);
 
                 // Legacy rows archived before the write-side normalization may store the
                 // Message-ID with surrounding angle brackets - match every variant so
                 // existing archives are still recognized as duplicates.
                 var messageIdCandidates = MailContentHelper.MessageIdMatchCandidates(messageId).ToList();
 
-                // Same range restriction on both sides as MailImporter applies: the incoming value
-                // was clamped inside ConvertToDisplayTimeZone, the column side is clamped here so
-                // that rows written before the clamp cannot overflow PostgreSQL's interval type.
-                var minSentDate = DateTimeHelper.MinimumPlausibleSentDate;
-                var maxSentDate = DateTimeHelper.MaximumPlausibleSentDate;
+                var messageIdMatch = CreateMessageIdMatch(message, messageIdCandidates);
 
-                var existingInfo = await _context.ArchivedEmails
-                    .AsNoTracking()
-                    .Where(e => e.MailAccountId == accountId)
-                    .Where(e =>
-                        messageIdCandidates.Contains(e.MessageId) ||
-                        (e.From == checkFrom &&
-                         e.To == checkTo &&
-                         e.Subject == checkSubject &&
-                         Math.Abs(((e.SentDate < minSentDate ? minSentDate :
-                                     e.SentDate > maxSentDate ? maxSentDate : e.SentDate)
-                                   - checkDate).TotalSeconds) < toleranceSeconds)
-                    )
-                    .Select(e => new { e.Id, e.FolderName, e.Subject })
-                    .FirstOrDefaultAsync();
+                // Two real but different Message-IDs identify two different mails (#637). The
+                // envelope fingerprint may only decide a duplicate when at least one side has no
+                // real ID: the incoming message here, or a stored row the archive generated an
+                // ID for. Otherwise the Message-ID arm stands alone.
+                var fingerprint = messageIdMatch.IsHeaderMessageId
+                    ? ArchivedEmailMatch.ByFingerprintForFallbackStoredId(
+                        checkFrom, checkTo, checkSubject, checkDate)
+                    : ArchivedEmailMatch.ByFingerprint(checkFrom, checkTo, checkSubject, checkDate);
+
+                var existingInfo = await messageIdMatch.FirstConfirmedAsync(
+                    _context.ArchivedEmails
+                        .AsNoTracking()
+                        .Where(e => e.MailAccountId == accountId)
+                        .Where(ArchivedEmailMatch.Or(messageIdMatch.Candidates, fingerprint))
+                        .Select(e => new { e.Id, e.FolderName, e.Subject }),
+                    e => e.Subject);
 
                 if (existingInfo != null)
                 {
@@ -241,13 +264,40 @@ namespace MailArchiver.Services.Providers.Graph
             }
             catch (Exception ex)
             {
+                // A failed check is not a duplicate. Returning true here "to be safe" skipped
+                // the mail without archiving it, and the sync moved past it. The caller counts
+                // the failed check like any other failed mail.
                 _logger.LogError(ex, "Error checking if email {MessageId} exists for account {AccountName}: {Message}",
                     messageId, accountId, ex.Message);
-                return true; // Treat as duplicate to be safe
+                throw;
             }
 
             return false;
         }
+
+        /// <summary>
+        /// Message-ID check for a Graph message, used by the duplicate check and by the deletion
+        /// after archiving. Only an InternetMessageId counts as a header ID.
+        /// </summary>
+        internal MessageIdMatch CreateMessageIdMatch(Message message, IEnumerable<string> messageIdCandidates)
+            => new(
+                messageIdCandidates,
+                isHeaderMessageId: !string.IsNullOrEmpty(MailContentHelper.NormalizeMessageId(message.InternetMessageId)),
+                message.Subject,
+                StoredSentDate(message));
+
+        /// <summary>
+        /// SentDateTime in display timezone, or null. Converts the offset, not
+        /// SentDateTime.DateTime, which would be returned unconverted.
+        /// </summary>
+        private DateTime? StoredSentDate(Message message)
+            => message.SentDateTime.HasValue
+                ? _dateTimeHelper.ConvertToDisplayTimeZone(message.SentDateTime.Value)
+                : null;
+
+        /// <summary>The stored SentDate: <see cref="StoredSentDate"/>, or now if missing.</summary>
+        private DateTime StoredSentDateOrNow(Message message)
+            => StoredSentDate(message) ?? _dateTimeHelper.ConvertToDisplayTimeZone(DateTime.UtcNow);
 
         /// <summary>
         /// Builds an ArchivedEmail entity from a Graph message, including attachments
@@ -262,9 +312,7 @@ namespace MailArchiver.Services.Providers.Graph
         {
             RawMessageCapture? rawCapture = null;
 
-            var convertedSentDate = message.SentDateTime.HasValue
-                ? _dateTimeHelper.ConvertToDisplayTimeZone(message.SentDateTime.Value)
-                : _dateTimeHelper.ConvertToDisplayTimeZone(DateTime.UtcNow);
+            var convertedSentDate = StoredSentDateOrNow(message);
 
             var subject = MailContentHelper.CleanText(message.Subject ?? "(No Subject)");
             var from = MailContentHelper.CleanText(message.From?.EmailAddress?.Address ?? string.Empty);
@@ -358,7 +406,7 @@ namespace MailArchiver.Services.Providers.Graph
                 ReceivedDate = DateTime.UtcNow,
                 IsOutgoing = isOutgoingEmail || isOutgoing,
                 HasAttachments = false, // Set after attachment loading
-                Body = body,
+                Body = body ?? string.Empty,
                 HtmlBody = htmlBody,
                 BodyUntruncatedText = null,
                 BodyUntruncatedHtml = null,
@@ -374,7 +422,7 @@ namespace MailArchiver.Services.Providers.Graph
             };
 
             // Load attachments before hash calculation
-            await LoadAttachmentsAsync(graphClient, account.EmailAddress, message.Id, archivedEmail);
+            await LoadAttachmentsAsync(graphClient, account.EmailAddress, message.Id ?? throw new InvalidOperationException("Graph message has no id."), archivedEmail);
 
             archivedEmail.HasAttachments = archivedEmail.Attachments != null && archivedEmail.Attachments.Count > 0;
 
@@ -644,7 +692,7 @@ namespace MailArchiver.Services.Providers.Graph
                 archivedEmail.Attachments = null!;
             }
             archivedEmail.Body = null!;
-            archivedEmail.HtmlBody = null;
+            archivedEmail.HtmlBody = null!;
             archivedEmail.OriginalBodyText = null;
             archivedEmail.OriginalBodyHtml = null;
             archivedEmail.RawMessage = null;

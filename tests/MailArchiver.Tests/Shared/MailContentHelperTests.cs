@@ -201,7 +201,7 @@ public class MailContentHelperSanitizeLongTokensTests
     public void Sanitize_LongToken_GetsBrokenUp()
     {
         var input = new string('a', 5000);
-        var result = MailContentHelper.SanitizeLongTokens(input, 1000);
+        var result = (MailContentHelper.SanitizeLongTokens(input, 1000))!;
         var firstSpace = result.IndexOf(' ');
         Assert.True(firstSpace > 0 && firstSpace <= 1000);
         Assert.True(result.Length > input.Length);
@@ -226,7 +226,7 @@ public class MailContentHelperSanitizeLongTokensTests
         var shortTok = "short";
         var longTok = new string('b', 4000);
         var input = $"{shortTok} {longTok} {shortTok}";
-        var result = MailContentHelper.SanitizeLongTokens(input, 1000);
+        var result = (MailContentHelper.SanitizeLongTokens(input, 1000))!;
         Assert.Contains(shortTok, result);
         Assert.True(result.Length > input.Length);
         Assert.Contains(" ", result);
@@ -278,7 +278,7 @@ public class MailContentHelperInlineImagesTests
     public void ResolveInlineImages_NullOrEmpty_ReturnsInput()
     {
         Assert.Equal("", MailContentHelper.ResolveInlineImagesInHtml("", new List<Models.EmailAttachment>()));
-        Assert.Equal(null, MailContentHelper.ResolveInlineImagesInHtml(null!, new List<Models.EmailAttachment>()));
+        Assert.Null(MailContentHelper.ResolveInlineImagesInHtml(null!, new List<Models.EmailAttachment>()));
     }
 
     [Fact]
@@ -325,12 +325,12 @@ public class MailContentHelperInlineImagesTests
         var html = "<img src=\"cid:img1\">";
         var result = MailContentHelper.ProcessHtmlBodyForInlineImages(html, attachments);
         Assert.Contains("cid:", result);
-        Assert.True(attachments[0].ContentId!.StartsWith("<"));
+        Assert.StartsWith("<", attachments[0].ContentId);
     }
 
     [Fact]
     public void ProcessHtmlBodyForInlineImages_NullHtml_ReturnsInput()
-        => Assert.Equal(null, MailContentHelper.ProcessHtmlBodyForInlineImages(null!, new List<Models.EmailAttachment>()));
+        => Assert.Null(MailContentHelper.ProcessHtmlBodyForInlineImages(null!, new List<Models.EmailAttachment>()));
 }
 
 /// <summary>

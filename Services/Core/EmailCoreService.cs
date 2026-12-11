@@ -28,7 +28,7 @@ namespace MailArchiver.Services.Core
         private readonly DashboardOptions _dashboardOptions;
         private readonly IMemoryCache _memoryCache;
         private readonly RawMessageOptions _rawMessageOptions;
-        private readonly IRawMessageStore? _rawMessageStore;
+        private readonly IRawMessageStore _rawMessageStore;
         private readonly IMetricsRecorder? _metricsRecorder;
 
         public EmailCoreService(
@@ -71,18 +71,26 @@ namespace MailArchiver.Services.Core
 
         #region Search Methods
 
+        /// <summary>
+        /// Searches the archive and returns one page of summary rows plus the total count.
+        /// The rows carry the header fields (Id, account, subject, from/to, dates, direction,
+        /// attachment flag, folder, lock flag) but not Body/HtmlBody/MessageId/Cc/Bcc: the
+        /// list and the API summary do not render them, and loading them made a page of
+        /// twenty read up to hundreds of kilobytes per row. Load the email by id when the
+        /// content is needed.
+        /// </summary>
         public async Task<(List<ArchivedEmail> Emails, int TotalCount)> SearchEmailsAsync(
-            string searchTerm,
+            string? searchTerm,
             DateTime? fromDate,
             DateTime? toDate,
             int? accountId,
-            string folderName,
+            string? folderName,
             bool? isOutgoing,
             int skip,
             int take,
-            List<int> allowedAccountIds = null,
-            string sortBy = "SentDate",
-            string sortOrder = "desc")
+            List<int>? allowedAccountIds = null,
+            string? sortBy = "SentDate",
+            string? sortOrder = "desc")
         {
             var startTime = DateTime.UtcNow;
 
@@ -116,16 +124,16 @@ namespace MailArchiver.Services.Core
         /// number of all matches, also when there are more than <paramref name="limit"/>.
         /// </summary>
         public async Task<(List<int> Ids, int TotalCount)> SearchEmailIdsAsync(
-            string searchTerm,
+            string? searchTerm,
             DateTime? fromDate,
             DateTime? toDate,
             int? accountId,
-            string folderName,
+            string? folderName,
             bool? isOutgoing,
             int limit,
-            List<int> allowedAccountIds = null,
-            string sortBy = "SentDate",
-            string sortOrder = "desc")
+            List<int>? allowedAccountIds = null,
+            string? sortBy = "SentDate",
+            string? sortOrder = "desc")
         {
             if (limit < 0) limit = 0;
             sortBy = CanonicalizeSortBy(sortBy);
@@ -151,19 +159,34 @@ namespace MailArchiver.Services.Core
 
             // Same MATERIALIZED CTE as the page query, so the full-text index is used and no
             // bodies are read. Sorting by Id as well keeps the order stable for equal dates.
+            // As in SearchEmailsOptimizedAsync, the CTE is only worth its materialization
+            // when a search term exists; without one the flat query walks the sort index.
             var (_, sortColumn, _) = GetOrderByClause(sortBy, sortOrder);
             var direction = sortOrder == "asc" ? "ASC" : "DESC";
             var limitPlaceholder = $"@param{paramCounter}";
-            var idSql = $@"
-                WITH ""matched"" AS MATERIALIZED (
-                    SELECT e.""Id"", e.""{sortColumn}""
+            string idSql;
+            if (clause.HasSearchPredicate)
+            {
+                idSql = $@"
+                    WITH ""matched"" AS MATERIALIZED (
+                        SELECT e.""Id"", e.""{sortColumn}""
+                        FROM mail_archiver.""ArchivedEmails"" e
+                        {whereClause}
+                    )
+                    SELECT m.""Id""
+                    FROM ""matched"" m
+                    ORDER BY m.""{sortColumn}"" {direction}, m.""Id"" {direction}
+                    LIMIT {limitPlaceholder}";
+            }
+            else
+            {
+                idSql = $@"
+                    SELECT e.""Id""
                     FROM mail_archiver.""ArchivedEmails"" e
                     {whereClause}
-                )
-                SELECT m.""Id""
-                FROM ""matched"" m
-                ORDER BY m.""{sortColumn}"" {direction}, m.""Id"" {direction}
-                LIMIT {limitPlaceholder}";
+                    ORDER BY e.""{sortColumn}"" {direction}, e.""Id"" {direction}
+                    LIMIT {limitPlaceholder}";
+            }
 
             var idParameters = CloneParameters(parameters);
             idParameters.Add(new Npgsql.NpgsqlParameter(limitPlaceholder, limit));
@@ -183,17 +206,17 @@ namespace MailArchiver.Services.Core
         }
 
         private async Task<(List<ArchivedEmail> Emails, int TotalCount)> SearchEmailsOptimizedAsync(
-            string searchTerm,
+            string? searchTerm,
             DateTime? fromDate,
             DateTime? toDate,
             int? accountId,
-            string folderName,
+            string? folderName,
             bool? isOutgoing,
             int skip,
             int take,
-            List<int> allowedAccountIds = null,
-            string sortBy = "SentDate",
-            string sortOrder = "desc")
+            List<int>? allowedAccountIds = null,
+            string? sortBy = "SentDate",
+            string? sortOrder = "desc")
         {
             var startTime = DateTime.UtcNow;
             var clause = EmailFilterSql.Build(
@@ -208,13 +231,14 @@ namespace MailArchiver.Services.Core
             var parameters = clause.Parameters;
             var paramCounter = clause.NextParamIndex;
 
-            // Count query
+            // Count query. Its parameters are cloned before the LIMIT/OFFSET pair is
+            // added below, so the count never carries placeholders it does not use.
             var countSql = $@"
                 SELECT COUNT(*)
                 FROM mail_archiver.""ArchivedEmails""
                 {whereClause}";
 
-            var totalCount = await ExecuteScalarQueryAsync<int>(countSql, CloneParameters(parameters));
+            var countParameters = CloneParameters(parameters);
 
             // Build ORDER BY clause
             var (orderByClause, sortColumn, isTimestampSort) = GetOrderByClause(sortBy, sortOrder);
@@ -233,9 +257,23 @@ namespace MailArchiver.Services.Core
             // to use the GIN full-text index for the FTS predicate instead of doing a backward SentDate
             // index scan with per-row re-tokenization of the body. The CTE selects only (Id, SortColumn)
             // so no body detoasting happens during matching; the body is only detoasted for the final page.
-            // For text sorts, keep the flat form (no backward-index-scan antipattern there).
+            //
+            // Without a search predicate there is nothing to protect from that walk, and the
+            // CTE would materialize and sort the whole archive before the first page is read: 2.6 s on
+            // 4.5 million rows, against about 1 ms for the flat query below, which the planner serves
+            // from the SentDate (or account+folder) index. So the CTE is only paid for when searching.
+            var useMaterializedMatch = isTimestampSort && clause.HasSearchPredicate;
+
+            // The list and the API summary only render header fields. Body and HtmlBody are
+            // the two columns that can reach hundreds of kilobytes per row; reading them for
+            // a page of twenty costs detoasting and transfer for content nobody displays here.
+            const string summaryColumns = @"
+                       e.""Id"", e.""MailAccountId"", e.""Subject"", e.""From"", e.""To"", e.""SentDate"", e.""ReceivedDate"",
+                       e.""IsOutgoing"", e.""HasAttachments"", e.""FolderName"", e.""IsLocked"",
+                       ma.""Id"" as ""AccountId"", ma.""Name"" as ""AccountName"", ma.""EmailAddress"" as ""AccountEmail""";
+
             string dataSql;
-            if (isTimestampSort)
+            if (useMaterializedMatch)
             {
                 dataSql = $@"
                     WITH ""matched"" AS MATERIALIZED (
@@ -249,22 +287,16 @@ namespace MailArchiver.Services.Core
                         ORDER BY m.""{sortColumn}"" {direction}, m.""Id"" {direction}
                         LIMIT {limitPlaceholder} OFFSET {offsetPlaceholder}
                     )
-                    SELECT e.""Id"", e.""MailAccountId"", e.""MessageId"", e.""Subject"", e.""Body"", e.""HtmlBody"",
-                           e.""From"", e.""To"", e.""Cc"", e.""Bcc"", e.""SentDate"", e.""ReceivedDate"",
-                           e.""IsOutgoing"", e.""HasAttachments"", e.""FolderName"", e.""IsLocked"",
-                           ma.""Id"" as ""AccountId"", ma.""Name"" as ""AccountName"", ma.""EmailAddress"" as ""AccountEmail""
+                    SELECT {summaryColumns}
                     FROM ""page"" p
                     INNER JOIN mail_archiver.""ArchivedEmails"" e ON e.""Id"" = p.""Id""
                     INNER JOIN mail_archiver.""MailAccounts"" ma ON e.""MailAccountId"" = ma.""Id""
-                    ORDER BY p.""{sortColumn}"" {direction}, p.""Id"" {direction}";
+                    ORDER BY p.""{sortColumn}"" {direction}, p.""Id"" {direction};";
             }
             else
             {
                 dataSql = $@"
-                    SELECT e.""Id"", e.""MailAccountId"", e.""MessageId"", e.""Subject"", e.""Body"", e.""HtmlBody"",
-                           e.""From"", e.""To"", e.""Cc"", e.""Bcc"", e.""SentDate"", e.""ReceivedDate"",
-                           e.""IsOutgoing"", e.""HasAttachments"", e.""FolderName"", e.""IsLocked"",
-                           ma.""Id"" as ""AccountId"", ma.""Name"" as ""AccountName"", ma.""EmailAddress"" as ""AccountEmail""
+                    SELECT {summaryColumns}
                     FROM mail_archiver.""ArchivedEmails"" e
                     INNER JOIN mail_archiver.""MailAccounts"" ma ON e.""MailAccountId"" = ma.""Id""
                     {whereClause}
@@ -275,9 +307,13 @@ namespace MailArchiver.Services.Core
             parameters.Add(limitParam);
             parameters.Add(offsetParam);
 
-            var emails = await ExecuteDataQueryAsync(dataSql, CloneParameters(parameters));
+            // The count and the page are independent reads on two connections. Run them
+            // together, so a page load waits for the slower one instead of for both.
+            var countTask = ExecuteScalarQueryAsync<int>(countSql, countParameters);
+            var dataTask = ExecuteDataQueryAsync(dataSql, CloneParameters(parameters));
+            await Task.WhenAll(countTask, dataTask);
 
-            return (emails, totalCount);
+            return (await dataTask, await countTask);
         }
 
         private async Task<T> ExecuteScalarQueryAsync<T>(string sql, List<Npgsql.NpgsqlParameter> parameters)
@@ -292,7 +328,7 @@ namespace MailArchiver.Services.Core
             }
 
             var result = await command.ExecuteScalarAsync();
-            return (T)Convert.ChangeType(result, typeof(T));
+            return (T)Convert.ChangeType(result, typeof(T))!;
         }
 
         private async Task<List<ArchivedEmail>> ExecuteDataQueryAsync(string sql, List<Npgsql.NpgsqlParameter> parameters)
@@ -311,18 +347,21 @@ namespace MailArchiver.Services.Core
             using var reader = await command.ExecuteReaderAsync();
             while (await reader.ReadAsync())
             {
+                // Summary projection only: Body, HtmlBody, MessageId, Cc and Bcc are not
+                // selected. Callers that need the content load the email by id (details,
+                // export, restore), which is the only place the full row is required.
                 var email = new ArchivedEmail
                 {
                     Id = reader.GetInt32(reader.GetOrdinal("Id")),
                     MailAccountId = reader.GetInt32(reader.GetOrdinal("MailAccountId")),
-                    MessageId = reader.IsDBNull(reader.GetOrdinal("MessageId")) ? "" : reader.GetString(reader.GetOrdinal("MessageId")),
+                    MessageId = string.Empty,
                     Subject = reader.IsDBNull(reader.GetOrdinal("Subject")) ? "" : reader.GetString(reader.GetOrdinal("Subject")),
-                    Body = reader.IsDBNull(reader.GetOrdinal("Body")) ? "" : reader.GetString(reader.GetOrdinal("Body")),
-                    HtmlBody = reader.IsDBNull(reader.GetOrdinal("HtmlBody")) ? "" : reader.GetString(reader.GetOrdinal("HtmlBody")),
+                    Body = string.Empty,
+                    HtmlBody = string.Empty,
                     From = reader.IsDBNull(reader.GetOrdinal("From")) ? "" : reader.GetString(reader.GetOrdinal("From")),
                     To = reader.IsDBNull(reader.GetOrdinal("To")) ? "" : reader.GetString(reader.GetOrdinal("To")),
-                    Cc = reader.IsDBNull(reader.GetOrdinal("Cc")) ? "" : reader.GetString(reader.GetOrdinal("Cc")),
-                    Bcc = reader.IsDBNull(reader.GetOrdinal("Bcc")) ? "" : reader.GetString(reader.GetOrdinal("Bcc")),
+                    Cc = string.Empty,
+                    Bcc = string.Empty,
                     SentDate = reader.GetDateTime(reader.GetOrdinal("SentDate")),
                     ReceivedDate = reader.GetDateTime(reader.GetOrdinal("ReceivedDate")),
                     IsOutgoing = reader.GetBoolean(reader.GetOrdinal("IsOutgoing")),
@@ -342,8 +381,10 @@ namespace MailArchiver.Services.Core
             return emails;
         }
 
-        private (string OrderByClause, string SortColumn, bool IsTimestampSort) GetOrderByClause(string sortBy, string sortOrder)
+        private (string OrderByClause, string SortColumn, bool IsTimestampSort) GetOrderByClause(string? sortBy, string? sortOrder)
         {
+            sortBy ??= "SentDate";
+            sortOrder ??= "desc";
             // sortBy is already canonicalized by SearchEmailsAsync; the switch
             // below is a defensive whitelist — unknown values never reach SQL.
             var (columnName, isTimestampSort) = sortBy switch
@@ -396,15 +437,15 @@ namespace MailArchiver.Services.Core
         }
 
         private async Task<(List<ArchivedEmail> Emails, int TotalCount)> SearchEmailsEFAsync(
-            string searchTerm,
+            string? searchTerm,
             DateTime? fromDate,
             DateTime? toDate,
             int? accountId,
-            string folderName,
+            string? folderName,
             bool? isOutgoing,
             int skip,
             int take,
-            List<int> allowedAccountIds = null)
+            List<int>? allowedAccountIds = null)
         {
             var baseQuery = _context.ArchivedEmails.AsNoTracking().AsQueryable();
 
@@ -561,7 +602,7 @@ namespace MailArchiver.Services.Core
 
         #region Export Methods
 
-        public async Task<byte[]> ExportEmailsAsync(ExportViewModel parameters, List<int> allowedAccountIds = null)
+        public async Task<byte[]> ExportEmailsAsync(ExportViewModel parameters, List<int>? allowedAccountIds = null)
             => (await ExportEmailAsync(parameters, allowedAccountIds)).Bytes;
 
         /// <summary>
@@ -571,7 +612,7 @@ namespace MailArchiver.Services.Core
         /// checksum throws <see cref="RawMessageIntegrityException"/> instead of falling back to
         /// the reconstruction, so altered content is never silently replaced by a rebuilt one.
         /// </summary>
-        public async Task<EmailExportResult> ExportEmailAsync(ExportViewModel parameters, List<int> allowedAccountIds = null)
+        public async Task<EmailExportResult> ExportEmailAsync(ExportViewModel parameters, List<int>? allowedAccountIds = null)
         {
             using var ms = new MemoryStream();
 
@@ -1663,6 +1704,14 @@ namespace MailArchiver.Services.Core
 
         #region Archiving
 
+        /// <summary>
+        /// Archives a message. Returns true when it was stored as a new email, and false when
+        /// it already exists. It also returns false when the email row was stored but its
+        /// original could not be; the mail is archived then, only the original is missing.
+        /// A mail that could not be archived throws, so the caller can count the failure. It
+        /// must not read false for that case: the mail would be treated as already archived
+        /// and never read again.
+        /// </summary>
         public async Task<bool> ArchiveEmailAsync(MailAccount account, MimeMessage message, bool isOutgoing, string? folderName = null,
             RawMessageCapture? rawMessage = null)
         {
@@ -1714,11 +1763,18 @@ namespace MailArchiver.Services.Core
                     messageId, fallbackFrom, fallbackTo, emailDate, folderName ?? string.Empty, account.Name);
             }
 
-            var existingEmail = await _context.ArchivedEmails
-                .FirstOrDefaultAsync(e => e.MailAccountId == account.Id &&
-                    (e.MessageId == messageId ||
-                     (legacyMessageId != null && e.MessageId == legacyMessageId) ||
-                     (importedMessageId != null && e.MessageId == importedMessageId)));
+            var messageIdCandidates = new[] { messageId, legacyMessageId, importedMessageId }
+                .OfType<string>();
+
+            var messageIdMatch = new MessageIdMatch(
+                messageIdCandidates, isHeaderMessageId: !string.IsNullOrWhiteSpace(message.MessageId),
+                message.Subject, _dateTimeHelper.ConvertToDisplayTimeZone(emailDate));
+
+            var existingEmail = await messageIdMatch.FirstConfirmedAsync(
+                _context.ArchivedEmails
+                    .Where(e => e.MailAccountId == account.Id)
+                    .Where(messageIdMatch.Candidates),
+                e => e.Subject);
 
             if (existingEmail != null)
             {
@@ -1767,13 +1823,13 @@ namespace MailArchiver.Services.Core
                 var fromAddress = message.From?.FirstOrDefault() as MailboxAddress;
                 var from = MailContentHelper.CleanText(fromAddress?.Address ?? string.Empty);
                 // Extract email addresses from To field
-                var toAddresses = message.To?.Select(m => m as MailboxAddress).Where(m => m != null).Select(m => m.Address) ?? new List<string>();
+                var toAddresses = message.To?.OfType<MailboxAddress>().Select(m => m.Address) ?? new List<string>();
                 var to = MailContentHelper.CleanText(string.Join(", ", toAddresses));
                 // Extract email addresses from Cc field
-                var ccAddresses = message.Cc?.Select(m => m as MailboxAddress).Where(m => m != null).Select(m => m.Address) ?? new List<string>();
+                var ccAddresses = message.Cc?.OfType<MailboxAddress>().Select(m => m.Address) ?? new List<string>();
                 var cc = MailContentHelper.CleanText(string.Join(", ", ccAddresses));
                 // Extract email addresses from Bcc field
-                var bccAddresses = message.Bcc?.Select(m => m as MailboxAddress).Where(m => m != null).Select(m => m.Address) ?? new List<string>();
+                var bccAddresses = message.Bcc?.OfType<MailboxAddress>().Select(m => m.Address) ?? new List<string>();
                 var bcc = MailContentHelper.CleanText(string.Join(", ", bccAddresses));
 
                 // Extract display names (MailboxAddress.Name) for faithful restore/export
@@ -1901,7 +1957,7 @@ namespace MailArchiver.Services.Core
                     }
                 }
 
-                body = MailContentHelper.SanitizeLongTokens(body);
+                body = MailContentHelper.SanitizeLongTokens(body) ?? string.Empty;
 
                 // Sammle ALLE Anhänge einschließlich inline Images
                 var allAttachments = new List<MimePart>();
@@ -1935,7 +1991,7 @@ namespace MailArchiver.Services.Core
                     ReceivedDate = DateTime.UtcNow,
                     IsOutgoing = (isOutgoingEmail || isOutgoingFolder) && !isDraftsFolder,
                     HasAttachments = allAttachments.Any(),
-                    Body = body,
+                    Body = body ?? string.Empty,
                     HtmlBody = htmlBody,
                     // LEGACY: BodyUntruncated fields are no longer populated for new emails (kept for backward compatibility)
                     // Original body content is now stored in OriginalBody* fields (as byte[]) for both truncation AND null-byte cases
@@ -1962,7 +2018,7 @@ namespace MailArchiver.Services.Core
                         try
                         {
                             using var ms = new MemoryStream();
-                            await attachment.Content.DecodeToAsync(ms);
+                            await attachment.Content!.DecodeToAsync(ms);
 
                             var fileName = attachment.FileName;
                             if (string.IsNullOrEmpty(fileName))
@@ -2039,10 +2095,18 @@ namespace MailArchiver.Services.Core
 
                 archivedEmail.RawMessage = null;
 
+                // Set once the email row is committed. A failure before that point means the
+                // mail is not archived and has to reach the caller as a failure: the callers
+                // read false as "already archived" and move on, which skipped the mail without
+                // a trace. A failure after it leaves an archived mail without its stored
+                // original, which is kept as it is.
+                var emailRowCommitted = false;
+
                 try
                 {
                     _context.ArchivedEmails.Add(archivedEmail);
                     await _context.SaveChangesAsync();
+                    emailRowCommitted = true;
 
                     // The row is in place, so the id exists; a filesystem-backed original is
                     // written now and its metadata row added in a second save.
@@ -2079,22 +2143,37 @@ namespace MailArchiver.Services.Core
 
                     return true; // Neue E-Mail erfolgreich archiviert
                 }
-                catch (Exception ex)
+                catch (Exception ex) when (emailRowCommitted)
                 {
+                    // The row exists, so the mail is archived; only its original is missing.
+                    // Release whatever is still pending so the next save does not retry it.
+                    ArchivedEmailChangeTracker.DetachFailedSave(_context, archivedEmail);
                     _logger.LogError(ex, "Error saving archived email to database: {Subject}, {Message}", subject, ex.Message);
                     return false;
+                }
+                catch (Exception)
+                {
+                    // Nothing was committed. Take the failed mail out of the change tracker,
+                    // otherwise every later SaveChanges of this batch retries the insert and
+                    // fails the same way. The caller counts the mail as failed and does not
+                    // advance past it.
+                    ArchivedEmailChangeTracker.DetachFailedSave(_context, archivedEmail);
+                    throw;
                 }
             }
             catch (Exception ex)
             {
+                // Not a duplicate: the mail was not archived. The caller has to see the failure.
                 _logger.LogError(ex, "Error archiving email: Subject={Subject}, From={From}, Error={Message}",
                     message.Subject, message.From, ex.Message);
-                return false;
+                throw;
             }
         }
 
-        private void CollectAllAttachments(MimeEntity entity, List<MimePart> attachments)
+        private void CollectAllAttachments(MimeEntity? entity, List<MimePart> attachments)
         {
+            if (entity == null)
+                return;
             if (entity is MimePart mimePart)
             {
                 // Sammle normale Attachments
@@ -2123,7 +2202,7 @@ namespace MailArchiver.Services.Core
             else if (entity is MessagePart messagePart)
             {
                 // Auch in eingebetteten Nachrichten suchen
-                CollectAllAttachments(messagePart.Message.Body, attachments);
+                CollectAllAttachments(messagePart.Message?.Body, attachments);
             }
         }
 
@@ -2302,7 +2381,7 @@ namespace MailArchiver.Services.Core
         /// </summary>
         /// <param name="folderName">The folder name to check</param>
         /// <returns>True if the folder name indicates outgoing mail, false otherwise</returns>
-        public bool IsOutgoingFolderByName(string folderName)
+        public bool IsOutgoingFolderByName(string? folderName)
         {
             var outgoingFolderNames = new[]
             {
@@ -2407,7 +2486,7 @@ namespace MailArchiver.Services.Core
             return outgoingFolderNames.Any(name => folderNameLower.Contains(name));
         }
 
-        private bool IsDraftsFolder(string folderName)
+        private bool IsDraftsFolder(string? folderName)
         {
             var draftsFolderNames = new[]
             {
@@ -2572,7 +2651,7 @@ namespace MailArchiver.Services.Core
         /// <param name="accountId">Optional account ID to filter folders</param>
         /// <param name="allowedAccountIds">List of account IDs the user has access to</param>
         /// <returns>A list of folder tree nodes representing the folder hierarchy</returns>
-        public async Task<List<FolderTreeNode>> GetFolderTreeAsync(int? accountId, List<int> allowedAccountIds = null)
+        public async Task<List<FolderTreeNode>> GetFolderTreeAsync(int? accountId, List<int>? allowedAccountIds = null)
         {
             try
             {
@@ -2787,7 +2866,9 @@ namespace MailArchiver.Services.Core
         /// </summary>
         private static List<FolderTreeNode> SortFolderTree(List<FolderTreeNode> nodes)
         {
-            if (nodes == null || !nodes.Any())
+            if (nodes == null)
+                return new List<FolderTreeNode>();
+            if (!nodes.Any())
                 return nodes;
 
             // Priority order for special folders

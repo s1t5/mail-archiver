@@ -13,7 +13,7 @@ namespace MailArchiver.Attributes
             _targetValue = targetValue;
         }
 
-        protected override ValidationResult IsValid(object value, ValidationContext validationContext)
+        protected override ValidationResult? IsValid(object? value, ValidationContext validationContext)
         {
             var property = validationContext.ObjectType.GetProperty(_dependentProperty);
             if (property == null)

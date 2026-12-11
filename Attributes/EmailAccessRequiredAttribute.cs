@@ -83,7 +83,7 @@ namespace MailArchiver.Attributes
             var userId = authService.GetCurrentUserId(context.HttpContext);
             if (!userId.HasValue)
             {
-                logger.LogWarning("Unable to determine user ID for email access check");
+                logger?.LogWarning("Unable to determine user ID for email access check");
                 context.Result = new RedirectToActionResult("AccessDenied", "Auth", null);
                 return;
             }

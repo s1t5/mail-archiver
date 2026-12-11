@@ -145,11 +145,11 @@ namespace MailArchiver.Services.Providers.Imap
                             {
                                 try
                                 {
-                                    parentFolder = await client.GetFolderAsync(folderParts[0]);
+                                    parentFolder = await client.GetFolderAsync(folderParts[0]) ?? parentFolder;
                                 }
                                 catch
                                 {
-                                    parentFolder = await client.Inbox.CreateAsync(folderParts[0], true);
+                                    parentFolder = await client.Inbox.CreateAsync(folderParts[0], true) ?? client.Inbox;
                                 }
                             }
 
@@ -160,11 +160,12 @@ namespace MailArchiver.Services.Providers.Imap
                                 try
                                 {
                                     var existingFolder = await client.GetFolderAsync($"{parentFolder.FullName}/{folderParts[i]}");
-                                    parentFolder = existingFolder;
+                                    if (existingFolder != null)
+                                        parentFolder = existingFolder;
                                 }
                                 catch
                                 {
-                                    parentFolder = await parentFolder.CreateAsync(folderParts[i], true);
+                                    parentFolder = await parentFolder.CreateAsync(folderParts[i], true) ?? parentFolder;
                                 }
                             }
 
@@ -267,14 +268,14 @@ namespace MailArchiver.Services.Providers.Imap
             _logger.LogInformation("Using shared IMAP connection with progress tracking for batch restore of {Count} emails to account {AccountName}",
                 emailIds.Count, targetAccount.Name);
 
-            ImapClient client = null;
-            IMailFolder targetFolder = null;
+            ImapClient? client = null;
+            IMailFolder? targetFolder = null;
 
             try
             {
                 client = _connectionFactory.CreateImapClient(targetAccount.Name);
                 var connectionResult = await EstablishImapConnectionAsync(client, targetAccount, folderName);
-                if (!connectionResult.Success)
+                if (!connectionResult.Success || connectionResult.Client == null || connectionResult.Folder == null)
                 {
                     _logger.LogError("Failed to establish initial IMAP connection: {Error}", connectionResult.ErrorMessage);
                     return (0, emailIds.Count);
@@ -304,7 +305,7 @@ namespace MailArchiver.Services.Providers.Imap
                                 {
                                     _logger.LogWarning("Connection unhealthy, attempting to restore connection for email {EmailId}", emailId);
                                     var reconnectResult = await RestoreImapConnectionAsync(client, targetAccount, folderName);
-                                    if (!reconnectResult.Success)
+                                    if (!reconnectResult.Success || reconnectResult.Client == null || reconnectResult.Folder == null)
                                     {
                                         _logger.LogError("Failed to restore connection: {Error}", reconnectResult.ErrorMessage);
                                         throw new InvalidOperationException($"Failed to restore IMAP connection: {reconnectResult.ErrorMessage}");
@@ -339,7 +340,7 @@ namespace MailArchiver.Services.Providers.Imap
                                     try
                                     {
                                         var reconnectResult = await RestoreImapConnectionAsync(client, targetAccount, folderName);
-                                        if (reconnectResult.Success)
+                                        if (reconnectResult.Success && reconnectResult.Client != null && reconnectResult.Folder != null)
                                         {
                                             client = reconnectResult.Client;
                                             targetFolder = reconnectResult.Folder;
@@ -445,7 +446,7 @@ namespace MailArchiver.Services.Providers.Imap
 
             _logger.LogInformation("Emails grouped into {FolderCount} distinct folders", emailsByFolder.Count);
 
-            ImapClient client = null;
+            ImapClient? client = null;
 
             try
             {
@@ -466,7 +467,7 @@ namespace MailArchiver.Services.Providers.Imap
                 {
                     try
                     {
-                        baseFolder = await client.Inbox.CreateAsync(baseFolderName, true);
+                        baseFolder = await client.Inbox.CreateAsync(baseFolderName, true) ?? client.Inbox;
                         _logger.LogInformation("Created base folder '{BaseFolder}' at path: {FullName}", baseFolderName, baseFolder.FullName);
                     }
                     catch (Exception createEx)
@@ -487,7 +488,7 @@ namespace MailArchiver.Services.Providers.Imap
                     _logger.LogInformation("Processing {Count} emails from original folder '{OriginalFolder}'",
                         folderEmailIds.Count, originalFolderName);
 
-                    IMailFolder targetFolder = null;
+                    IMailFolder targetFolder;
                     try
                     {
                         char separator;
@@ -533,7 +534,7 @@ namespace MailArchiver.Services.Providers.Imap
                         {
                             if (string.IsNullOrWhiteSpace(part)) continue;
 
-                            IMailFolder nextFolder = null;
+                            IMailFolder nextFolder;
 
                             try
                             {
@@ -543,7 +544,7 @@ namespace MailArchiver.Services.Providers.Imap
                                         : $"{baseFolderName}{separator}{part}")
                                     : $"{currentFolder.FullName}{separator}{part}";
 
-                                nextFolder = await client.GetFolderAsync(searchPath);
+                                nextFolder = await client.GetFolderAsync(searchPath) ?? currentFolder;
                                 _logger.LogDebug("Found existing folder: {FolderPath}", searchPath);
                             }
                             catch
@@ -551,7 +552,7 @@ namespace MailArchiver.Services.Providers.Imap
                                 try
                                 {
                                     _logger.LogInformation("Creating subfolder '{Part}' under '{ParentFolder}'", part, currentFolder.FullName);
-                                    nextFolder = await currentFolder.CreateAsync(part, true);
+                                    nextFolder = await currentFolder.CreateAsync(part, true) ?? currentFolder;
                                     _logger.LogInformation("Created folder: {FullName}", nextFolder.FullName);
                                 }
                                 catch (Exception createEx)
@@ -970,7 +971,7 @@ namespace MailArchiver.Services.Providers.Imap
                     }
                     catch
                     {
-                        current = await current.CreateAsync(segment, true, cancellationToken);
+                        current = await current.CreateAsync(segment, true, cancellationToken) ?? current;
                         _logger.LogInformation("Created target folder '{Folder}'", current.FullName);
                     }
                 }
@@ -1053,7 +1054,7 @@ namespace MailArchiver.Services.Providers.Imap
         /// falling back to the rebuild, so altered content never leaves the archive as if it were
         /// the untouched message.
         /// </summary>
-        public async Task<MimeMessage> CreateRestoreMessageAsync(ArchivedEmail email, string accountName)
+        public async Task<MimeMessage?> CreateRestoreMessageAsync(ArchivedEmail email, string accountName)
         {
             if (_rawMessageStore != null)
             {
@@ -1077,7 +1078,7 @@ namespace MailArchiver.Services.Providers.Imap
         /// <summary>
         /// Creates a MimeMessage from an ArchivedEmail entity, including body, attachments, and inline images.
         /// </summary>
-        public async Task<MimeMessage> CreateMimeMessageFromArchivedEmailAsync(ArchivedEmail email, string accountName)
+        public async Task<MimeMessage?> CreateMimeMessageFromArchivedEmailAsync(ArchivedEmail email, string accountName)
         {
             try
             {
@@ -1261,7 +1262,7 @@ namespace MailArchiver.Services.Providers.Imap
         /// <summary>
         /// Establishes an IMAP connection and opens the target folder.
         /// </summary>
-        private async Task<(bool Success, ImapClient Client, IMailFolder Folder, string ErrorMessage)> EstablishImapConnectionAsync(
+        private async Task<(bool Success, ImapClient? Client, IMailFolder? Folder, string? ErrorMessage)> EstablishImapConnectionAsync(
             ImapClient client, MailAccount targetAccount, string folderName)
         {
             try
@@ -1305,7 +1306,7 @@ namespace MailArchiver.Services.Providers.Imap
         /// <summary>
         /// Restores the IMAP connection by disposing the old client and creating a new one.
         /// </summary>
-        private async Task<(bool Success, ImapClient Client, IMailFolder Folder, string ErrorMessage)> RestoreImapConnectionAsync(
+        private async Task<(bool Success, ImapClient? Client, IMailFolder? Folder, string? ErrorMessage)> RestoreImapConnectionAsync(
             ImapClient existingClient, MailAccount targetAccount, string folderName)
         {
             _logger.LogInformation("Attempting to restore IMAP connection for account {AccountName}", targetAccount.Name);

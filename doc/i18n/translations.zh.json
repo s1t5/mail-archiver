@@ -83,8 +83,8 @@
       },
       "Import-EML-MBox.md": {
         "model": "google/gemma-4-26b-a4b-it",
-        "source_sha256": "8bbadc6a7f6024169dd85bf4cb53c614c7692163f6a67562424ff395e99720ca",
-        "translated_at": "2026-11-10T14:35:14Z"
+        "source_sha256": "c46f8586b0fb66bbfac97fc0eaeb19838611bb88c18a0200d60534389f89bb51",
+        "translated_at": "2026-11-30T20:05:55Z"
       },
       "LocalTestEnvironment.md": {
         "model": "google/gemma-4-26b-a4b-it",
@@ -138,8 +138,8 @@
       },
       "Offload.md": {
         "model": "google/gemma-4-26b-a4b-it",
-        "source_sha256": "e850d6283b25604c571b78094610353329c5770746a1960389c3b67bb5ff6aa4",
-        "translated_at": "2026-11-10T14:39:04Z"
+        "source_sha256": "db07fc5766bd6188e03e69e4b8793e8211b4feb45799697c207b28413c9f92cd",
+        "translated_at": "2026-11-30T20:06:05Z"
       },
       "PostgreSQLUpgrade.md": {
         "model": "google/gemma-4-26b-a4b-it",
@@ -178,8 +178,8 @@
       },
       "Synchronization.md": {
         "model": "google/gemma-4-26b-a4b-it",
-        "source_sha256": "d05e5fa875d29b73a50fb7e37e0e6c88a0324946537c0fac55e63bcb07de24e9",
-        "translated_at": "2026-11-10T14:50:11Z"
+        "source_sha256": "2bc3df81df651382987416a9cdb0a512f324db7738110f0dc02b7bd2e08ce8d6",
+        "translated_at": "2026-11-30T20:06:39Z"
       },
       "TwoFactor.md": {
         "model": "google/gemma-4-26b-a4b-it",

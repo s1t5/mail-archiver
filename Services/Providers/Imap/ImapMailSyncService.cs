@@ -114,7 +114,6 @@ namespace MailArchiver.Services.Providers.Imap
             var recoveredEmails = 0;
             var providerPlaceholderEmails = 0;
             var deletedEmails = 0;
-            var totalBytesDownloaded = 0L;
             var wasRateLimited = false;
             var timedOut = false;
 
@@ -1503,7 +1502,7 @@ namespace MailArchiver.Services.Providers.Imap
 
                                 var rawMessageId = summary.Envelope?.MessageId;
                                 if (string.IsNullOrEmpty(rawMessageId))
-                                    rawMessageId = summary.Headers["Message-ID"];
+                                    rawMessageId = summary.Headers?["Message-ID"] ?? string.Empty;
 
                                 _logger.LogDebug("Raw Message-ID from IMAP: {RawMessageId}", rawMessageId ?? "NULL");
 
@@ -1537,8 +1536,17 @@ namespace MailArchiver.Services.Providers.Imap
                                         rawMessageId, normalizedMessageId);
                                 }
 
-                                var isArchived = await _context.ArchivedEmails
-                                    .AnyAsync(e => e.MailAccountId == account.Id && candidateMessageIds.Contains(e.MessageId));
+                                // Subject and date must match too, otherwise a mail with a
+                                // reused Message-ID is deleted without being archived (#622).
+                                var envelopeDate = summary.Envelope?.Date;
+                                var archivedMatch = new MessageIdMatch(
+                                    candidateMessageIds,
+                                    isHeaderMessageId: !string.IsNullOrEmpty(rawMessageId),
+                                    summary.Envelope?.Subject,
+                                    envelopeDate.HasValue ? _dateTimeHelper.ConvertToDisplayTimeZone(envelopeDate.Value) : null);
+
+                                var isArchived = await DeletionGate.IsArchivedAsync(
+                                    _context.ArchivedEmails, account.Id, archivedMatch, CancellationToken.None);
 
                                 if (isArchived)
                                 {

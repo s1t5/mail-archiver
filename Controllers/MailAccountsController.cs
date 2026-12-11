@@ -141,7 +141,8 @@ namespace MailArchiver.Controllers
 
         private async Task<bool> HasAccessToAccountAsync(int accountId)
         {
-            // Use the authentication service to get user info properly
+            // Use the authentication service to get user info properly. GetService instead of
+            // GetRequiredService: the null case below is the documented fail-closed path.
             var authService = HttpContext.RequestServices.GetService<MailArchiver.Services.IAuthenticationService>();
             if (authService == null)
             {
@@ -194,7 +195,7 @@ namespace MailArchiver.Controllers
         public async Task<IActionResult> Index()
         {
             // Use the authentication service to get user info properly
-            var authService = HttpContext.RequestServices.GetService<MailArchiver.Services.IAuthenticationService>();
+            var authService = HttpContext.RequestServices.GetRequiredService<MailArchiver.Services.IAuthenticationService>();
             var currentUsername = authService.GetCurrentUserDisplayName(HttpContext);
             var isAdmin = authService.IsCurrentUserAdmin(HttpContext);
             var isSelfManager = authService.IsCurrentUserSelfManager(HttpContext);
@@ -428,8 +429,8 @@ namespace MailArchiver.Controllers
 
                 var account = new MailAccount
                 {
-                    Name = model.Name,
-                    EmailAddress = model.EmailAddress,
+                    Name = model.Name ?? string.Empty,
+                    EmailAddress = model.EmailAddress ?? string.Empty,
                     ImapServer = model.Provider == ProviderType.IMAP ? model.ImapServer
                                  : model.Provider == ProviderType.MSA ? "outlook.office365.com"
                                  : null,
@@ -516,7 +517,7 @@ namespace MailArchiver.Controllers
                     {
                         _logger.LogInformation("Testing connection for account: {Name}, Server: {Server}:{Port}",
                             model.Name, model.ImapServer, model.ImapPort);
-                        var imapService = HttpContext.RequestServices.GetService<MailArchiver.Services.Providers.ImapEmailService>();
+                        var imapService = HttpContext.RequestServices.GetRequiredService<MailArchiver.Services.Providers.ImapEmailService>();
                         var connectionResult = await imapService.TestConnectionAsync(account);
                         if (!connectionResult)
                         {
@@ -531,7 +532,7 @@ namespace MailArchiver.Controllers
                     await _context.SaveChangesAsync();
 
                     // Auto-assign the account to the current user if they are a SelfManager (not Admin)
-                    var authService = HttpContext.RequestServices.GetService<MailArchiver.Services.IAuthenticationService>();
+                    var authService = HttpContext.RequestServices.GetRequiredService<MailArchiver.Services.IAuthenticationService>();
                     var currentUsername = authService.GetCurrentUserDisplayName(HttpContext);
                     var currentUser = await _context.Users
                         .FirstOrDefaultAsync(u => u.Username.ToLower() == currentUsername.ToLower());
@@ -601,10 +602,12 @@ namespace MailArchiver.Controllers
             {
                 _logger.LogInformation("Importing all M365 tenant mailboxes for tenant {TenantId}", model.TenantId);
 
+                // ModelState validated the M365 credential fields above; the action is only
+                // reached when validation passed.
                 var tenantUsers = await _graphEmailService.GetTenantMailboxUsersAsync(
-                    model.ClientId,
-                    model.ClientSecret,
-                    model.TenantId,
+                    model.ClientId!,
+                    model.ClientSecret!,
+                    model.TenantId!,
                     includeDisabled: !model.SkipDisabledMailboxes);
 
                 var tenantMailboxes = tenantUsers
@@ -677,7 +680,7 @@ namespace MailArchiver.Controllers
                 _context.MailAccounts.AddRange(accountsToCreate);
                 await _context.SaveChangesAsync();
 
-                var authService = HttpContext.RequestServices.GetService<MailArchiver.Services.IAuthenticationService>();
+                var authService = HttpContext.RequestServices.GetRequiredService<MailArchiver.Services.IAuthenticationService>();
                 var currentUsername = authService.GetCurrentUserDisplayName(HttpContext);
                 var currentUser = await _context.Users
                     .FirstOrDefaultAsync(user => user.Username.ToLower() == currentUsername.ToLower());
@@ -883,7 +886,7 @@ namespace MailArchiver.Controllers
             await _context.SaveChangesAsync();
 
             // Log the account enable/disable action
-            var authService = HttpContext.RequestServices.GetService<MailArchiver.Services.IAuthenticationService>();
+            var authService = HttpContext.RequestServices.GetRequiredService<MailArchiver.Services.IAuthenticationService>();
             var currentUsername = authService.GetCurrentUserDisplayName(HttpContext);
             if (!string.IsNullOrEmpty(currentUsername))
             {
@@ -1189,7 +1192,7 @@ namespace MailArchiver.Controllers
                     await _context.SaveChangesAsync();
                     
                     // Log the account update action
-                    var authService = HttpContext.RequestServices.GetService<MailArchiver.Services.IAuthenticationService>();
+                    var authService = HttpContext.RequestServices.GetRequiredService<MailArchiver.Services.IAuthenticationService>();
                     var currentUsername = authService.GetCurrentUserDisplayName(HttpContext);
                     if (!string.IsNullOrEmpty(currentUsername))
                     {
@@ -1389,7 +1392,7 @@ namespace MailArchiver.Controllers
                 id, emailCount, _batchOptions.AsyncThreshold);
 
             // Get current user info for logging
-            var authService = HttpContext.RequestServices.GetService<MailArchiver.Services.IAuthenticationService>();
+            var authService = HttpContext.RequestServices.GetRequiredService<MailArchiver.Services.IAuthenticationService>();
             var currentUsername = authService.GetCurrentUserDisplayName(HttpContext);
 
             // Check if async deletion is needed (for large accounts)
@@ -1528,12 +1531,12 @@ namespace MailArchiver.Controllers
         // POST: MailAccounts/CancelDeletion
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public IActionResult CancelDeletion(string jobId, string returnUrl = null)
+        public IActionResult CancelDeletion(string jobId, string? returnUrl = null)
         {
             if (string.IsNullOrEmpty(jobId))
             {
                 TempData["ErrorMessage"] = _localizer["InvalidDeletionJobID"].Value;
-                return Redirect(returnUrl ?? Url.Action(nameof(Index)));
+                return Redirect(returnUrl ?? Url.Action(nameof(Index)) ?? "/");
             }
 
             var success = _mailAccountDeletionService.CancelJob(jobId);
@@ -1546,7 +1549,7 @@ namespace MailArchiver.Controllers
                 TempData["ErrorMessage"] = _localizer["DeletionCancelError"].Value;
             }
 
-            return Redirect(returnUrl ?? Url.Action(nameof(Index)));
+            return Redirect(returnUrl ?? Url.Action(nameof(Index)) ?? "/");
         }
 
         // POST: MailAccounts/Sync/5
@@ -1586,7 +1589,7 @@ namespace MailArchiver.Controllers
             {
                 // Use the sync job service to start a sync with validation. The acting
                 // user is carried on the job so cancel rights can be enforced (P2).
-                var authServiceForSync = HttpContext.RequestServices.GetService<MailArchiver.Services.IAuthenticationService>();
+                var authServiceForSync = HttpContext.RequestServices.GetRequiredService<MailArchiver.Services.IAuthenticationService>();
                 var jobId = await _syncJobService.StartSyncAsync(
                     id, account.Name, userId: authServiceForSync.GetCurrentUserDisplayName(HttpContext));
                 if (!string.IsNullOrEmpty(jobId))
@@ -1639,7 +1642,7 @@ namespace MailArchiver.Controllers
                     }
                     
                     // Log the sync action
-                    var authService = HttpContext.RequestServices.GetService<MailArchiver.Services.IAuthenticationService>();
+                    var authService = HttpContext.RequestServices.GetRequiredService<MailArchiver.Services.IAuthenticationService>();
                     var currentUsername = authService.GetCurrentUserDisplayName(HttpContext);
                     if (!string.IsNullOrEmpty(currentUsername))
                     {
@@ -1695,7 +1698,7 @@ namespace MailArchiver.Controllers
                 if (success)
                 {
                     // Log the resync action
-                    var authService = HttpContext.RequestServices.GetService<MailArchiver.Services.IAuthenticationService>();
+                    var authService = HttpContext.RequestServices.GetRequiredService<MailArchiver.Services.IAuthenticationService>();
                     var currentUsername = authService.GetCurrentUserDisplayName(HttpContext);
                     if (!string.IsNullOrEmpty(currentUsername))
                     {
@@ -1962,7 +1965,7 @@ namespace MailArchiver.Controllers
                 try
                 {
                     HttpContext.Session.SetString("BatchRestoreIds", string.Join(",", emailIds));
-                    HttpContext.Session.SetString("BatchRestoreReturnUrl", Url.Action("Details", new { id }));
+                    HttpContext.Session.SetString("BatchRestoreReturnUrl", Url.Action("Details", new { id }) ?? string.Empty);
                     HttpContext.Session.SetString("BatchRestorePreserveFolders", "true");
                     return RedirectToAction("BatchRestore", "Emails");
                 }
@@ -1985,7 +1988,7 @@ namespace MailArchiver.Controllers
         public async Task<IActionResult> ImportMBox()
         {
             // Use the authentication service to get user info properly
-            var authService = HttpContext.RequestServices.GetService<MailArchiver.Services.IAuthenticationService>();
+            var authService = HttpContext.RequestServices.GetRequiredService<MailArchiver.Services.IAuthenticationService>();
             var currentUsername = authService.GetCurrentUserDisplayName(HttpContext);
             var isAdmin = authService.IsCurrentUserAdmin(HttpContext);
             var isSelfManager = authService.IsCurrentUserSelfManager(HttpContext);
@@ -2119,7 +2122,7 @@ namespace MailArchiver.Controllers
                 var jobId = _mboxImportService.QueueImport(job);
 
                 // Log the MBox import action
-                var authService = HttpContext.RequestServices.GetService<MailArchiver.Services.IAuthenticationService>();
+                var authService = HttpContext.RequestServices.GetRequiredService<MailArchiver.Services.IAuthenticationService>();
                 var currentUsername = authService.GetCurrentUserDisplayName(HttpContext);
                 if (!string.IsNullOrEmpty(currentUsername))
                 {
@@ -2169,14 +2172,14 @@ namespace MailArchiver.Controllers
         // POST: MailAccounts/CancelMBoxImport
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> CancelMBoxImport(string jobId, string returnUrl = null)
+        public async Task<IActionResult> CancelMBoxImport(string jobId, string? returnUrl = null)
         {
             // Validate jobId parameter
             if (string.IsNullOrEmpty(jobId))
             {
                 TempData["ErrorMessage"] = _localizer["InvalidMBoxID"].Value;
                 // Wenn returnUrl angegeben ist, leite dorthin weiter, sonst zur Index-Seite
-                return Redirect(returnUrl ?? Url.Action(nameof(Index)));
+                return Redirect(returnUrl ?? Url.Action(nameof(Index)) ?? "/");
             }
 
             var job = _mboxImportService.GetJob(jobId);
@@ -2200,7 +2203,7 @@ namespace MailArchiver.Controllers
             }
 
             // Wenn returnUrl angegeben ist, leite dorthin weiter, sonst zur Index-Seite
-            return Redirect(returnUrl ?? Url.Action(nameof(Index)));
+            return Redirect(returnUrl ?? Url.Action(nameof(Index)) ?? "/");
         }
 
         // POST: MailAccounts/ResetSyncTime/5
@@ -2294,7 +2297,7 @@ namespace MailArchiver.Controllers
         public async Task<IActionResult> ImportEml()
         {
             // Use the authentication service to get user info properly
-            var authService = HttpContext.RequestServices.GetService<MailArchiver.Services.IAuthenticationService>();
+            var authService = HttpContext.RequestServices.GetRequiredService<MailArchiver.Services.IAuthenticationService>();
             var currentUsername = authService.GetCurrentUserDisplayName(HttpContext);
             var isAdmin = authService.IsCurrentUserAdmin(HttpContext);
             var isSelfManager = authService.IsCurrentUserSelfManager(HttpContext);
@@ -2426,7 +2429,7 @@ namespace MailArchiver.Controllers
                 var jobId = _emlImportService.QueueImport(job);
 
                 // Log the EML import action
-                var authService = HttpContext.RequestServices.GetService<MailArchiver.Services.IAuthenticationService>();
+                var authService = HttpContext.RequestServices.GetRequiredService<MailArchiver.Services.IAuthenticationService>();
                 var currentUsername = authService.GetCurrentUserDisplayName(HttpContext);
                 if (!string.IsNullOrEmpty(currentUsername))
                 {
@@ -2476,14 +2479,14 @@ namespace MailArchiver.Controllers
         // POST: MailAccounts/CancelEmlImport
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> CancelEmlImport(string jobId, string returnUrl = null)
+        public async Task<IActionResult> CancelEmlImport(string jobId, string? returnUrl = null)
         {
             // Validate jobId parameter
             if (string.IsNullOrEmpty(jobId))
             {
                 TempData["ErrorMessage"] = _localizer["InvalidEmlID"].Value;
                 // Wenn returnUrl angegeben ist, leite dorthin weiter, sonst zur Index-Seite
-                return Redirect(returnUrl ?? Url.Action(nameof(Index)));
+                return Redirect(returnUrl ?? Url.Action(nameof(Index)) ?? "/");
             }
 
             var job = _emlImportService.GetJob(jobId);
@@ -2507,7 +2510,7 @@ namespace MailArchiver.Controllers
             }
 
             // Wenn returnUrl angegeben ist, leite dorthin weiter, sonst zur Index-Seite
-            return Redirect(returnUrl ?? Url.Action(nameof(Index)));
+            return Redirect(returnUrl ?? Url.Action(nameof(Index)) ?? "/");
         }
 
         // GET: MailAccounts/Export/5
@@ -2578,7 +2581,7 @@ namespace MailArchiver.Controllers
             try
             {
                 // Get current user info
-                var authService = HttpContext.RequestServices.GetService<MailArchiver.Services.IAuthenticationService>();
+                var authService = HttpContext.RequestServices.GetRequiredService<MailArchiver.Services.IAuthenticationService>();
                 var currentUsername = authService.GetCurrentUserDisplayName(HttpContext);
 
                     // Log the export action
@@ -2689,12 +2692,12 @@ namespace MailArchiver.Controllers
         [HttpPost]
         [ValidateAntiForgeryToken]
         [SelfManagerRequired]
-        public async Task<IActionResult> CancelExport(string jobId, string returnUrl = null)
+        public async Task<IActionResult> CancelExport(string jobId, string? returnUrl = null)
         {
             if (string.IsNullOrEmpty(jobId))
             {
                 TempData["ErrorMessage"] = _localizer["InvalidExportID"].Value;
-                return Redirect(returnUrl ?? Url.Action(nameof(Index)));
+                return Redirect(returnUrl ?? Url.Action(nameof(Index)) ?? "/");
             }
 
             var job = _exportService.GetJob(jobId);
@@ -2717,7 +2720,7 @@ namespace MailArchiver.Controllers
                 TempData["ErrorMessage"] = _localizer["ExportCancelError"].Value;
             }
 
-            return Redirect(returnUrl ?? Url.Action(nameof(Index)));
+            return Redirect(returnUrl ?? Url.Action(nameof(Index)) ?? "/");
         }
 
         /// <summary>
@@ -2947,7 +2950,7 @@ namespace MailArchiver.Controllers
                 }
                 await _context.SaveChangesAsync();
 
-                var authService = HttpContext.RequestServices.GetService<MailArchiver.Services.IAuthenticationService>();
+                var authService = HttpContext.RequestServices.GetRequiredService<MailArchiver.Services.IAuthenticationService>();
                 var currentUsername = authService?.GetCurrentUserDisplayName(HttpContext);
                 if (!string.IsNullOrEmpty(currentUsername))
                 {
@@ -3025,7 +3028,7 @@ namespace MailArchiver.Controllers
                 }
 
                 // Get user info for permission checking
-                var authService = HttpContext.RequestServices.GetService<MailArchiver.Services.IAuthenticationService>();
+                var authService = HttpContext.RequestServices.GetRequiredService<MailArchiver.Services.IAuthenticationService>();
                 var currentUsername = authService.GetCurrentUserDisplayName(HttpContext);
                 var isAdmin = authService.IsCurrentUserAdmin(HttpContext);
                 var isSelfManager = authService.IsCurrentUserSelfManager(HttpContext);
@@ -3135,7 +3138,7 @@ namespace MailArchiver.Controllers
                 }
 
                 // Get user info for permission checking
-                var authService = HttpContext.RequestServices.GetService<MailArchiver.Services.IAuthenticationService>();
+                var authService = HttpContext.RequestServices.GetRequiredService<MailArchiver.Services.IAuthenticationService>();
                 var currentUsername = authService.GetCurrentUserDisplayName(HttpContext);
                 var isAdmin = authService.IsCurrentUserAdmin(HttpContext);
                 var isSelfManager = authService.IsCurrentUserSelfManager(HttpContext);
@@ -3248,7 +3251,7 @@ namespace MailArchiver.Controllers
         // GET: MailAccounts/TenantManagement/5
         public async Task<IActionResult> TenantManagement(int id)
         {
-            var authService = HttpContext.RequestServices.GetService<MailArchiver.Services.IAuthenticationService>();
+            var authService = HttpContext.RequestServices.GetRequiredService<MailArchiver.Services.IAuthenticationService>();
             if (authService == null || !authService.IsCurrentUserAdmin(HttpContext))
             {
                 return Forbid();
@@ -3276,8 +3279,8 @@ namespace MailArchiver.Controllers
                 var missingModel = new TenantManagementViewModel
                 {
                     SourceAccountId = sourceAccount.Id,
-                    SourceAccountName = sourceAccount.Name,
-                    SourceEmailAddress = sourceAccount.EmailAddress,
+                    SourceAccountName = sourceAccount.Name ?? string.Empty,
+                    SourceEmailAddress = sourceAccount.EmailAddress ?? string.Empty,
                     ErrorMessage = _localizer["M365TenantCredentialsRequired"].Value
                 };
                 return View(missingModel);
@@ -3292,8 +3295,8 @@ namespace MailArchiver.Controllers
             var model = new TenantManagementViewModel
             {
                 SourceAccountId = sourceAccount.Id,
-                SourceAccountName = sourceAccount.Name,
-                SourceEmailAddress = sourceAccount.EmailAddress,
+                SourceAccountName = sourceAccount.Name ?? string.Empty,
+                SourceEmailAddress = sourceAccount.EmailAddress ?? string.Empty,
                 Name = defaultPrefix
             };
 
@@ -3329,7 +3332,7 @@ namespace MailArchiver.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> AddTenantMailboxes(TenantManagementViewModel model)
         {
-            var authService = HttpContext.RequestServices.GetService<MailArchiver.Services.IAuthenticationService>();
+            var authService = HttpContext.RequestServices.GetRequiredService<MailArchiver.Services.IAuthenticationService>();
             if (authService == null || !authService.IsCurrentUserAdmin(HttpContext))
             {
                 return Forbid();
@@ -3384,7 +3387,7 @@ namespace MailArchiver.Controllers
                     .Select(m => m.EmailAddress.Trim().ToLowerInvariant())
                     .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
-                var selectedNormalized = model.SelectedMailboxes
+                var selectedNormalized = (model.SelectedMailboxes ?? new List<string>())
                     .Where(a => !string.IsNullOrWhiteSpace(a))
                     .Select(a => a.Trim().ToLowerInvariant())
                     .Distinct(StringComparer.OrdinalIgnoreCase)
@@ -3544,7 +3547,7 @@ namespace MailArchiver.Controllers
         [HttpGet]
         public IActionResult ImportCsv()
         {
-            var authService = HttpContext.RequestServices.GetService<MailArchiver.Services.IAuthenticationService>();
+            var authService = HttpContext.RequestServices.GetRequiredService<MailArchiver.Services.IAuthenticationService>();
             if (!authService.IsCurrentUserAdmin(HttpContext))
             {
                 _logger.LogWarning("Non-admin user attempted to access CSV bulk import page");
@@ -3567,7 +3570,7 @@ namespace MailArchiver.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> ImportCsv(BulkImportImapViewModel model)
         {
-            var authService = HttpContext.RequestServices.GetService<MailArchiver.Services.IAuthenticationService>();
+            var authService = HttpContext.RequestServices.GetRequiredService<MailArchiver.Services.IAuthenticationService>();
             if (!authService.IsCurrentUserAdmin(HttpContext))
             {
                 _logger.LogWarning("Non-admin user attempted CSV bulk import");
@@ -3600,7 +3603,8 @@ namespace MailArchiver.Controllers
                 var rows = new List<CsvParsedRow>();
                 var failedRows = new List<CsvImportFailedRow>();
 
-                using (var stream = model.CsvFile.OpenReadStream())
+                // ModelState rejected a missing file above, so it is present here.
+                using (var stream = model.CsvFile!.OpenReadStream())
                 using (var reader = new StreamReader(stream, detectEncodingFromByteOrderMarks: true))
                 {
                     int lineNumber = 0;
@@ -3837,7 +3841,7 @@ namespace MailArchiver.Controllers
         [HttpGet]
         public IActionResult DownloadExampleCsv()
         {
-            var authService = HttpContext.RequestServices.GetService<MailArchiver.Services.IAuthenticationService>();
+            var authService = HttpContext.RequestServices.GetRequiredService<MailArchiver.Services.IAuthenticationService>();
             if (!authService.IsCurrentUserAdmin(HttpContext))
             {
                 return RedirectToAction(nameof(Index));

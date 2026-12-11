@@ -6,8 +6,8 @@ namespace MailArchiver.Models
     {
         public int Id { get; set; }
         public int ArchivedEmailId { get; set; }
-        public string FileName { get; set; }
-        public string ContentType { get; set; }
+        public string FileName { get; set; } = string.Empty;
+        public string ContentType { get; set; } = string.Empty;
         public string? ContentId { get; set; }
         public long Size { get; set; }
 
@@ -50,6 +50,6 @@ namespace MailArchiver.Models
         /// <summary>Clears the pending bytes after they have been deduplicated.</summary>
         internal void ClearPendingContent() => _pendingContent = null;
 
-        public virtual ArchivedEmail ArchivedEmail { get; set; }
+        public virtual ArchivedEmail ArchivedEmail { get; set; } = null!;
     }
 }
