@@ -53,4 +53,30 @@ public class DeletionGateTests
 
         Assert.False(await DeletionGate.IsArchivedAsync(ctx.ArchivedEmails, account.Id, match));
     });
+
+    [Fact]
+    public Task BatchCheck_ReturnsOnlyConfirmedMatches() => RunAsync(async (ctx, account) =>
+    {
+        await TestMailAccounts.SeedRowAsync(ctx, account, "id-a@outlook.example", "Reminder", Sent);
+
+        var matches = new List<MessageIdMatch>
+        {
+            new(new[] { "id-a@outlook.example" }, isHeaderMessageId: true, "Reminder", Sent),
+            new(new[] { "id-b@outlook.example" }, isHeaderMessageId: true, "Reminder", Sent),
+            new(new[] { "id-a@outlook.example" }, isHeaderMessageId: true, "Other", Sent.AddHours(1))
+        };
+
+        var indexes = await DeletionGate.GetArchivedMatchIndexesAsync(ctx.ArchivedEmails, account.Id, matches);
+
+        Assert.Equal(new[] { 0 }, indexes.OrderBy(i => i));
+    });
+
+    [Fact]
+    public Task BatchCheck_EmptyList_ReturnsEmpty() => RunAsync(async (ctx, account) =>
+    {
+        var indexes = await DeletionGate.GetArchivedMatchIndexesAsync(
+            ctx.ArchivedEmails, account.Id, Array.Empty<MessageIdMatch>());
+
+        Assert.Empty(indexes);
+    });
 }
