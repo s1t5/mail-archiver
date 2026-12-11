@@ -146,6 +146,8 @@ The sync behavior is controlled by the `MailSync` section of `appsettings.json` 
 | `MailSync:MaxIssuesPerKind` | `20` | How many problems of each kind a sync job remembers for the account page — failed folders, missing folders and failed messages are budgeted separately. Anything beyond is counted, not kept. `0` switches the detail off and leaves only the counters. |
 | `MailSync:GlobalExcludedFolders` | _empty_ | Folders excluded from synchronization for every account, additive to each account's own list. See [Excluded Folders](#-excluded-folders) below. |
 | `MailSync:ExcludeSubfolders` | `false` | Whether an exclusion entry also covers the folders below the one it names, in both lists. See [Excluded Folders](#-excluded-folders) below. |
+| `MailSync:SyncWindowStart` | _unset_ | Start of the global sync window, `HH:mm`. See [Sync window](#-sync-window) below. |
+| `MailSync:SyncWindowEnd` | _unset_ | End of the global sync window, `HH:mm`. See [Sync window](#-sync-window) below. |
 
 > 💡 Both the normal sync interval and the full-sync interval can be overridden per account on the **Create/Edit Mail Account** page. Leave the per-account fields empty to fall back to the global defaults above. To remove an account from the scheduler entirely, disable it (toggle *Enabled* off on the Account Details page).
 
@@ -378,6 +380,34 @@ pause that keeps its checkpoints, and the slot is free again on the next tick.
 On shutdown the service waits up to 30 seconds for syncs still in flight rather than tearing the
 process down underneath an open IMAP session. They are not cancelled; see
 [Stopping a Sync Early](#-stopping-a-sync-early) for what does stop a sync.
+
+---
+
+## 🪟 Sync window
+
+Optionally, scheduled syncs can be restricted to a daily time window with `MailSync:SyncWindowStart`
+and `MailSync:SyncWindowEnd`, both in `HH:mm` format:
+
+```yaml
+- MailSync__SyncWindowStart=18:00
+- MailSync__SyncWindowEnd=23:00
+```
+
+Inside the window everything behaves exactly as before — per-account intervals, full syncs and rate
+limiting are untouched. Outside the window no account is synced at all: the scheduler tick dispatches
+nothing, silently (no error logs, no failed jobs), and accounts whose interval elapsed while the window
+was closed are picked up as soon as the window opens.
+
+Details:
+
+- Both endpoints are **inclusive**, and the window may **wrap midnight** — `Start=22:00`, `End=06:00`
+  syncs from 22:00 to 06:00.
+- The current time is evaluated in the timezone configured via `TimeZone__DisplayTimeZoneId`
+  (default `Etc/UCT`), so `18:00` means 18:00 local time for the configured timezone. An unknown
+  timezone id falls back to UTC.
+- Both settings unset (the default) disables the window. If only one of the two is set, the
+  configuration is invalid: a warning is logged at startup and the window is ignored.
+- **Manual syncs are not affected.** The "Sync now" button and a manual full resync work at any time.
 
 ---
 

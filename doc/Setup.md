@@ -66,6 +66,8 @@ services:
       - MailSync__ExcludeSubfolders=false
       - MailSync__GlobalExcludedFolders__0=Calendar
       - MailSync__GlobalExcludedFolders__1=Contacts
+      - MailSync__SyncWindowStart=
+      - MailSync__SyncWindowEnd=
 
       # Original Message Storage (complete .eml per email, disabled by default)
       - RawMessages__Enabled=false
@@ -313,6 +315,7 @@ The optional MCP (Model Context Protocol) server exposes the same read-only mail
       - MailSync__GlobalExcludedFolders__7=NoteList
       - MailSync__GlobalExcludedFolders__8=Journal
   ```
+- `MailSync__SyncWindowStart` / `MailSync__SyncWindowEnd`: Optional global daily sync window in `HH:mm` format (e.g. `18:00` / `23:00`). Scheduled syncs only run inside the window, inclusive of both endpoints, evaluated in the timezone set via `TimeZone__DisplayTimeZoneId`; the window may wrap midnight (`22:00` to `06:00`). Both unset (the default) disables the window; setting only one of the two is invalid and is ignored with a warning at startup. Manual syncs from the UI are not affected. See [Synchronization.md](Synchronization.md#-sync-window).
 - `MailSync__ExcludeSubfolders`: Whether an exclusion entry also covers the folders below the one it names. Applies to the per-account list and the installation-wide one alike, and to both providers. Default `false`, matching the behaviour before the option existed: an entry `Deleted Items` matches only that folder, and a tree is kept out of the archive by naming its root and every folder below it. Set to `true` to have an entry take the tree underneath as well — an entry `Deleted Items` then also keeps `Deleted Items/2024` and the rest of that branch out of the archive. The rule anchors on the path separator, so it takes whole folders and never part of a name: `Archive` covers `Archive` and `Archive/Team`, and leaves a mail folder called `Team Archive Review` alone. A `.` counts as a separator too, the same way the path-suffix rule treats it.
 
 ### 📧 Original Message Storage Settings

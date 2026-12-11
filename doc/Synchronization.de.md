@@ -139,6 +139,8 @@ Das Synchronisierungsverhalten wird durch den `MailSync`-Abschnitt von `appsetti
 | `MailSync:MaxIssuesPerKind` | `20` | Wie viele Probleme jeder Art ein Synchronisierungsauftrag für die Kontoseite speichert — fehlgeschlagene Ordner, fehlende Ordner und fehlgeschlagene Nachrichten werden separat budgetiert. Alles darüber hinaus wird gezählt, aber nicht gespeichert. `0` schaltet die Details aus und lässt nur die Zähler übrig. |
 | `MailSync:GlobalExcludedFolders` | _empty_ | Ordner, die für jedes Konto von der Synchronisierung ausgeschlossen sind, additiv zur eigenen Liste des jeweiligen Kontos. Siehe [Ausgeschlossene Ordner](#-excluded-folders) unten. |
 | `MailSync:ExcludeSubfolders` | `false` | Ob ein Ausschlusseintrag auch die Ordner unterhalb des benannten Ordners in beiden Listen abdeckt. Siehe [Ausgeschlossene Ordner](#-excluded-folders) unten. |
+| `MailSync:SyncWindowStart` | _unset_ | Beginn des globalen Synchronisierungsfensters, `HH:mm`. Siehe [Synchronisierungsfenster](#-sync-window) unten. |
+| `MailSync:SyncWindowEnd` | _unset_ | Ende des globalen Synchronisierungsfensters, `HH:mm`. Siehe [Synchronisierungsfenster](#-sync-window) unten. |
 
 > 💡 Sowohl das normale Synchronisierungsintervall als auch das Intervall für die vollständige Synchronisierung können pro Konto auf der Seite **E-Mail-Konto erstellen/bearbeiten** überschrieben werden. Lassen Sie die Felder pro Konto leer, um auf die oben genannten globalen Standardwerte zurückzugreifen. Um ein Konto vollständig aus dem Scheduler zu entfernen, deaktivieren Sie es (schalten Sie *Aktiviert* auf der Detailseite des Kontos aus).
 
@@ -275,6 +277,24 @@ Bei mehr als einem Slot sollten Sie in Betracht ziehen, `MailSync:TimeoutMinutes
 > ℹ️ Zuvor sammelte der Tick alle fälligen Konten und wartete auf alle, bevor er erneut nachsah. Ein großes Postfach hielt daher jedes andere Konto so lange auf, wie es lief: Die Slots wurden zwar frei, aber es wurde nichts neu bewertet, bis das letzte Konto zurückkehrte. Eine Installation mit `MaxConcurrentSyncs: 10` und einem sechsstündigen Postfach synchronisierte effektiv alles in einem Sechs-Stunden-Intervall. Konten, die schnell fertig werden, halten sich nun an ihr eigenes Intervall, unabhängig davon, was sonst noch läuft.
 
 Beim Herunterfahren wartet der Dienst bis zu 30 Sekunden auf noch laufende Synchronisierungen, anstatt den Prozess unter einer offenen IMAP-Sitzung abzubrechen. Sie werden nicht abgebrochen; siehe [Stopping a Sync Early](#-stopping-a-sync-early) für Informationen darüber, was eine Synchronisierung stoppt.
+
+## 🪟 Synchronisierungsfenster {#sync-window}
+
+Optional können geplante Synchronisierungen auf ein tägliches Zeitfenster beschränkt werden, mit `MailSync:SyncWindowStart` und `MailSync:SyncWindowEnd`, beide im Format `HH:mm`:
+
+```yaml
+- MailSync__SyncWindowStart=18:00
+- MailSync__SyncWindowEnd=23:00
+```
+
+Innerhalb des Fensters verhält sich alles genau wie zuvor — die pro Konto eingestellten Intervalle, vollständige Synchronisierungen und die Ratenbegrenzung bleiben unberührt. Außerhalb des Fensters wird kein Konto synchronisiert: Der Scheduler-Tick startet nichts, und zwar stillschweigend (keine Fehlerprotokolle, keine fehlgeschlagenen Aufträge), und Konten, deren Intervall abgelaufen ist, während das Fenster geschlossen war, werden aufgenommen, sobald das Fenster öffnet.
+
+Details:
+
+- Beide Endpunkte sind **inklusive**, und das Fenster darf **über Mitternacht hinausgehen** — `Start=22:00`, `End=06:00` synchronisiert von 22:00 bis 06:00 Uhr.
+- Die aktuelle Uhrzeit wird in der über `TimeZone__DisplayTimeZoneId` konfigurierten Zeitzone ausgewertet (Standard `Etc/UCT`), d. h. `18:00` meint 18:00 Uhr in der konfigurierten Zeitzone. Eine unbekannte Zeitzonen-ID fällt auf UTC zurück.
+- Beide Einstellungen nicht gesetzt (Standard) deaktiviert das Fenster. Ist nur eine der beiden gesetzt, ist die Konfiguration ungültig: Beim Start wird eine Warnung protokolliert und das Fenster ignoriert.
+- **Manuelle Synchronisierungen sind nicht betroffen.** Der Button „Jetzt synchronisieren" und ein manuelles vollständiges Resync funktionieren jederzeit.
 
 ## ⏹️ Vorzeitiges Stoppen einer Synchronisierung {#stopping-a-sync-early}
 

@@ -1,0 +1,160 @@
+version: '3.8'
+
+networks:
+  postgres:
+
+services:
+  mailarchive-app:
+    build: .
+    restart: always
+    ports:
+      - "5000:5000"
+    networks:
+      - postgres
+    environment:
+      - MailSync__SyncWindowStart=18:00
+      - MailSync__SyncWindowEnd=20:00
+      
+      # ── Enable automatic database maintenance ───────────
+      - DatabaseMaintenance__Enabled=true
+      - DatabaseMaintenance__DailyExecutionTime=01:00
+      - DatabaseMaintenance__TimeoutMinutes=30
+
+      # ── Datenbankverbindung ─────────────────────────────
+      # ⚠ Password unbedingt ändern (identisch mit POSTGRES_PASSWORD unten)
+      - ConnectionStrings__DefaultConnection=Host=postgres;Database=MailArchiver;Username=mailuser;Password=${db_pwd};
+
+      # ── Admin-Login (stark empfehlen) ───────────────────
+      # ⚠ Sichere Zugangsdaten setzen!
+      - Authentication__Username=admin
+      - Authentication__Password=${admin_pwd}
+      - Authentication__SessionTimeoutMinutes=60
+      - Authentication__CookieName=MailArchiverAuth
+      - Authentication__CookieSameSite=Lax
+
+      # ── Zeitzonenanzeige ─────────────────────────────────
+      - TimeZone__DisplayTimeZoneId=Europe/Berlin
+
+      # ── MailSync (IMAP-Abruf) ────────────────────────────
+      - MailSync__IntervalMinutes=15
+      - MailSync__TimeoutMinutes=0
+      - MailSync__ConnectionTimeoutSeconds=180
+      - MailSync__CommandTimeoutSeconds=300
+      - MailSync__AlwaysForceFullSync=false
+      - MailSync__IgnoreSelfSignedCert=false
+      - MailSync__MaxConcurrentSyncs=1
+      - MailSync__InterAccountDelaySeconds=0
+      - MailSync__MaxIssuesPerKind=20
+      - MailSync__FullSyncIntervalHours=24
+      - MailSync__ExcludeSubfolders=false
+      - MailSync__GlobalExcludedFolders__0=Calendar
+      - MailSync__GlobalExcludedFolders__1=Contacts
+
+      # ── Original-Mail-Speicherung (Platz-Spar-Modus) ────
+      # .eml als gzip-Dateien im Dateisystem statt in Postgres
+      - RawMessages__Enabled=true
+      - RawMessages__Storage=filesystem
+      - RawMessages__MaxMessageSizeMb=50
+      - RawMessages__IncludeGraph=true
+      - RawMessages__FileSystem__BasePath=RawMessages
+      - RawMessages__FileSystem__ShardDepth=2
+      - RawMessages__FileSystem__VerifyChecksumOnRead=true
+      - RawMessages__FileSystem__OrphanCleanupStartupDelaySeconds=300
+
+      # ── REST API (read-only, Standard: aus) ─────────────
+      - Api__Enabled=true
+      - Api__AllowAttachmentDownloads=true
+      - Api__AllowMessageDownloads=true
+      - Api__EnableSwaggerUi=true
+      - Api__DefaultPageSize=20
+      - Api__MaxPageSize=100
+      - Api__RateLimitPerMinute=120
+
+      # ── MCP Server (KI-Agenten, Standard: aus) ───────────
+      - Mcp__Enabled=false
+      - Mcp__AllowAttachmentDownloads=true
+      - Mcp__DefaultPageSize=20
+      - Mcp__MaxResults=100
+      - Mcp__MaxAttachmentBytes=10000000
+      - Mcp__AllowMessageDownloads=true
+      - Mcp__MaxMessageBytes=10000000
+      - Mcp__RateLimitPerMinute=120
+
+      # ── Batch-Wiederherstellung / Operationen ───────────
+      - BatchRestore__AsyncThreshold=50
+      - BatchRestore__MaxSyncEmails=150
+      - BatchRestore__MaxAsyncEmails=50000
+      - BatchRestore__SessionTimeoutMinutes=30
+      - BatchRestore__DefaultBatchSize=50
+      - BatchOperation__BatchSize=50
+      - BatchOperation__PauseBetweenEmailsMs=50
+      - BatchOperation__PauseBetweenBatchesMs=250
+
+      # ── Upload (MBox/EML-Import, z. B. MailStore-Export) ─
+      - Upload__MaxFileSizeGB=10
+      - Upload__KeepAliveTimeoutHours=4
+      - Upload__RequestHeadersTimeoutHours=2
+      # Import-Verzeichnis freischalten (passend zum Volume unten):
+      - LocalImport__AllowedPaths__0=/data/import
+
+      # ── Sonstiges ────────────────────────────────────────
+      - Npgsql__CommandTimeout=900
+      - Selection__MaxSelectableEmails=250
+      - View__DefaultToPlainText=true
+      - View__BlockExternalResources=false
+      - Dashboard__CacheSeconds=60
+      - Dashboard__RefreshIntervalMinutes=15
+      - Dashboard__ShowDirectionSplits=true
+      - Dashboard__SelectablePeriods=true
+      - Jobs__RefreshSeconds=30
+      - TenantManagement__MaxSelectedMailboxes=1000
+      - Mailcow__MaxSelectedMailboxes=1000
+      - BandwidthTracking__Enabled=false
+
+    # The image ships an unauthenticated liveness health check, so no healthcheck block is
+    # needed here. Override or disable it here if your setup needs a different check.
+    volumes:
+      # Uncomment the following line to mount a directory for local file imports
+      # (also add the path to appsettings.json: LocalImport.AllowedPaths)
+      # - /path/to/your/mbox/files:/data/import
+      - ./appsettings.json:/app/appsettings.json
+      - ./logs:/app/logs
+      # - ./data-protection-keys:/app/DataProtection-Keys
+      # Uncomment when RawMessages.Storage=filesystem: the stored original messages live
+      # here, and without this mount they are lost when the container is recreated.
+      # - ./raw-messages:/app/RawMessages
+
+
+      # Original-Mails (gzip) persistent außerhalb des Containers
+      # - ./raw-messages:/app/RawMessages
+      # Verzeichnis für MBox/EML-Importe (z. B. dein MailStore-Export)
+      # - ./import:/data/import
+      # Verschlüsselungsschlüssel: OHNE diesen Mount gehen bei
+      # Neuerstellung des Containers verschlüsselte Inhalte verloren!
+      # - ./data-protection-keys:/app/DataProtection-Keys
+
+      # Das auskommetieren
+      - /mnt/data/backup/mail/raw-messages:/app/RawMessages
+      - /mnt/data/backup/mail/import:/data/import
+      - /mnt/data/backup/mail/data-protection-keys:/app/DataProtection-Keys
+
+    depends_on:
+      - postgres
+
+  postgres:
+    image: postgres:14-alpine
+    restart: always
+    environment:
+      POSTGRES_DB: MailArchiver
+      POSTGRES_USER: mailuser
+      POSTGRES_PASSWORD: ${db_pwd}
+    volumes:
+      - ./postgres-data:/var/lib/postgresql/data
+    networks:
+      - postgres
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U mailuser -d MailArchiver"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s

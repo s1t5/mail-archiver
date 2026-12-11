@@ -1,3 +1,7 @@
+## ✨ New Features
+- **Global sync window** - Scheduled mail fetching can be restricted to a configurable daily time window (`MailSync__SyncWindowStart` / `MailSync__SyncWindowEnd`, `HH:mm`, wrap-around midnight supported, evaluated in the display timezone). Manual syncs are not affected.
+- **Sync window on the dashboard** - The dashboard header shows the configured sync window as a 24-hour timeline with the active segment, a "now" marker, and whether the window is currently active.
+
 ## ⚙️ Improvements
 - **Clean build** - The solution now compiles without warnings. Nullable annotations match how the code actually handles missing values, fire-and-forget audit writes are marked as such, and the test project uses the same EF Core version as the application.
 - **Faster archive list on large archives** - The list no longer sorts the whole archive before showing a page when no search term is set, reads only the columns the list renders, and runs the result count in parallel with the page query. A new index speeds up the folder tree and folder dropdown per account.

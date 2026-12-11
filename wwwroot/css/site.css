@@ -1612,6 +1612,82 @@ body.resizing-folder-tree {
   margin-top: 0.25rem;
 }
 
+/* Sync window widget in the dashboard hero */
+.sync-window-widget {
+  min-width: 260px;
+  max-width: 340px;
+}
+
+.sync-window-header {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  font-size: 0.8rem;
+  margin-bottom: 0.35rem;
+}
+
+.sync-window-title {
+  font-weight: 600;
+  color: var(--text-muted, #6c757d);
+}
+
+.sync-window-time {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.sync-window-badge {
+  font-size: 0.7rem;
+  font-weight: 600;
+}
+
+.sync-window-timeline {
+  position: relative;
+  height: 14px;
+  border-radius: 7px;
+  background: rgba(128, 128, 128, 0.18);
+  overflow: visible;
+}
+
+.sync-window-segment {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  border-radius: 7px;
+  background: rgba(108, 117, 125, 0.55);
+  transition: background-color 0.2s ease;
+}
+
+.sync-window-segment.active {
+  background: rgba(25, 135, 84, 0.7);
+}
+
+.sync-window-now {
+  position: absolute;
+  top: -3px;
+  width: 2px;
+  height: 20px;
+  background: var(--bs-body-color, #212529);
+  border-radius: 1px;
+  transform: translateX(-1px);
+}
+
+.sync-window-tick {
+  position: absolute;
+  top: 16px;
+  transform: translateX(-50%);
+  font-size: 0.62rem;
+  color: var(--text-muted, #6c757d);
+  font-variant-numeric: tabular-nums;
+}
+
+.sync-window-tz {
+  margin-top: 1.1rem;
+  font-size: 0.68rem;
+  color: var(--text-muted, #6c757d);
+}
+
 /* Modern Stat Cards */
 .stat-card-modern {
   position: relative;

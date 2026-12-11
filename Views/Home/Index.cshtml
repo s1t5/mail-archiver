@@ -64,6 +64,32 @@
 
         return $"{window.Amount} {unit.Value}";
     }
+
+    /// <summary>
+    /// Position of "now" on the 24-hour sync-window timeline, as a percentage of the day,
+    /// evaluated in the display timezone. Used for the "now" marker on the dashboard bar.
+    /// </summary>
+    private double NowTimelinePercent()
+    {
+        var tz = SyncWindow.ResolveTimeZone(Model.SyncWindowTimeZoneId);
+        var local = TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, tz);
+        return local.TimeOfDay.TotalHours / 24.0 * 100.0;
+    }
+
+    /// <summary>
+    /// Left offset of the sync-window segment on the 24-hour timeline, as a percentage.
+    /// </summary>
+    private double WindowStartPercent(TimeSpan start) => start.TotalHours / 24.0 * 100.0;
+
+    /// <summary>
+    /// Width of the sync-window segment as a percentage of the day. Handles windows that
+    /// wrap midnight (start later than end) by covering start→midnight and midnight→end.
+    /// </summary>
+    private double WindowWidthPercent(TimeSpan start, TimeSpan end)
+    {
+        var span = start <= end ? end - start : TimeSpan.FromDays(1) - start + end;
+        return span.TotalHours / 24.0 * 100.0;
+    }
 }
 
 <div class="container-fluid">
@@ -75,6 +101,37 @@
                 <div class="hero-subtitle">@string.Format(Localizer["WelcomeBack"].Value, currentUsername)</div>
             }
         </div>
+        @if (Model.SyncWindow.HasValue)
+        {
+            var win = Model.SyncWindow.Value;
+            <div class="sync-window-widget" title="@Localizer["SyncWindowHint"]">
+                <div class="sync-window-header">
+                    <i class="bi bi-clock me-1"></i>
+                    <span class="sync-window-title">@Localizer["SyncWindow"]</span>
+                    <span class="sync-window-time">@win.Start.ToString(@"hh\:mm") – @win.End.ToString(@"hh\:mm")</span>
+                    @if (Model.IsWithinSyncWindow)
+                    {
+                        <span class="badge bg-success-subtle text-success-emphasis sync-window-badge">@Localizer["SyncWindowActiveNow"]</span>
+                    }
+                    else
+                    {
+                        <span class="badge bg-secondary-subtle text-secondary-emphasis sync-window-badge">@Localizer["SyncWindowInactive"]</span>
+                    }
+                </div>
+                <div class="sync-window-timeline">
+                    <div class="sync-window-segment@(Model.IsWithinSyncWindow ? " active" : "")"
+                         style="left: @WindowStartPercent(win.Start).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)%;
+                                width: @WindowWidthPercent(win.Start, win.End).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)%;"></div>
+                    <div class="sync-window-now" style="left: @NowTimelinePercent().ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)%"
+                         title="@Localizer["SyncWindowNow"]"></div>
+                    @for (int h = 0; h <= 24; h += 6)
+                    {
+                        <span class="sync-window-tick" style="left: @((h / 24.0 * 100.0).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture))%">@h.ToString("00")</span>
+                    }
+                </div>
+                <div class="sync-window-tz">@Model.SyncWindowTimeZoneId</div>
+            </div>
+        }
     </div>
 
     @if (AuthService.IsCurrentUserAdmin(Context) && ViewBag.ActiveJobsCount != null && ViewBag.ActiveJobsCount > 0)

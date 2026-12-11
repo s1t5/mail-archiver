@@ -337,6 +337,21 @@
   <data name="SyncPending" xml:space="preserve">
     <value>Synchronisierung ausstehend…</value>
   </data>
+  <data name="SyncWindow" xml:space="preserve">
+    <value>Sync-Fenster</value>
+  </data>
+  <data name="SyncWindowHint" xml:space="preserve">
+    <value>Geplante Synchronisierungen laufen nur innerhalb dieses täglichen Zeitfensters (Ortszeit). Manuelle Synchronisierungen sind nicht betroffen.</value>
+  </data>
+  <data name="SyncWindowActiveNow" xml:space="preserve">
+    <value>Jetzt aktiv</value>
+  </data>
+  <data name="SyncWindowInactive" xml:space="preserve">
+    <value>Inaktiv</value>
+  </data>
+  <data name="SyncWindowNow" xml:space="preserve">
+    <value>Jetzt</value>
+  </data>
   <data name="Days" xml:space="preserve">
     <value>Tage</value>
   </data>

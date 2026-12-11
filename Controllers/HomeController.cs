@@ -3,6 +3,7 @@ using MailArchiver.Models.ViewModels;
 using MailArchiver.Services;
 using MailArchiver.Services.Shared;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Options;
 using System.Diagnostics;
 
 namespace MailArchiver.Controllers
@@ -15,14 +16,18 @@ namespace MailArchiver.Controllers
         private readonly IVersionUpdateService _versionUpdateService;
         private readonly IAccountStorageService _accountStorageService;
         private readonly ISyncJobService _syncJobService;
+        private readonly MailSyncOptions _syncOptions;
+        private readonly IConfiguration _configuration;
 
         public HomeController(
-            MailArchiver.Services.Core.EmailCoreService emailCoreService, 
+            MailArchiver.Services.Core.EmailCoreService emailCoreService,
             IUserService userService,
             MailArchiver.Services.IAuthenticationService authenticationService,
             IVersionUpdateService versionUpdateService,
             IAccountStorageService accountStorageService,
             ISyncJobService syncJobService,
+            IOptions<MailSyncOptions> syncOptions,
+            IConfiguration configuration,
             IBatchRestoreService? batchRestoreService = null)
         {
             _emailCoreService = emailCoreService;
@@ -31,6 +36,8 @@ namespace MailArchiver.Controllers
             _versionUpdateService = versionUpdateService;
             _accountStorageService = accountStorageService;
             _syncJobService = syncJobService;
+            _syncOptions = syncOptions.Value;
+            _configuration = configuration;
             _batchRestoreService = batchRestoreService;
         }
 
@@ -81,6 +88,18 @@ namespace MailArchiver.Controllers
 
             model.ShowDirectionSplits = _emailCoreService.ShowDirectionSplits;
             model.SelectablePeriods = _emailCoreService.SelectablePeriods;
+
+            // Sync window for the dashboard timeline: resolved per request from the live
+            // configuration, so a config change shows up on the next dashboard load.
+            var displayTimeZoneId = _configuration.GetValue<string>("TimeZone:DisplayTimeZoneId", "Etc/UCT");
+            if (SyncWindow.TryResolveWindow(_syncOptions.SyncWindowStart, _syncOptions.SyncWindowEnd, out var window)
+                && window.HasValue)
+            {
+                model.SyncWindow = window.Value;
+                model.SyncWindowTimeZoneId = displayTimeZoneId ?? "Etc/UCT";
+                model.IsWithinSyncWindow = SyncWindow.IsWithinWindow(
+                    DateTime.UtcNow, displayTimeZoneId, window.Value.Start, window.Value.End);
+            }
 
             return View(model);
         }
