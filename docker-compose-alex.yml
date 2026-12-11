@@ -15,6 +15,11 @@ services:
       - MailSync__SyncWindowStart=18:00
       - MailSync__SyncWindowEnd=20:00
       
+      # ── Enable automatic database maintenance ───────────
+      - DatabaseMaintenance__Enabled=true
+      - DatabaseMaintenance__DailyExecutionTime=01:00
+      - DatabaseMaintenance__TimeoutMinutes=30
+
       # ── Datenbankverbindung ─────────────────────────────
       # ⚠ Password unbedingt ändern (identisch mit POSTGRES_PASSWORD unten)
       - ConnectionStrings__DefaultConnection=Host=postgres;Database=MailArchiver;Username=mailuser;Password=${db_pwd};
@@ -57,7 +62,7 @@ services:
       - RawMessages__FileSystem__OrphanCleanupStartupDelaySeconds=300
 
       # ── REST API (read-only, Standard: aus) ─────────────
-      - Api__Enabled=false
+      - Api__Enabled=true
       - Api__AllowAttachmentDownloads=true
       - Api__AllowMessageDownloads=true
       - Api__EnableSwaggerUi=true
