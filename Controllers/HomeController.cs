@@ -140,7 +140,8 @@ namespace MailArchiver.Controllers
                 incoming = series.Emails.Select(e => e.Incoming),
                 outgoing = series.Emails.Select(e => e.Outgoing),
                 senderLabels = series.TopSenders.Select(s => s.EmailAddress),
-                senderCounts = series.TopSenders.Select(s => s.Count)
+                senderCounts = series.TopSenders.Select(s => s.Count),
+                senderTotal = series.SenderMailTotal
             });
         }
 

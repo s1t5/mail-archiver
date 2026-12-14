@@ -83,6 +83,13 @@ namespace MailArchiver.Models.ViewModels
 
         public List<EmailCountByPeriod> Emails { get; set; } = new();
         public List<EmailCountByAddress> TopSenders { get; set; } = new();
+
+        /// <summary>
+        /// All mail in the period and direction <see cref="TopSenders"/> were taken from, the
+        /// base of the share each sender is shown with. Null on a series cached before it was
+        /// carried; the page then falls back to the sum of the rows shown.
+        /// </summary>
+        public int? SenderMailTotal { get; set; }
     }
 
     /// <summary>

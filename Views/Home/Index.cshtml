@@ -28,6 +28,7 @@
         outgoing = Model.Series.Emails.Select(e => e.Outgoing),
         senderLabels = Model.Series.TopSenders.Select(s => s.EmailAddress),
         senderCounts = Model.Series.TopSenders.Select(s => s.Count),
+        senderTotal = Model.Series.SenderMailTotal,
         texts = new
         {
             incoming = Localizer["Incoming"].Value,
@@ -913,7 +914,13 @@
                                             const full = context.chart.fullSenderLabels || [];
                                             let label = full[context.dataIndex] || context.label || '';
                                             let value = context.parsed || 0;
-                                            let total = context.dataset.data.reduce((a, b) => a + b, 0);
+                                            // The share is of all mail in the period and direction,
+                                            // not only of the senders drawn. A series cached before
+                                            // that total was carried falls back to the drawn sum.
+                                            const senderTotal = context.chart.senderTotal;
+                                            let total = typeof senderTotal === 'number' && senderTotal > 0
+                                                ? senderTotal
+                                                : context.dataset.data.reduce((a, b) => a + b, 0);
                                             let percentage = total > 0 ? Math.round((value * 100) / total) : 0;
                                             return `${label}: ${value} (${percentage}%)`;
                                         }
@@ -923,6 +930,7 @@
                         }
                     });
                     topSendersChartInstance.fullSenderLabels = chartData.senderLabels;
+                    topSendersChartInstance.senderTotal = chartData.senderTotal;
                 }
             }
 
@@ -987,6 +995,7 @@
                     topSendersChartInstance.data.labels = data.senderLabels.map(shortenAddress);
                     topSendersChartInstance.data.datasets[0].data = data.senderCounts;
                     topSendersChartInstance.fullSenderLabels = data.senderLabels;
+                    topSendersChartInstance.senderTotal = data.senderTotal;
                     topSendersChartInstance.update();
                 }
 
