@@ -15,11 +15,11 @@ namespace MailArchiver.Tests.Services;
 /// </summary>
 public class TargetMailboxIndexTests
 {
-    private static TargetMailboxIndex NewIndex(string timeZoneId = "Etc/UCT")
+    private static TargetMailboxIndex NewIndex(string timeZoneId = "Etc/UTC")
         => new(new DateTimeHelper(Options.Create(new TimeZoneOptions { DisplayTimeZoneId = timeZoneId })));
 
     private static readonly DateTimeHelper TestDateTimeHelper =
-        new(Options.Create(new TimeZoneOptions { DisplayTimeZoneId = "Etc/UCT" }));
+        new(Options.Create(new TimeZoneOptions { DisplayTimeZoneId = "Etc/UTC" }));
 
     private static ArchivedEmail Row(string? messageId, string from, string to, string subject, DateTime sent)
         => new() { MessageId = messageId ?? string.Empty, From = from, To = to, Subject = subject, SentDate = sent };
@@ -315,7 +315,7 @@ public class TargetMailboxIndexTests
         var internalDate = new DateTimeOffset(2026, 6, 15, 10, 0, 0, TimeSpan.FromHours(2));
         var result = index.TimestampForEnvelope(null, internalDate);
 
-        // 10:00 at +02:00 is 08:00 UCT, and the display timezone here is Etc/UCT —
+        // 10:00 at +02:00 is 08:00 UTC, and the display timezone here is Etc/UTC —
         // the same conversion ToStoredTimestamp always applies.
         Assert.Equal(new DateTime(2026, 6, 15, 8, 0, 0), result);
         Assert.NotEqual(DateTime.MinValue, result);
@@ -330,7 +330,7 @@ public class TargetMailboxIndexTests
         var internalDate = new DateTimeOffset(2026, 6, 15, 18, 0, 0, TimeSpan.FromHours(2));
         var result = index.TimestampForEnvelope(envelopeDate, internalDate);
 
-        // The envelope date wins over INTERNALDATE; 10:00 at +02:00 is 08:00 UCT.
+        // The envelope date wins over INTERNALDATE; 10:00 at +02:00 is 08:00 UTC.
         Assert.Equal(new DateTime(2026, 6, 15, 8, 0, 0), result);
     }
 

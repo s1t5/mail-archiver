@@ -113,7 +113,7 @@ public class InternalDateResolverTests
     public void Resolve_WithoutChain_ConvertsSentDateOutOfTheDisplayTimeZone()
     {
         // SentDate is stored display-local and naive. Under Europe/Berlin in July the offset is
-        // +02:00, so 12:00 local is 10:00 UTC. A test under the shipped Etc/UCT default would
+        // +02:00, so 12:00 local is 10:00 UTC. A test under the shipped Etc/UTC default would
         // pass whether or not this conversion happens at all, and so proves nothing.
         var email = Row(new DateTime(2026, 7, 12, 12, 0, 0));
 
@@ -140,7 +140,7 @@ public class InternalDateResolverTests
             "Received: from mx by next with ESMTP id A; Sun, 12 Jul 2026 10:00:00 +0000");
         var withoutChain = Row(new DateTime(2026, 7, 12, 9, 0, 0));
 
-        var helper = Helper("Etc/UCT");
+        var helper = Helper("Etc/UTC");
 
         Assert.Equal(new DateTimeOffset(2026, 7, 12, 10, 0, 0, TimeSpan.Zero),
             InternalDateResolver.Resolve(withChain, helper).ToUniversalTime());
@@ -153,7 +153,7 @@ public class InternalDateResolverTests
     {
         // ReceivedDate is DateTime.UtcNow at archiving time (MailImporter), so it must not reach
         // INTERNALDATE by either branch. Both rows below carry an obviously wrong ReceivedDate.
-        var helper = Helper("Etc/UCT");
+        var helper = Helper("Etc/UTC");
 
         var withChain = InternalDateResolver.Resolve(
             Row(new DateTime(2026, 7, 12, 9, 0, 0),

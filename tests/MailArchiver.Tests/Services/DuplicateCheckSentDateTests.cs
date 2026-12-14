@@ -14,7 +14,7 @@ namespace MailArchiver.Tests.Services
     /// mail without a usable Message-ID depends on it.
     /// </para>
     /// <para>
-    /// The shipped default display timezone is <c>Etc/UCT</c>, under which several ways of
+    /// The shipped default display timezone is <c>Etc/UTC</c>, under which several ways of
     /// getting this wrong still happen to agree. These tests therefore use a non-UTC zone, which
     /// is the case the defect actually shows up in.
     /// </para>
@@ -67,7 +67,7 @@ namespace MailArchiver.Tests.Services
         [Fact]
         public void OldComparison_WouldHaveFallenOutsideTheWindow()
         {
-            var helper = Helper("Etc/UCT");
+            var helper = Helper("Etc/UTC");
             // A message sent at 14:00 in +02:00, i.e. 12:00 UTC.
             var sent = new DateTimeOffset(2026, 8, 28, 14, 0, 0, TimeSpan.FromHours(2));
 
@@ -85,7 +85,7 @@ namespace MailArchiver.Tests.Services
         [Fact]
         public void FixedComparison_MatchesOnTheDefaultTimeZone()
         {
-            var helper = Helper("Etc/UCT");
+            var helper = Helper("Etc/UTC");
             var sent = new DateTimeOffset(2026, 8, 28, 14, 0, 0, TimeSpan.FromHours(2));
 
             var stored = helper.ConvertToDisplayTimeZone(sent);

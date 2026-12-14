@@ -61,7 +61,7 @@ public class AuditExportServiceStaticTests
     [Fact]
     public void ToIso8601Utc_UtcTimeZone_PassThrough()
     {
-        var helper = CreateDateTimeHelper("Etc/UCT");
+        var helper = CreateDateTimeHelper("Etc/UTC");
         var display = new DateTime(2024, 7, 1, 12, 0, 0, DateTimeKind.Unspecified);
         Assert.Equal("2024-07-01T12:00:00Z", AuditExportService.ToIso8601Utc(display, helper));
     }

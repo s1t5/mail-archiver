@@ -137,7 +137,7 @@ services:
       - DeletionPolicy__DeletionAllowed=true
 
       # TimeZone Settings
-      - TimeZone__DisplayTimeZoneId=Etc/UCT
+      - TimeZone__DisplayTimeZoneId=Etc/UTC
 
       # Database Maintenance Settings (Optional)
       - DatabaseMaintenance__Enabled=false
@@ -227,7 +227,7 @@ networks:
 
 4. Če želite uporabiti avtentikacijo (kar se močno priporoča), definirajte `Authentication__Username` in `Authentication__Password`, ki se uporabljata za uporabnika administratorja.
 
-5. Prilagodite spremenljivo okolja `TimeZone__DisplayTimeZoneId`, da ustreza vašemu izbranemu časovnemu pasu (privzeto je "Etc/UCT"). Lahko uporabite katerikoli identifikator časovnega pasu IANA (npr. "Europe/Berlin", "Asia/Tokyo").
+5. Prilagodite spremenljivo okolja `TimeZone__DisplayTimeZoneId`, da ustreza vašemu izbranemu časovnemu pasu (privzeto je "Etc/UTC"). Lahko uporabite katerikoli identifikator časovnega pasu IANA (npr. "Europe/Berlin", "Asia/Tokyo").
 
 6. Po želji konfigurirajte spremenljivke okolja `Logging__LogLevel` za nadzor podrobnosti dnevnišnih zapisov aplikacije. Za razpoložljive možnosti poglejte spodaj razdelek Logging Settings.
 
@@ -470,7 +470,7 @@ Nastavitve za stran za izvoz revizijskih podatkov (samo za administratorje, dost
 - **Zaščita neupravičenega spreminjanja (Immutability protection):** Ko je `IsLocked = true`, sproživalec skladnosti baze podatkov (`prevent_locked_email_changes`) blokira KAKŠNO KOLI spremembo vrstice e-poštnega sporočila — zaščiteni so vsi stolpci, ne le seznam določenih polj. Edini iz exceptions stolpci sta `IsLocked` sama (tako da ostane mogoča odblokada za brisanje zaradi zadržanja in uporaba politike ob zagonu) in `FolderName` (tako da lahko IMAP sinhronizacija posodobi mapo, ko je e-poštno sporočilo premeščeno na strani strežnika). Zaščita je neodvisna od stolpcev (primerjava na podlagi JSONB) in samodejno zajema prihodnje dodajanja v shemo.
 
 ### 🕐 Nastavitve časovnih pasov {#timezone-settings}
-- `TimeZone__DisplayTimeZoneId`: Časovni pas, ki se uporablja za prikazovano časovnih žetonov e-pošte v uporabniškem vmesniku. Uporablja identifikatorje časovnih pasov IANA (npr. "Europe/Berlin", "Asia/Tokyo"). Privzeto je "Etc/UCT" zaradi združljivosti s starejšimi različicami. Ob uvozu e-pošte bodo časovni žetoni pret easy v ta časovni pas za namene prikazovanja.
+- `TimeZone__DisplayTimeZoneId`: Časovni pas, ki se uporablja za prikazovano časovnih žetonov e-pošte v uporabniškem vmesniku. Uporablja identifikatorje časovnih pasov IANA (npr. "Europe/Berlin", "Asia/Tokyo"). Privzeto je "Etc/UTC" zaradi združljivosti s starejšimi različicami. Ob uvozu e-pošte bodo časovni žetoni pret easy v ta časovni pas za namene prikazovanja.
 
 ### 🎉 Nastavitve ReleaseNotes (Splash zaslon za posodobitev različice) {#releasenotes-settings-version-update-splash-screen}
 - `ReleaseNotes__AppVersion`: String različice, ki ga ta instanca prijavi. Primerjava se izvaja s GitHub oznakami izdaj (release tags) in določa, ali obstaja novejša izdaja. Če je prazno, se changelog neuspešno vrne na verzijo kompilirane assemblies in se opozorilo o posodobitvi izklopi.

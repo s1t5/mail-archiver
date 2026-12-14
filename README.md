@@ -100,7 +100,7 @@ services:
       - Authentication__Password=secure123!
 
       # TimeZone Settings
-      - TimeZone__DisplayTimeZoneId=Etc/UCT
+      - TimeZone__DisplayTimeZoneId=Etc/UTC
     ports:
       - "5000:5000"
     networks:
@@ -138,7 +138,7 @@ networks:
 
 4. Definie a `Authentication__Username` and `Authentication__Password` which is used for the admin user.
 
-5. Adjust the `TimeZone__DisplayTimeZoneId` environment variable to match your preferred timezone (default is "Etc/UCT"). You can use any IANA timezone identifier (e.g., "Europe/Berlin", "Asia/Tokyo").
+5. Adjust the `TimeZone__DisplayTimeZoneId` environment variable to match your preferred timezone (default is "Etc/UTC"). You can use any IANA timezone identifier (e.g., "Europe/Berlin", "Asia/Tokyo").
 
 6. Configure a reverse proxy of your choice with https to secure access to the application. 
 

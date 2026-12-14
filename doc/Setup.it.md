@@ -137,7 +137,7 @@ services:
       - DeletionPolicy__DeletionAllowed=true
 
       # TimeZone Settings
-      - TimeZone__DisplayTimeZoneId=Etc/UCT
+      - TimeZone__DisplayTimeZoneId=Etc/UTC
 
       # Database Maintenance Settings (Optional)
       - DatabaseMaintenance__Enabled=false
@@ -227,7 +227,7 @@ networks:
 
 4. Se desideri utilizzare l'autenticazione (scelta fortemente raccomandata), definisci un `Authentication__Username` e `Authentication__Password` che viene utilizzato per l'utente admin.
 
-5. Regola la variabile d'ambiente `TimeZone__DisplayTimeZoneId` per corrispondere al tuo fuso orario preferito (il valore predefinito è "Etc/UCT"). Puoi utilizzare qualsiasi identificatore di fuso orario IANA (ad es. "Europe/Berlin", "Asia/Tokyo").
+5. Regola la variabile d'ambiente `TimeZone__DisplayTimeZoneId` per corrispondere al tuo fuso orario preferito (il valore predefinito è "Etc/UTC"). Puoi utilizzare qualsiasi identificatore di fuso orario IANA (ad es. "Europe/Berlin", "Asia/Tokyo").
 
 6. Opzionalmente, configura le variabili d'ambiente `Logging__LogLevel` per controllare la verbosità dei log dell'applicazione. Consulta la sezione Logging Settings qui sotto per le opzioni disponibili.
 
@@ -467,7 +467,7 @@ Impostazioni per la pagina di esportazione dei dati del Registro di controllo (s
 - **Protezione dell'immutabilità:** Quando `IsLocked = true`, il database compliance trigger (`prevent_locked_email_changes`) blocca QUALSIASI modifica alla riga dell'email — tutte le colonne sono protette, non solo un elenco di campi fissi. Le uniche colonne esenti sono `IsLocked` stessa (per consentire lo sblocco per l'eliminazione per Conservazione e l'applicazione della policy all'avvio) e `FolderName` (per consentire la Sincronizzazione IMAP di aggiornare la Cartella quando un'email viene spostata lato server). La protezione è indipendente dalle colonne (confronto basato su JSONB) e copre automaticamente futuri inserimenti nello schema.
 
 ### 🕐 Impostazioni TimeZone {#timezone-settings}
-- `TimeZone__DisplayTimeZoneId`: La zona temporale utilizzata per visualizzare i timestamp delle email nell'interfaccia utente. Utilizza gli identificatori della zona temporale IANA (ad es. "Europe/Berlin", "Asia/Tokyo"). Il valore predefinito è "Etc/UCT" per la compatibilità con le versioni precedenti. Durante l'importazione, i timestamp delle email verranno convertiti in questa zona temporale per fini di visualizzazione.
+- `TimeZone__DisplayTimeZoneId`: La zona temporale utilizzata per visualizzare i timestamp delle email nell'interfaccia utente. Utilizza gli identificatori della zona temporale IANA (ad es. "Europe/Berlin", "Asia/Tokyo"). Il valore predefinito è "Etc/UTC" per la compatibilità con le versioni precedenti. Durante l'importazione, i timestamp delle email verranno convertiti in questa zona temporale per fini di visualizzazione.
 
 ### 🎉 Impostazioni ReleaseNotes (Schermata di aggiornamento versione) {#releasenotes-settings-version-update-splash-screen}
 - `ReleaseNotes__AppVersion`: La stringa della versione che questa istanza riporta. Viene confrontata con i tag di rilascio di GitHub e decide se esiste un rilascio più recente. Quando è vuota, il changelog ripiega sulla versione dell'assembly compilato e l'indicazione di aggiornamento rimane disattivata.

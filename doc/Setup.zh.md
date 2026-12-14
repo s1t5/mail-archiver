@@ -137,7 +137,7 @@ services:
       - DeletionPolicy__DeletionAllowed=true
 
       # TimeZone Settings
-      - TimeZone__DisplayTimeZoneId=Etc/UCT
+      - TimeZone__DisplayTimeZoneId=Etc/UTC
 
       # Database Maintenance Settings (Optional)
       - DatabaseMaintenance__Enabled=false
@@ -227,7 +227,7 @@ networks:
 
 4. 如果您想使用身份验证（强烈建议），请定义用于管理员用户的 `Authentication__Username` 和 `Authentication__Password`。
 
-5. 调整 `TimeZone__DisplayTimeZoneId` 环境变量以匹配您偏好的时区（默认为 "Etc/UCT"）。您可以使用任何 IANA 时区标识符（例如 "Europe/Berlin"、"Asia/Tokyo"）。
+5. 调整 `TimeZone__DisplayTimeZoneId` 环境变量以匹配您偏好的时区（默认为 "Etc/UTC"）。您可以使用任何 IANA 时区标识符（例如 "Europe/Berlin"、"Asia/Tokyo"）。
 
 6. （可选）配置 `Logging__LogLevel` 环境变量以控制应用程序日志的详细程度。有关可用选项，请参阅下方的 Logging Settings 部分。
 
@@ -473,7 +473,7 @@ docker compose restart
 - **不可变性保护：** 当 `IsLocked = true` 时，数据库合规触发器 (`prevent_locked_email_changes`) 会阻止对电子邮件行的任何修改 —— 所有列都受到保护，而不仅仅是固定的字段列表。唯一的例外列是 `IsLocked` 本身（以便在保留删除和启动策略应用时进行解锁）以及 `FolderName`（以便在服务器端移动电子邮件时，IMAP 同步可以更新文件夹）。该保护与列无关（基于 JSONB 的比较），并会自动涵盖未来新增的模式。
 
 ### 🕐 时区设置 {#timezone-settings}
-- `TimeZone__DisplayTimeZoneId`: 用于在 UI 中显示电子邮件时间戳的时区。使用 IANA 时区标识符（例如 "Europe/Berlin"、"Asia/Tokyo"）。为了向后兼容，默认值为 "Etc/UCT"。导入电子邮件时，时间戳将被转换为此时区以用于显示。
+- `TimeZone__DisplayTimeZoneId`: 用于在 UI 中显示电子邮件时间戳的时区。使用 IANA 时区标识符（例如 "Europe/Berlin"、"Asia/Tokyo"）。为了向后兼容，默认值为 "Etc/UTC"。导入电子邮件时，时间戳将被转换为此时区以用于显示。
 
 ### 🎉 ReleaseNotes Settings (Version Update Splash Screen) {#releasenotes-settings-version-update-splash-screen}
 - `ReleaseNotes__AppVersion`: 此实例报告的版本字符串。它会与 GitHub release 标签进行匹配，以决定是否存在更新的版本。当为空时，更新日志将回退到编译后的程序集版本，且更新提示将保持关闭状态。

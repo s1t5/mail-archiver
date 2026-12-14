@@ -45,7 +45,7 @@ public class AuditExportServiceIntegrationTests
             .ConfigureWarnings(w => w.Ignore(Microsoft.EntityFrameworkCore.Diagnostics.RelationalEventId.PendingModelChangesWarning)));
         services.AddScoped<IAccessLogService, AccessLogService>();
         services.AddSingleton<IOptions<TimeZoneOptions>>(_ =>
-            Options.Create(new TimeZoneOptions { DisplayTimeZoneId = "Etc/UCT" }));
+            Options.Create(new TimeZoneOptions { DisplayTimeZoneId = "Etc/UTC" }));
         var provider = services.BuildServiceProvider();
 
         var service = new AuditExportService(

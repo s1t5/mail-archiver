@@ -137,7 +137,7 @@ services:
       - DeletionPolicy__DeletionAllowed=true
 
       # TimeZone Settings
-      - TimeZone__DisplayTimeZoneId=Etc/UCT
+      - TimeZone__DisplayTimeZoneId=Etc/UTC
 
       # Database Maintenance Settings (Optional)
       - DatabaseMaintenance__Enabled=false
@@ -227,7 +227,7 @@ networks:
 
 4. Se você quiser usar autenticação (o que é fortemente recomendado), defina um `Authentication__Username` e `Authentication__Password` que é usado para o usuário admin.
 
-5. Ajuste a variável de ambiente `TimeZone__DisplayTimeZoneId` para corresponder ao seu fuso horário preferido (o padrão é "Etc/UCT"). Você pode usar qualquer identificador de fuso horário IANA (ex: "Europe/Berlin", "Asia/Tokyo").
+5. Ajuste a variável de ambiente `TimeZone__DisplayTimeZoneId` para corresponder ao seu fuso horário preferido (o padrão é "Etc/UTC"). Você pode usar qualquer identificador de fuso horário IANA (ex: "Europe/Berlin", "Asia/Tokyo").
 
 6. Opcionalmente, configure as variáveis de ambiente `Logging__LogLevel` para controlar a verbosidade dos logs da aplicação. Consulte a seção de Configurações de Logging abaixo para opções disponíveis.
 
@@ -467,7 +467,7 @@ Configurações para a página de exportação de dados de Registro de auditoria
 - **Proteção de Imutabilidade:** Quando `IsLocked = true`, o gatilho de conformidade do banco de dados (`prevent_locked_email_changes`) bloqueia QUALQUER modificação na linha do e-mail — todas as colunas são protegidas, não apenas uma lista fixa de campos. As únicas colunas isentas são a própria `IsLocked` (para que o desbloqueio para exclusão de Retenção e aplicação de política de inicialização permaneça possível) e `FolderName` (para que a Sincronização IMAP possa atualizar a Pasta quando um e-mail é movido no lado do servidor). A proteção é agnóstica à coluna (comparação baseada em JSONB) e cobre automaticamente futuras adições ao esquema.
 
 ### 🕐 Configurações de TimeZone {#timezone-settings}
-- `TimeZone__DisplayTimeZoneId`: O fuso horário usado para exibir carimbos de data/hora de e-mails na UI. Usa identificadores de fuso horário IANA (ex: "Europe/Berlin", "Asia/Tokyo"). O padrão é "Etc/UCT" para compatibilidade reversa. Ao importar e-mails, os carimbos de data/hora serão convertidos para este fuso horário para fins de exibição.
+- `TimeZone__DisplayTimeZoneId`: O fuso horário usado para exibir carimbos de data/hora de e-mails na UI. Usa identificadores de fuso horário IANA (ex: "Europe/Berlin", "Asia/Tokyo"). O padrão é "Etc/UTC" para compatibilidade reversa. Ao importar e-mails, os carimbos de data/hora serão convertidos para este fuso horário para fins de exibição.
 
 ### 🎉 Configurações de ReleaseNotes (Tela de Splash de Atualização de Versão) {#releasenotes-settings-version-update-splash-screen}
 - `ReleaseNotes__AppVersion`: A string de versão que esta instância reporta. Ela é comparada com as tags de release do GitHub e decide se existe uma versão mais recente. Quando vazia, o changelog recorre à versão do assembly compilado e o aviso de atualização permanece desligado.

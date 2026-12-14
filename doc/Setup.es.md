@@ -137,7 +137,7 @@ services:
       - DeletionPolicy__DeletionAllowed=true
 
       # TimeZone Settings
-      - TimeZone__DisplayTimeZoneId=Etc/UCT
+      - TimeZone__DisplayTimeZoneId=Etc/UTC
 
       # Database Maintenance Settings (Optional)
       - DatabaseMaintenance__Enabled=false
@@ -227,7 +227,7 @@ networks:
 
 4. Si desea utilizar la autenticación (lo cual se recomienda encarecidamente), defina un `Authentication__Username` y `Authentication__Password` que se utilizará para el usuario administrador.
 
-5. Ajuste la variable de entorno `TimeZone__DisplayTimeZoneId` para que coincida con su zona horaria preferida (por defecto es "Etc/UCT"). Puede utilizar cualquier identificador de zona horaria IANA (p. ej., "Europe/Berlin", "Asia/Tokyo").
+5. Ajuste la variable de entorno `TimeZone__DisplayTimeZoneId` para que coincida con su zona horaria preferida (por defecto es "Etc/UTC"). Puede utilizar cualquier identificador de zona horaria IANA (p. ej., "Europe/Berlin", "Asia/Tokyo").
 
 6. Opcionalmente, configure las variables de entorno `Logging__LogLevel` para controlar la verbosidad de los registros de la aplicación. Consulte la sección Logging Settings a continuación para conocer las opciones disponibles.
 
@@ -473,7 +473,7 @@ Configuración para la página de exportación de datos de Registro de auditorí
 - **Protección de inmutabilidad:** Cuando `IsLocked = true`, el disparador de cumplimiento de la base de datos (`prevent_locked_email_changes`) bloquea CUALQUIER modificación de la fila de correo electrónico: todas las columnas están protegidas, no solo una lista de campos fijos. Las únicas columnas exentas son `IsLocked` en sí misma (para que el desbloqueo para la eliminación por Retención y la aplicación de la política de inicio siga siendo posible) y `FolderName` (para que la Sincronización IMAP pueda actualizar la Carpeta cuando un correo electrónico se mueve en el servidor). La protección es agnóstica a la columna (comparación basada en JSONB) y cubre automáticamente futuras adiciones al esquema.
 
 ### 🕐 Configuración de la zona horaria {#timezone-settings}
-- `TimeZone__DisplayTimeZoneId`: La zona horaria utilizada para mostrar las marcas de tiempo de los correos electrónicos en la interfaz de usuario. Utiliza identificadores de zona horaria IANA (por ejemplo, "Europe/Berlin", "Asia/Tokyo"). El valor predeterminado es "Etc/UCT" para compatibilidad con versiones anteriores. Al importar correos electrónicos, las marcas de tiempo se convertirán a esta zona horaria para fines de visualización.
+- `TimeZone__DisplayTimeZoneId`: La zona horaria utilizada para mostrar las marcas de tiempo de los correos electrónicos en la interfaz de usuario. Utiliza identificadores de zona horaria IANA (por ejemplo, "Europe/Berlin", "Asia/Tokyo"). El valor predeterminado es "Etc/UTC" para compatibilidad con versiones anteriores. Al importar correos electrónicos, las marcas de tiempo se convertirán a esta zona horaria para fines de visualización.
 
 ### 🎉 Configuración de ReleaseNotes (Pantalla de bienvenida de actualización de versión) {#releasenotes-settings-version-update-splash-screen}
 - `ReleaseNotes__AppVersion`: La cadena de versión que informa esta instancia. Se compara con las etiquetas de lanzamiento de GitHub y decide si existe un lanzamiento más reciente. Cuando está vacío, el registro de cambios recurre a la versión del ensamblado compilado y el aviso de actualización permanece desactivado.

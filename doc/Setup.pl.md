@@ -137,7 +137,7 @@ services:
       - DeletionPolicy__DeletionAllowed=true
 
       # TimeZone Settings
-      - TimeZone__DisplayTimeZoneId=Etc/UCT
+      - TimeZone__DisplayTimeZoneId=Etc/UTC
 
       # Database Maintenance Settings (Optional)
       - DatabaseMaintenance__Enabled=false
@@ -227,7 +227,7 @@ networks:
 
 4. Jeśli chcesz używać uwierzytelniania (co jest zdecydowanie zalecane), zdefiniuj `Authentication__Username` i `Authentication__Password`, które jest używane dla użytkownika administratora.
 
-5. Dostosuj zmienną środowiskową `TimeZone__DisplayTimeZoneId`, aby pasowała do preferowanej strefy czasowej (domyślnie jest to "Etc/UCT"). Możesz użyć dowolnego identyfikatora strefy czasowej IANA (np. "Europe/Berlin", "Asia/Tokyo").
+5. Dostosuj zmienną środowiskową `TimeZone__DisplayTimeZoneId`, aby pasowała do preferowanej strefy czasowej (domyślnie jest to "Etc/UTC"). Możesz użyć dowolnego identyfikatora strefy czasowej IANA (np. "Europe/Berlin", "Asia/Tokyo").
 
 6. Opcjonalnie skonfiguruj zmienne środowiskowe `Logging__LogLevel`, aby kontrolować szczegółowość logów aplikacji. Więcej opcji znajduje się w sekcji Logging Settings poniżej.
 
@@ -474,7 +474,7 @@ Ustawienia dla strony eksportu danych audytowych (tylko dla administratorów, do
 - **Ochrona niezmienności:** Gdy `IsLocked = true`, wyzwalacz zgodności bazy danych (`prevent_locked_email_changes`) blokuje KAŻDĄ modyfikację wiersza e-mail — wszystkie kolumny są chronione, a nie tylko stała lista pól. Jedynymi zwolnionymi kolumnami są `IsLocked` (aby odblokowanie w celu usunięcia w ramach Przechowywania i zastosowania polityki przy starcie pozostało możliwe) oraz `FolderName` (aby Synchronizacja IMAP mogła zaktualizować Folder, gdy e-mail zostanie przeniesiony po stronie serwera). Ochrona jest niezależna od kolumn (oparta na porównywaniu JSONB) i automatycznie obejmuje przyszłe zmiany schematu.
 
 ### 🕐 Ustawienia TimeZone {#timezone-settings}
-- `TimeZone__DisplayTimeZoneId`: Strefa czasowa używana do wyświetlania znaczników czasu e-maili w interfejsie użytkownika. Używa identyfikatorów stref czasowych IANA (np. "Europe/Berlin", "Asia/Tokyo"). Domyślną wartością jest "Etc/UCT" w celu zachowania wstecznej kompatybilności. Podczas importowania e-maili znaczniki czasu zostaną skonwertowane na tę strefę czasową w celach wyświetlania.
+- `TimeZone__DisplayTimeZoneId`: Strefa czasowa używana do wyświetlania znaczników czasu e-maili w interfejsie użytkownika. Używa identyfikatorów stref czasowych IANA (np. "Europe/Berlin", "Asia/Tokyo"). Domyślną wartością jest "Etc/UTC" w celu zachowania wstecznej kompatybilności. Podczas importowania e-maili znaczniki czasu zostaną skonwertowane na tę strefę czasową w celach wyświetlania.
 
 ### 🎉 Ustawienia ReleaseNotes (Ekran powitalny aktualizacji wersji) {#releasenotes-settings-version-update-splash-screen}
 - `ReleaseNotes__AppVersion`: Ciąg znaków wersji, który raportuje ta instancja. Jest on porównywany z tagami wersji w GitHub i decyduje o tym, czy istnieje nowsza wersja. Gdy jest pusty, dziennik zmian (changelog) powraca do wersji skompilowanego zestawu (assembly), a wskazówka aktualizacji pozostaje wyłączona.
