@@ -48,6 +48,12 @@ namespace MailArchiver.Services.Smtp
                 return;
             }
 
+            if (_options.RequireAuthentication && string.IsNullOrWhiteSpace(_options.Username))
+            {
+                _logger.LogWarning(
+                    "SMTP ingest: RequireAuthentication is enabled but no Username is configured; every AUTH attempt will be rejected.");
+            }
+
             var endpointLabels = _options.Endpoints
                 .Select(e => $"{e.Address}:{e.Port}")
                 .ToList();
@@ -91,7 +97,7 @@ namespace MailArchiver.Services.Smtp
         {
             var builder = new SmtpServerOptionsBuilder()
                 .ServerName("mail-archiver")
-                .MaxMessageSize(_options.MaxMessageSizeMb * 1024 * 1024, MaxMessageSizeHandling.Strict);
+                .MaxMessageSize((int)Math.Min((long)_options.MaxMessageSizeMb * 1024 * 1024, int.MaxValue), MaxMessageSizeHandling.Strict);
 
             foreach (var endpoint in _options.Endpoints)
             {

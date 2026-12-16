@@ -167,9 +167,11 @@ mailarchiver.internal   encrypt
 
 ## 🔒 Security Notes
 
-- Bind the listener to `127.0.0.1` or an internal interface and restrict access
-  with your firewall or container network. The listener does not expose a remote
-  IP allowlist.
+- Bind the listener to `127.0.0.1` or an internal interface. The listener does not
+  expose a remote IP allowlist, so the network around it is the access control.
+- Add a firewall in front of the application as a second layer: restrict the
+  listening port to the MTA's address or network with a host firewall, a container
+  network policy or a firewall rule on the path, so no other host can reach it.
 - Use a certificate (STARTTLS or implicit TLS) and enable
   `RequireAuthentication` when the MTA connects over an untrusted network.
 - The listener only accepts mail. It never opens outbound connections and never
