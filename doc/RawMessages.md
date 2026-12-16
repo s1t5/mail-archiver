@@ -41,6 +41,7 @@ a reconstruction without inspecting the bytes:
 | `X-Raw-Message-Source: imap` | Exact copy from the IMAP server (`BODY[]` as delivered). |
 | `X-Raw-Message-Source: graph` | Exact copy, the MIME content Exchange returned. |
 | `X-Raw-Message-Source: eml-file` | Exact copy, the content of the imported `.eml` file. |
+| `X-Raw-Message-Source: smtp` | Exact copy of the SMTP `DATA` bytes received by the [SMTP ingest](SmtpIngest.md) listener. |
 | `X-Raw-Message-Source: serialized` | Parsed message written back out. Identical except line endings are CRLF (MBox import, IMAP recovery fetch). |
 | `X-Raw-Message-Sha256` | SHA-256 of the stored original. |
 | `X-Raw-Message-Reconstructed: true` | No original stored; the message was rebuilt. No checksum header. |

@@ -180,6 +180,7 @@ nav:
       - Mail Synchronization: Synchronization.md
       - CLI Commands: CLI.md
       - Web Import (EML / MBox): Import-EML-MBox.md
+      - SMTP Ingest: SmtpIngest.md
       - Rate Limit Handling: RateLimitHandling.md
   - Working with the Archive:
       - Mail Search: Search.md

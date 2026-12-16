@@ -27,6 +27,8 @@ namespace MailArchiver.Data
         public DbSet<ApiKey> ApiKeys { get; set; }
         public DbSet<AuditExportJob> AuditExportJobs { get; set; }
         public DbSet<DashboardStatsCache> DashboardStatsCaches { get; set; }
+        public DbSet<SmtpRecipientMapping> SmtpRecipientMappings { get; set; }
+        public DbSet<SmtpDelivery> SmtpDeliveries { get; set; }
 
         /// <summary>
         /// Used by design-time and unit tests that construct the context without a configured
@@ -693,6 +695,44 @@ namespace MailArchiver.Data
             modelBuilder.Entity<AuditExportJob>()
                 .HasIndex(j => j.Status)
                 .HasDatabaseName("IX_AuditExportJobs_Status");
+
+            // SMTP ingest recipient mappings and delivery log
+            modelBuilder.Entity<SmtpRecipientMapping>()
+                .Property(m => m.Kind)
+                .HasConversion<string>()
+                .HasMaxLength(20);
+
+            modelBuilder.Entity<SmtpRecipientMapping>()
+                .HasIndex(m => m.Pattern)
+                .IsUnique()
+                .HasDatabaseName("IX_SmtpRecipientMappings_Pattern");
+
+            modelBuilder.Entity<SmtpRecipientMapping>()
+                .HasOne(m => m.MailAccount)
+                .WithMany()
+                .HasForeignKey(m => m.MailAccountId)
+                .OnDelete(DeleteBehavior.SetNull);
+
+            modelBuilder.Entity<SmtpRecipientMapping>()
+                .HasOne(m => m.OwnerUser)
+                .WithMany()
+                .HasForeignKey(m => m.OwnerUserId)
+                .OnDelete(DeleteBehavior.SetNull);
+
+            modelBuilder.Entity<SmtpDelivery>()
+                .Property(d => d.Result)
+                .HasConversion<string>()
+                .HasMaxLength(20);
+
+            modelBuilder.Entity<SmtpDelivery>()
+                .HasIndex(d => d.ReceivedAt)
+                .HasDatabaseName("IX_SmtpDeliveries_ReceivedAt");
+
+            modelBuilder.Entity<SmtpDelivery>()
+                .HasOne<MailAccount>()
+                .WithMany()
+                .HasForeignKey(d => d.MailAccountId)
+                .OnDelete(DeleteBehavior.SetNull);
         }
     }
 }

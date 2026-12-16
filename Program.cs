@@ -151,6 +151,10 @@ builder.Services.Configure<UploadOptions>(
 builder.Services.Configure<LocalImportOptions>(
     builder.Configuration.GetSection(LocalImportOptions.LocalImport));
 
+// Add SMTP ingest options (push-based mail ingestion from an upstream MTA, opt-in)
+builder.Services.Configure<SmtpIngestOptions>(
+    builder.Configuration.GetSection(SmtpIngestOptions.SectionName));
+
 // Add Selection Options
 builder.Services.Configure<SelectionOptions>(
     builder.Configuration.GetSection("Selection"));
@@ -598,6 +602,16 @@ builder.Services.AddScoped<MailArchiver.Services.Core.EmailCoreService>();
 builder.Services.AddScoped<MailArchiver.Services.Providers.ImapEmailService>();
 builder.Services.AddScoped<MailArchiver.Services.Providers.ImportEmailService>();
 builder.Services.AddScoped<MailArchiver.Services.Factories.ProviderEmailServiceFactory>();
+
+// SMTP ingest: listener, message store, recipient filter and mapping services
+builder.Services.AddScoped<MailArchiver.Services.Smtp.SmtpAccountProvisioner>();
+builder.Services.AddScoped<MailArchiver.Services.Smtp.SmtpRecipientResolver>();
+builder.Services.AddSingleton<MailArchiver.Services.Smtp.SmtpIngestStatus>();
+builder.Services.AddSingleton<MailArchiver.Services.Smtp.SmtpMessageStore>();
+builder.Services.AddSingleton<MailArchiver.Services.Smtp.SmtpRecipientFilter>();
+builder.Services.AddSingleton<MailArchiver.Services.Smtp.SmtpIngestService>();
+builder.Services.AddHostedService(provider =>
+    provider.GetRequiredService<MailArchiver.Services.Smtp.SmtpIngestService>());
 
 // In-memory cache for dashboard statistics (TTL via Dashboard:CacheSeconds).
 // The cache is keyed per account-assignment set, so a SizeLimit caps how many of those

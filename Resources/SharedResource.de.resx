@@ -3913,4 +3913,166 @@
   <data name="DeletionReasonTooLong" xml:space="preserve">
     <value>Die Begründung darf höchstens {0} Zeichen lang sein.</value>
   </data>
+  <data name="SmtpIngest" xml:space="preserve">
+    <value>SMTP-Ingest</value>
+  </data>
+  <data name="SmtpIngestIntro" xml:space="preserve">
+    <value>Nimmt Mails an, die ein vorgeschalteter MTA per SMTP zustellt, und archiviert sie in den zugeordneten Konten. Der Listener versendet selbst keine Mails.</value>
+  </data>
+  <data name="SmtpIngestStatus" xml:space="preserve">
+    <value>Status</value>
+  </data>
+  <data name="SmtpIngestRunning" xml:space="preserve">
+    <value>Aktiv</value>
+  </data>
+  <data name="SmtpIngestStopped" xml:space="preserve">
+    <value>Inaktiv</value>
+  </data>
+  <data name="SmtpIngestDisabledHint" xml:space="preserve">
+    <value>SMTP-Ingest ist in der Konfiguration ausgeschaltet. SmtpIngest:Enabled aktivieren, einen Endpunkt konfigurieren und die Anwendung neu starten.</value>
+  </data>
+  <data name="SmtpIngestEndpoints" xml:space="preserve">
+    <value>Endpunkte</value>
+  </data>
+  <data name="SmtpIngestAccepted" xml:space="preserve">
+    <value>Angenommen</value>
+  </data>
+  <data name="SmtpIngestStored" xml:space="preserve">
+    <value>Gespeichert</value>
+  </data>
+  <data name="SmtpIngestDuplicate" xml:space="preserve">
+    <value>Duplikate</value>
+  </data>
+  <data name="SmtpIngestUnmapped" xml:space="preserve">
+    <value>Ohne Zuordnung</value>
+  </data>
+  <data name="SmtpIngestFailed" xml:space="preserve">
+    <value>Fehlgeschlagen</value>
+  </data>
+  <data name="SmtpIngestLastReceived" xml:space="preserve">
+    <value>Zuletzt empfangen</value>
+  </data>
+  <data name="SmtpIngestLastError" xml:space="preserve">
+    <value>Letzter Fehler</value>
+  </data>
+  <data name="SmtpIngestMappings" xml:space="preserve">
+    <value>Empfänger-Regeln</value>
+  </data>
+  <data name="SmtpIngestAddMapping" xml:space="preserve">
+    <value>Regel hinzufügen</value>
+  </data>
+  <data name="SmtpIngestEditMapping" xml:space="preserve">
+    <value>Regel bearbeiten</value>
+  </data>
+  <data name="SmtpIngestNoMappings" xml:space="preserve">
+    <value>Noch keine Empfänger-Regeln angelegt.</value>
+  </data>
+  <data name="SmtpIngestPattern" xml:space="preserve">
+    <value>Muster</value>
+  </data>
+  <data name="SmtpIngestPatternHelp" xml:space="preserve">
+    <value>Exakte Adresse (alice@example.org) oder Domain-Regel (@example.org).</value>
+  </data>
+  <data name="SmtpIngestKind" xml:space="preserve">
+    <value>Art</value>
+  </data>
+  <data name="SmtpIngestKindAccount" xml:space="preserve">
+    <value>An Konto zustellen</value>
+  </data>
+  <data name="SmtpIngestKindAutoProvision" xml:space="preserve">
+    <value>Konto automatisch anlegen</value>
+  </data>
+  <data name="SmtpIngestKindHeaderRouting" xml:space="preserve">
+    <value>Nach Headern verteilen</value>
+  </data>
+  <data name="SmtpIngestTarget" xml:space="preserve">
+    <value>Zielkonto</value>
+  </data>
+  <data name="SmtpIngestTargetHelp" xml:space="preserve">
+    <value>Konto für "An Konto zustellen", optionales Fallback für "Nach Headern verteilen".</value>
+  </data>
+  <data name="SmtpIngestOwner" xml:space="preserve">
+    <value>Besitzer</value>
+  </data>
+  <data name="SmtpIngestOwnerHelp" xml:space="preserve">
+    <value>Optionaler Benutzer, der Zugriff auf ein automatisch angelegtes Konto erhält.</value>
+  </data>
+  <data name="SmtpIngestEnabled" xml:space="preserve">
+    <value>Aktiv</value>
+  </data>
+  <data name="SmtpIngestDisabled" xml:space="preserve">
+    <value>Inaktiv</value>
+  </data>
+  <data name="SmtpIngestActions" xml:space="preserve">
+    <value>Aktionen</value>
+  </data>
+  <data name="SmtpIngestDeleteConfirm" xml:space="preserve">
+    <value>Diese Regel löschen?</value>
+  </data>
+  <data name="SmtpIngestDeliveries" xml:space="preserve">
+    <value>Letzte Zustellungen</value>
+  </data>
+  <data name="SmtpIngestNoDeliveries" xml:space="preserve">
+    <value>Noch keine Zustellungen aufgezeichnet.</value>
+  </data>
+  <data name="SmtpIngestTime" xml:space="preserve">
+    <value>Zeit</value>
+  </data>
+  <data name="SmtpIngestFrom" xml:space="preserve">
+    <value>Von</value>
+  </data>
+  <data name="SmtpIngestTo" xml:space="preserve">
+    <value>An</value>
+  </data>
+  <data name="SmtpIngestResult" xml:space="preserve">
+    <value>Ergebnis</value>
+  </data>
+  <data name="SmtpIngestAccount" xml:space="preserve">
+    <value>Konto</value>
+  </data>
+  <data name="SmtpIngestDetail" xml:space="preserve">
+    <value>Details</value>
+  </data>
+  <data name="SmtpIngestResultStored" xml:space="preserve">
+    <value>Gespeichert</value>
+  </data>
+  <data name="SmtpIngestResultDuplicate" xml:space="preserve">
+    <value>Duplikat</value>
+  </data>
+  <data name="SmtpIngestResultUnmapped" xml:space="preserve">
+    <value>Ohne Zuordnung</value>
+  </data>
+  <data name="SmtpIngestResultFailed" xml:space="preserve">
+    <value>Fehlgeschlagen</value>
+  </data>
+  <data name="SmtpIngestSaved" xml:space="preserve">
+    <value>Regel gespeichert.</value>
+  </data>
+  <data name="SmtpIngestDeleted" xml:space="preserve">
+    <value>Regel gelöscht.</value>
+  </data>
+  <data name="SmtpIngestPatternInvalid" xml:space="preserve">
+    <value>Exakte Adresse oder Domain-Regel mit @ eingeben.</value>
+  </data>
+  <data name="SmtpIngestPatternExists" xml:space="preserve">
+    <value>Für dieses Muster gibt es bereits eine Regel.</value>
+  </data>
+  <data name="SmtpIngestAccountRequired" xml:space="preserve">
+    <value>Vorhandenes Konto auswählen.</value>
+  </data>
+  <data name="SmtpIngestAutoProvisionDomainOnly" xml:space="preserve">
+    <value>Automatisches Anlegen braucht eine Domain-Regel (@example.org).</value>
+  </data>
+  <data name="SmtpIngestHeaderRoutingExactOnly" xml:space="preserve">
+    <value>Nach Headern verteilen braucht eine exakte Adresse, keine Domain-Regel.</value>
+  </data>
+  <data name="SmtpIngestOwnerInvalid" xml:space="preserve">
+    <value>Vorhandenen Benutzer auswählen.</value>
+  </data>
+  <data name="SmtpIngestNone" xml:space="preserve">
+    <value>Keine</value>
+  </data>
+  <data name="SmtpIngestMappingHelp" xml:space="preserve">
+    <value>Eine Regel ordnet einen Empfänger einem oder mehreren Archivkonten zu. Exakte Regeln gehen vor Domain-Regeln.</value>
+  </data>
 </root>
