@@ -3885,4 +3885,16 @@
   <data name="InvoicePreviewNotice" xml:space="preserve">
     <value>Belső PDF-nézet, nem a jogilag irányadó eredeti. Kizárólag a beküldött XML-fájl irányadó.</value>
   </data>
+  <data name="DeletionReason" xml:space="preserve">
+    <value>Törlés oka</value>
+  </data>
+  <data name="DeletionReasonPlaceholder" xml:space="preserve">
+    <value>Miért törli ezeket az e-maileket?</value>
+  </data>
+  <data name="DeletionReasonRequired" xml:space="preserve">
+    <value>Adja meg a törlés okát.</value>
+  </data>
+  <data name="DeletionReasonTooLong" xml:space="preserve">
+    <value>Az ok legfeljebb {0} karakter lehet.</value>
+  </data>
 </root>

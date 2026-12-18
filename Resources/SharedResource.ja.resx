@@ -3886,4 +3886,16 @@
   <data name="InvoicePreviewNotice" xml:space="preserve">
     <value>内部PDF表示であり、法的に有効な原本ではありません。送信された XML ファイルが原本です。</value>
   </data>
+  <data name="DeletionReason" xml:space="preserve">
+    <value>削除理由</value>
+  </data>
+  <data name="DeletionReasonPlaceholder" xml:space="preserve">
+    <value>これらのメールを削除する理由</value>
+  </data>
+  <data name="DeletionReasonRequired" xml:space="preserve">
+    <value>削除理由を入力してください。</value>
+  </data>
+  <data name="DeletionReasonTooLong" xml:space="preserve">
+    <value>理由は最大{0}文字までです。</value>
+  </data>
 </root>

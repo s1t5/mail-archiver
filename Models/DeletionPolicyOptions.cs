@@ -24,5 +24,12 @@ namespace MailArchiver.Models
         /// Default: 100000
         /// </summary>
         public int MaxBulkDeleteEmails { get; set; } = 100_000;
+
+        /// <summary>
+        /// When true, every manual email deletion requires a non-empty reason that is
+        /// stored on the deletion's access log entry. Default false keeps the existing
+        /// deletion flow unchanged.
+        /// </summary>
+        public bool RequireReason { get; set; } = false;
     }
 }

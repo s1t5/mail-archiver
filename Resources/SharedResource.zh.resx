@@ -3862,4 +3862,16 @@
   <data name="InvoicePreviewNotice" xml:space="preserve">
     <value>内部 PDF 视图，不是具有法律效力的原始文件。以提交的 XML 文件为准。</value>
   </data>
+  <data name="DeletionReason" xml:space="preserve">
+    <value>删除原因</value>
+  </data>
+  <data name="DeletionReasonPlaceholder" xml:space="preserve">
+    <value>为什么要删除这些邮件？</value>
+  </data>
+  <data name="DeletionReasonRequired" xml:space="preserve">
+    <value>请输入删除原因。</value>
+  </data>
+  <data name="DeletionReasonTooLong" xml:space="preserve">
+    <value>原因最多只能包含 {0} 个字符。</value>
+  </data>
 </root>

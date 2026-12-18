@@ -3893,4 +3893,16 @@
   <data name="InvoicePreviewNotice" xml:space="preserve">
     <value>Interni pogled PDF, ni pravno zavezujoč izvirnik. Zavezujoča je poslana datoteka XML.</value>
   </data>
+  <data name="DeletionReason" xml:space="preserve">
+    <value>Razlog za izbris</value>
+  </data>
+  <data name="DeletionReasonPlaceholder" xml:space="preserve">
+    <value>Zakaj se ta elektronska sporočila brišejo?</value>
+  </data>
+  <data name="DeletionReasonRequired" xml:space="preserve">
+    <value>Vnesite razlog za izbris.</value>
+  </data>
+  <data name="DeletionReasonTooLong" xml:space="preserve">
+    <value>Razlog ima lahko največ {0} znakov.</value>
+  </data>
 </root>

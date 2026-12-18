@@ -115,6 +115,9 @@ namespace MailArchiver.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
+                    b.Property<string>("DeletionReason")
+                        .HasColumnType("text");
+
                     b.Property<string>("EmailFrom")
                         .HasColumnType("text");
 

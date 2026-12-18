@@ -27,6 +27,7 @@ For authentication, pagination, error handling and rate limiting see
 | `GET` | [`/api/v1/health`](#apiv1health) |
 | `GET` | [`/api/v1/health/live`](#apiv1healthlive) |
 | `GET` | [`/api/v1/health/ready`](#apiv1healthready) |
+| `GET` | [`/api/v1/logs`](#apiv1logs) |
 | `GET` | [`/api/v1/stats`](#apiv1stats) |
 
 ### `GET` /api/v1/accounts { #apiv1accounts }
@@ -138,6 +139,25 @@ For authentication, pagination, error handling and rate limiting see
 | 200 | `application/json` | any |
 | 503 | `application/json` | any |
 
+### `GET` /api/v1/logs { #apiv1logs }
+
+| Name | In | Type | Required | Default |
+| ---- | -- | ---- | -------- | ------- |
+| `from` | query | string (date-time) | no | — |
+| `to` | query | string (date-time) | no | — |
+| `username` | query | string | no | — |
+| `type` | query | string | no | — |
+| `page` | query | integer (int32) | no | 1 |
+| `pageSize` | query | integer (int32) | no | 0 |
+
+| Status | Content type | Schema |
+| ------ | ------------ | ------ |
+| 200 | `application/json` | [PagedResultDtoOfAccessLogDto](#pagedresultdtoofaccesslogdto) |
+| 400 | `application/problem+json` | [ProblemDetails](#problemdetails) |
+| 400 | `application/json` | any |
+| 403 | `application/problem+json` | [ProblemDetails](#problemdetails) |
+| 403 | `application/json` | any |
+
 ### `GET` /api/v1/stats { #apiv1stats }
 
 | Status | Content type | Schema |
@@ -145,6 +165,22 @@ For authentication, pagination, error handling and rate limiting see
 | 200 | `application/json` | [StatsDto](#statsdto) |
 
 ## Data types
+
+### AccessLogDto { #accesslogdto }
+
+| Property | Type | Required |
+| -------- | ---- | -------- |
+| `deletionReason` | null | no |
+| `emailFrom` | null | no |
+| `emailId` | null (int32) | no |
+| `emailSubject` | null | no |
+| `id` | integer (int32) | no |
+| `mailAccountId` | null (int32) | no |
+| `mailAccountName` | null | no |
+| `searchParameters` | null | no |
+| `timestamp` | string (date-time) | no |
+| `type` | string | no |
+| `username` | string | no |
 
 ### AttachmentDto { #attachmentdto }
 
@@ -229,6 +265,16 @@ For authentication, pagination, error handling and rate limiting see
 | `lastSync` | string (date-time) | no |
 | `name` | string | no |
 | `provider` | string | no |
+
+### PagedResultDtoOfAccessLogDto { #pagedresultdtoofaccesslogdto }
+
+| Property | Type | Required |
+| -------- | ---- | -------- |
+| `items` | [AccessLogDto](#accesslogdto)[] | no |
+| `page` | integer (int32) | no |
+| `pageSize` | integer (int32) | no |
+| `totalItems` | integer (int32) | no |
+| `totalPages` | integer (int32) | no |
 
 ### PagedResultDtoOfEmailSummaryDto { #pagedresultdtoofemailsummarydto }
 

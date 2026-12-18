@@ -3886,4 +3886,16 @@
   <data name="InvoicePreviewNotice" xml:space="preserve">
     <value>Visão interna em PDF, não é o original juridicamente vinculante. O arquivo XML enviado é vinculante.</value>
   </data>
+  <data name="DeletionReason" xml:space="preserve">
+    <value>Motivo da exclusão</value>
+  </data>
+  <data name="DeletionReasonPlaceholder" xml:space="preserve">
+    <value>Por que estes e-mails estão sendo excluídos?</value>
+  </data>
+  <data name="DeletionReasonRequired" xml:space="preserve">
+    <value>Informe um motivo para a exclusão.</value>
+  </data>
+  <data name="DeletionReasonTooLong" xml:space="preserve">
+    <value>O motivo deve ter no máximo {0} caracteres.</value>
+  </data>
 </root>
