@@ -3,8 +3,8 @@
     "it": {
       "API.md": {
         "model": "google/gemma-4-26b-a4b-it",
-        "source_sha256": "0d351d3cb4210e67c0aeb1ac689daacfa16f6ffb9367bd5c696dc9ef88087801",
-        "translated_at": "2026-11-17T18:33:12Z"
+        "source_sha256": "dc9e8135bf1bead3fd1cdc5216f66f563b543a94cebe974cbf05e918f03265e2",
+        "translated_at": "2026-12-18T10:43:03Z"
       },
       "AZURE_APP_REGISTRATION_M365.md": {
         "model": "google/gemma-4-26b-a4b-it",
@@ -98,8 +98,8 @@
       },
       "Logs.md": {
         "model": "google/gemma-4-26b-a4b-it",
-        "source_sha256": "59ff91b291e73d2ec55bfa96292cf5b9a72131c638b5b33fdd4116b9e9881a51",
-        "translated_at": "2026-11-10T14:53:39Z"
+        "source_sha256": "eefee5402750d0429f604048d7fec5c0eb35b80b38fb518f1722a702c205e3bc",
+        "translated_at": "2026-12-18T10:43:11Z"
       },
       "M365TenantImport.md": {
         "model": "google/gemma-4-26b-a4b-it",
@@ -173,8 +173,8 @@
       },
       "Setup.md": {
         "model": "google/gemma-4-26b-a4b-it",
-        "source_sha256": "522e7a0f5c25613098a6d3a4d64df752a3af2430f69d99aeda721ce72d6f4cf5",
-        "translated_at": "2026-11-26T14:09:51Z"
+        "source_sha256": "65c520185bbc2062b90aa23ef97d3ba2745afeb975251747173fecfdd463233b",
+        "translated_at": "2026-12-18T10:44:42Z"
       },
       "Synchronization.md": {
         "model": "google/gemma-4-26b-a4b-it",
