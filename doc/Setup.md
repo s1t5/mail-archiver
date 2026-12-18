@@ -135,6 +135,7 @@ services:
 
       # Deletion Policy Settings (Optional - controls whether email deletion is allowed)
       - DeletionPolicy__DeletionAllowed=true
+      - DeletionPolicy__RequireReason=false
 
       # TimeZone Settings
       - TimeZone__DisplayTimeZoneId=Etc/UCT
