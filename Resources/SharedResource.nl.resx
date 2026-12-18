@@ -3893,4 +3893,16 @@
   <data name="InvoicePreviewNotice" xml:space="preserve">
     <value>Interne PDF-weergave, niet het juridisch bindende origineel. Het verzonden XML-bestand is bindend.</value>
   </data>
+  <data name="DeletionReason" xml:space="preserve">
+    <value>Reden voor verwijdering</value>
+  </data>
+  <data name="DeletionReasonPlaceholder" xml:space="preserve">
+    <value>Waarom worden deze e-mails verwijderd?</value>
+  </data>
+  <data name="DeletionReasonRequired" xml:space="preserve">
+    <value>Voer een reden voor de verwijdering in.</value>
+  </data>
+  <data name="DeletionReasonTooLong" xml:space="preserve">
+    <value>De reden mag maximaal {0} tekens bevatten.</value>
+  </data>
 </root>

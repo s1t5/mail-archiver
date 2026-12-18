@@ -3893,4 +3893,16 @@
   <data name="InvoicePreviewNotice" xml:space="preserve">
     <value>Внутренний просмотр PDF, не является юридически значимым оригиналом. Юридическую силу имеет переданный XML-файл.</value>
   </data>
+  <data name="DeletionReason" xml:space="preserve">
+    <value>Причина удаления</value>
+  </data>
+  <data name="DeletionReasonPlaceholder" xml:space="preserve">
+    <value>Почему удаляются эти письма?</value>
+  </data>
+  <data name="DeletionReasonRequired" xml:space="preserve">
+    <value>Укажите причину удаления.</value>
+  </data>
+  <data name="DeletionReasonTooLong" xml:space="preserve">
+    <value>Причина не должна превышать {0} символов.</value>
+  </data>
 </root>

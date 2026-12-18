@@ -311,7 +311,8 @@ namespace MailArchiver.Services
                         EmailFrom = email.From?.Length > 255
                             ? email.From.Substring(0, 255)
                             : email.From,
-                        MailAccountId = email.MailAccountId
+                        MailAccountId = email.MailAccountId,
+                        DeletionReason = job.DeletionReason
                     }));
                 }
 
@@ -433,7 +434,8 @@ namespace MailArchiver.Services
                             EmailFrom = email.From?.Length > 255
                                 ? email.From.Substring(0, 255)
                                 : email.From,
-                            MailAccountId = email.MailAccountId
+                            MailAccountId = email.MailAccountId,
+                            DeletionReason = job.DeletionReason
                         }));
                         await context.SaveChangesAsync(combinedToken);
                     }

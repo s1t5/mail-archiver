@@ -3887,4 +3887,16 @@
   <data name="InvoicePreviewNotice" xml:space="preserve">
     <value>Internal PDF view, not the legally authoritative original. The submitted XML file is authoritative.</value>
   </data>
+  <data name="DeletionReason" xml:space="preserve">
+    <value>Reason for deletion</value>
+  </data>
+  <data name="DeletionReasonPlaceholder" xml:space="preserve">
+    <value>Why are these emails being deleted?</value>
+  </data>
+  <data name="DeletionReasonRequired" xml:space="preserve">
+    <value>Please enter a reason for the deletion.</value>
+  </data>
+  <data name="DeletionReasonTooLong" xml:space="preserve">
+    <value>The reason must be at most {0} characters.</value>
+  </data>
 </root>

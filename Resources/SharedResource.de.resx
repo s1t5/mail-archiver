@@ -3901,4 +3901,16 @@
   <data name="InvoicePreviewNotice" xml:space="preserve">
     <value>Interne PDF-Ansicht, nicht das rechtlich maßgebliche Original. Maßgeblich ist ausschließlich die übermittelte XML-Datei.</value>
   </data>
+  <data name="DeletionReason" xml:space="preserve">
+    <value>Löschbegründung</value>
+  </data>
+  <data name="DeletionReasonPlaceholder" xml:space="preserve">
+    <value>Warum werden diese E-Mails gelöscht?</value>
+  </data>
+  <data name="DeletionReasonRequired" xml:space="preserve">
+    <value>Bitte geben Sie eine Löschbegründung an.</value>
+  </data>
+  <data name="DeletionReasonTooLong" xml:space="preserve">
+    <value>Die Begründung darf höchstens {0} Zeichen lang sein.</value>
+  </data>
 </root>

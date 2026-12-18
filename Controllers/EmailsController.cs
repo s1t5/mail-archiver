@@ -3056,7 +3056,7 @@ namespace MailArchiver.Controllers
         [ValidateAntiForgeryToken]
         [SelfManagerRequired]
         [EmailAccessRequired]
-        public async Task<IActionResult> Delete(int id, string? returnUrl = null)
+        public async Task<IActionResult> Delete(int id, string? returnUrl = null, string? deletionReason = null)
         {
             _logger.LogInformation("Admin user requesting to delete email ID: {EmailId}", id);
 
@@ -3064,6 +3064,12 @@ namespace MailArchiver.Controllers
             {
                 _logger.LogWarning("Email deletion blocked by policy (DeletionPolicy:DeletionAllowed=false). Email ID: {EmailId}", id);
                 TempData["ErrorMessage"] = _localizer?["DeletionDisabledMessage"] ?? "Email deletion is disabled by configuration.";
+                return Redirect(returnUrl ?? Url.Action("Index") ?? "/");
+            }
+
+            if (!TryGetDeletionReason(deletionReason, out var reason, out var reasonError))
+            {
+                TempData["ErrorMessage"] = reasonError;
                 return Redirect(returnUrl ?? Url.Action("Index") ?? "/");
             }
 
@@ -3102,7 +3108,8 @@ namespace MailArchiver.Controllers
                             emailId: id,
                             emailSubject: emailSubject.Length > 255 ? emailSubject.Substring(0, 255) : emailSubject,
                             emailFrom: emailFrom.Length > 255 ? emailFrom.Substring(0, 255) : emailFrom,
-                            mailAccountId: emailAccountId);
+                            mailAccountId: emailAccountId,
+                            deletionReason: reason);
                     }
                 }
                 
@@ -3121,7 +3128,7 @@ namespace MailArchiver.Controllers
         [HttpPost]
         [ValidateAntiForgeryToken]
         [SelfManagerRequired]
-        public async Task<IActionResult> DeleteSelected(List<int> ids, string? returnUrl = null)
+        public async Task<IActionResult> DeleteSelected(List<int> ids, string? returnUrl = null, string? deletionReason = null)
         {
             if (ids == null || !ids.Any())
             {
@@ -3133,6 +3140,12 @@ namespace MailArchiver.Controllers
             {
                 _logger.LogWarning("Bulk email deletion blocked by policy (DeletionPolicy:DeletionAllowed=false). Requested count: {Count}", ids.Count);
                 TempData["ErrorMessage"] = _localizer?["DeletionDisabledMessage"] ?? "Email deletion is disabled by configuration.";
+                return Redirect(returnUrl ?? Url.Action("Index") ?? "/");
+            }
+
+            if (!TryGetDeletionReason(deletionReason, out var reason, out var reasonError))
+            {
+                TempData["ErrorMessage"] = reasonError;
                 return Redirect(returnUrl ?? Url.Action("Index") ?? "/");
             }
 
@@ -3191,7 +3204,8 @@ namespace MailArchiver.Controllers
                 var job = new EmailDeletionJob
                 {
                     EmailIds = ids,
-                    UserId = currentUsername ?? "Anonymous"
+                    UserId = currentUsername ?? "Anonymous",
+                    DeletionReason = reason
                 };
                 
                 var jobId = _emailDeletionService.QueueJob(job);
@@ -3246,7 +3260,8 @@ namespace MailArchiver.Controllers
                                     emailId: id,
                                     emailSubject: emailSubject.Length > 255 ? emailSubject.Substring(0, 255) : emailSubject,
                                     emailFrom: emailFrom.Length > 255 ? emailFrom.Substring(0, 255) : emailFrom,
-                                    mailAccountId: emailAccountId);
+                                    mailAccountId: emailAccountId,
+                                    deletionReason: reason);
                             }
                         }
                     }
@@ -3296,12 +3311,18 @@ namespace MailArchiver.Controllers
         [HttpPost]
         [ValidateAntiForgeryToken]
         [SelfManagerRequired]
-        public async Task<IActionResult> DeleteByFilter(SearchViewModel model, int confirmCount, string? returnUrl = null)
+        public async Task<IActionResult> DeleteByFilter(SearchViewModel model, int confirmCount, string? returnUrl = null, string? deletionReason = null)
         {
             if (!_deletionPolicy.DeletionAllowed)
             {
                 _logger.LogWarning("Bulk email deletion by filter blocked by policy (DeletionPolicy:DeletionAllowed=false).");
                 TempData["ErrorMessage"] = _localizer?["DeletionDisabledMessage"] ?? "Email deletion is disabled by configuration.";
+                return Redirect(returnUrl ?? Url.Action("Index") ?? "/");
+            }
+
+            if (!TryGetDeletionReason(deletionReason, out var reason, out var reasonError))
+            {
+                TempData["ErrorMessage"] = reasonError;
                 return Redirect(returnUrl ?? Url.Action("Index") ?? "/");
             }
 
@@ -3356,7 +3377,8 @@ namespace MailArchiver.Controllers
             {
                 Filter = filter,
                 TotalEmails = deletable,
-                UserId = username ?? "Anonymous"
+                UserId = username ?? "Anonymous",
+                DeletionReason = reason
             };
 
             var jobId = _emailDeletionService.QueueJob(job);
@@ -3364,7 +3386,8 @@ namespace MailArchiver.Controllers
             if (_accessLogService != null && !string.IsNullOrEmpty(username))
             {
                 await _accessLogService.LogAccessAsync(username, AccessLogType.Deletion,
-                    searchParameters: Truncate($"Queued bulk deletion by filter ({deletable:N0} emails): {filter.Description}", 255));
+                    searchParameters: Truncate($"Queued bulk deletion by filter ({deletable:N0} emails): {filter.Description}", 255),
+                    deletionReason: reason);
             }
 
             _logger.LogInformation(
@@ -3418,6 +3441,33 @@ namespace MailArchiver.Controllers
 
         private static string Truncate(string value, int maxLength)
             => value.Length <= maxLength ? value : value.Substring(0, maxLength);
+
+        private const int MaxDeletionReasonLength = 500;
+
+        /// <summary>
+        /// Validates the deletion reason against the policy and returns the trimmed value.
+        /// Returns false with a user-facing error message when a reason is required but
+        /// missing, or when the input exceeds the allowed length.
+        /// </summary>
+        private bool TryGetDeletionReason(string? input, out string? reason, out string? error)
+        {
+            reason = string.IsNullOrWhiteSpace(input) ? null : input.Trim();
+            error = null;
+
+            if (_deletionPolicy.RequireReason && reason == null)
+            {
+                error = _localizer["DeletionReasonRequired"].Value;
+                return false;
+            }
+
+            if (reason != null && reason.Length > MaxDeletionReasonLength)
+            {
+                error = _localizer["DeletionReasonTooLong", MaxDeletionReasonLength].Value;
+                return false;
+            }
+
+            return true;
+        }
 
         // GET: Emails/EmailDeletionStatus
         [HttpGet]

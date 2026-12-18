@@ -2,6 +2,7 @@
 @using MailArchiver.Services
 @inject MailArchiver.Services.IAuthenticationService AuthService
 @inject Microsoft.Extensions.Localization.IStringLocalizer<MailArchiver.SharedResource> Localizer
+@inject IOptions<DeletionPolicyOptions> DeletionPolicyOptions
 @model MailArchiver.Models.ViewModels.SearchViewModel
 @{
     ViewData["Title"] = Localizer["EmailArchive"];
@@ -503,6 +504,34 @@
 </div>
 
 
+<!-- Delete Selected Confirmation Modal -->
+<div class="modal fade" id="deleteSelectedModal" tabindex="-1" aria-labelledby="deleteSelectedModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="deleteSelectedModalLabel">@Localizer["ConfirmBatchDelete"]</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <p id="deleteSelectedMessage"></p>
+                @if (DeletionPolicyOptions.Value.RequireReason)
+                {
+                    <div class="mb-3">
+                        <label for="deleteSelectedReason" class="form-label">@Localizer["DeletionReason"]</label>
+                        <textarea class="form-control" id="deleteSelectedReason" rows="2" maxlength="500"
+                                  placeholder="@Localizer["DeletionReasonPlaceholder"]"></textarea>
+                    </div>
+                }
+                <div id="deleteSelectedError" class="alert alert-danger small mb-0" style="display:none;"></div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">@Localizer["Cancel"]</button>
+                <button type="button" class="btn btn-danger" id="confirmDeleteSelectedBtn">@Localizer["DeleteButton"]</button>
+            </div>
+        </div>
+    </div>
+</div>
+
 <!-- Delete All Matches Confirmation Modal -->
 <div class="modal fade" id="deleteAllMatchesModal" tabindex="-1" aria-labelledby="deleteAllMatchesModalLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
@@ -518,6 +547,12 @@
                     <p id="deleteAllMatchesLocked" class="text-warning small mb-2" style="display:none;"></p>
                     <label for="deleteAllMatchesConfirmInput" class="form-label small">@Localizer["DeleteAllMatchesConfirmLabel"]</label>
                     <input type="text" inputmode="numeric" class="form-control form-control-sm" id="deleteAllMatchesConfirmInput" autocomplete="off" />
+                    @if (DeletionPolicyOptions.Value.RequireReason)
+                    {
+                        <label for="deleteAllMatchesReason" class="form-label small mt-3">@Localizer["DeletionReason"]</label>
+                        <textarea class="form-control form-control-sm" id="deleteAllMatchesReason" name="deletionReason" form="deleteAllMatchesForm"
+                                  rows="2" maxlength="500" placeholder="@Localizer["DeletionReasonPlaceholder"]"></textarea>
+                    }
                 </div>
                 <div id="deleteAllMatchesError" class="alert alert-danger small mt-3" style="display:none;"></div>
             </div>
@@ -977,6 +1012,7 @@
         const asyncThreshold = @ViewBag.AsyncThreshold;
         const maxAsyncEmails = @ViewBag.MaxAsyncEmails;
         const maxSelectableEmails = @(ViewBag.MaxSelectableEmails ?? 250);
+        const requireDeletionReason = @(DeletionPolicyOptions.Value.RequireReason ? "true" : "false");
         const STORAGE_KEY = 'emailSelection';
 
         // Localized strings emitted as JS string literals to avoid HTML-encoding of
@@ -997,6 +1033,7 @@
             deleteAllMatchesNoMatches: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["DeleteAllMatchesNoMatches"].Value)),
             deleteAllMatchesCapExceeded: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["DeleteAllMatchesCapExceeded"].Value)),
             deleteAllMatchesPreviewFailed: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["DeleteAllMatchesPreviewFailed"].Value)),
+            deletionReasonRequired: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["DeletionReasonRequired"].Value)),
             loading: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["Loading"].Value)),
             errorOccurred: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["ErrorOccurred"].Value)),
             info: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["Info"].Value))
@@ -1320,6 +1357,13 @@
 
         const deleteSelectedBtn = document.getElementById('deleteSelectedBtn');
         if (deleteSelectedBtn) {
+            const deleteSelectedModalEl = document.getElementById('deleteSelectedModal');
+            const deleteSelectedModal = bootstrap.Modal.getOrCreateInstance(deleteSelectedModalEl);
+            const deleteSelectedMessage = document.getElementById('deleteSelectedMessage');
+            const deleteSelectedReason = document.getElementById('deleteSelectedReason');
+            const deleteSelectedError = document.getElementById('deleteSelectedError');
+            const confirmDeleteSelectedBtn = document.getElementById('confirmDeleteSelectedBtn');
+
             deleteSelectedBtn.addEventListener('click', function() {
                 if (getTotalSelectedCount() === 0) {
                     document.getElementById('confirmMessage').textContent = i18n.pleaseSelectAtLeastOne;
@@ -1329,25 +1373,31 @@
                     setTimeout(function() { confirmModal.hide(); }, 3000);
                     return;
                 }
-                // Set modal title for batch delete
-                document.getElementById('batchRestoreConfirmModalLabel').textContent = document.getElementById('batchDeleteConfirmModalTitleText').textContent;
-                document.getElementById('confirmMessage').innerHTML = i18n.deleteSelectedEmailsConfirm.replace('{0}', getTotalSelectedCount().toLocaleString());
-                var confirmModal = new bootstrap.Modal(document.getElementById('batchRestoreConfirmModal'));
-                document.getElementById('confirmBatchRestoreBtn').style.display = 'inline-block';
-                document.getElementById('confirmBatchRestoreBtn').onclick = function() {
-                    confirmModal.hide();
-                    submitDeleteForm(getStoredSelections());
-                };
-                confirmModal.show();
+                deleteSelectedMessage.textContent = i18n.deleteSelectedEmailsConfirm.replace('{0}', getTotalSelectedCount().toLocaleString());
+                if (deleteSelectedReason) deleteSelectedReason.value = '';
+                deleteSelectedError.style.display = 'none';
+                deleteSelectedModal.show();
+            });
+
+            confirmDeleteSelectedBtn.addEventListener('click', function() {
+                const reason = deleteSelectedReason ? deleteSelectedReason.value.trim() : '';
+                if (requireDeletionReason && !reason) {
+                    deleteSelectedError.textContent = i18n.deletionReasonRequired;
+                    deleteSelectedError.style.display = '';
+                    return;
+                }
+                deleteSelectedModal.hide();
+                submitDeleteForm(getStoredSelections(), reason);
             });
         }
 
-        function submitDeleteForm(selectedIds) {
+        function submitDeleteForm(selectedIds, reason) {
             const form = document.createElement('form');
             form.method = 'post';
             form.action = '@Url.Action("DeleteSelected", "Emails")';
             form.appendChild(createHiddenInput('__RequestVerificationToken', document.querySelector('input[name="__RequestVerificationToken"]').value));
             form.appendChild(createHiddenInput('returnUrl', '@Context.Request.Path@Context.Request.QueryString'));
+            if (reason) form.appendChild(createHiddenInput('deletionReason', reason));
             selectedIds.forEach(id => form.appendChild(createHiddenInput('ids', id)));
             document.body.appendChild(form);
             // These emails are about to be deleted, so drop them from the selection.
@@ -1367,6 +1417,7 @@
             const deleteAllMatchesLocked = document.getElementById('deleteAllMatchesLocked');
             const deleteAllMatchesError = document.getElementById('deleteAllMatchesError');
             const deleteAllMatchesInput = document.getElementById('deleteAllMatchesConfirmInput');
+            const deleteAllMatchesReason = document.getElementById('deleteAllMatchesReason');
             const deleteAllMatchesConfirmBtn = document.getElementById('deleteAllMatchesConfirmBtn');
             let deleteAllMatchesCount = 0;
 
@@ -1383,6 +1434,7 @@
                 deleteAllMatchesContent.style.display = 'none';
                 deleteAllMatchesError.style.display = 'none';
                 deleteAllMatchesInput.value = '';
+                if (deleteAllMatchesReason) deleteAllMatchesReason.value = '';
                 deleteAllMatchesConfirmBtn.disabled = true;
                 deleteAllMatchesModal.show();
 
@@ -1431,13 +1483,21 @@
                 }
             });
 
-            deleteAllMatchesInput.addEventListener('input', function () {
+            const updateDeleteAllMatchesConfirm = () => {
                 // The dialog shows the count with thousands separators ("1.234" in de,
                 // "1,234" in en), so compare the digits instead of the raw string.
-                const typed = parseInt(this.value.replace(/[^0-9]/g, ''), 10);
+                const typed = parseInt(deleteAllMatchesInput.value.replace(/[^0-9]/g, ''), 10);
+                const reasonMissing = requireDeletionReason
+                    && deleteAllMatchesReason
+                    && deleteAllMatchesReason.value.trim() === '';
                 deleteAllMatchesConfirmBtn.disabled =
-                    deleteAllMatchesCount === 0 || typed !== deleteAllMatchesCount;
-            });
+                    deleteAllMatchesCount === 0 || typed !== deleteAllMatchesCount || reasonMissing;
+            };
+
+            deleteAllMatchesInput.addEventListener('input', updateDeleteAllMatchesConfirm);
+            if (deleteAllMatchesReason) {
+                deleteAllMatchesReason.addEventListener('input', updateDeleteAllMatchesConfirm);
+            }
         }
 
         @if (Model.ShowSelectionControls)

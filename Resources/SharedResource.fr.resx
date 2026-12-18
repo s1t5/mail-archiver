@@ -3893,4 +3893,16 @@
   <data name="InvoicePreviewNotice" xml:space="preserve">
     <value>Vue PDF interne, ne constitue pas l'original juridiquement contraignant. Le fichier XML transmis fait foi.</value>
   </data>
+  <data name="DeletionReason" xml:space="preserve">
+    <value>Motif de la suppression</value>
+  </data>
+  <data name="DeletionReasonPlaceholder" xml:space="preserve">
+    <value>Pourquoi ces e-mails sont-ils supprimés ?</value>
+  </data>
+  <data name="DeletionReasonRequired" xml:space="preserve">
+    <value>Veuillez indiquer un motif pour la suppression.</value>
+  </data>
+  <data name="DeletionReasonTooLong" xml:space="preserve">
+    <value>Le motif ne doit pas dépasser {0} caractères.</value>
+  </data>
 </root>

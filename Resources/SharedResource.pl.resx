@@ -3945,4 +3945,16 @@
   <data name="InvoicePreviewNotice" xml:space="preserve">
     <value>Wewnętrzny widok PDF, nie jest prawnie wiążącym oryginałem. Wiążący jest przesłany plik XML.</value>
   </data>
+  <data name="DeletionReason" xml:space="preserve">
+    <value>Powód usunięcia</value>
+  </data>
+  <data name="DeletionReasonPlaceholder" xml:space="preserve">
+    <value>Dlaczego te e-maile są usuwane?</value>
+  </data>
+  <data name="DeletionReasonRequired" xml:space="preserve">
+    <value>Podaj powód usunięcia.</value>
+  </data>
+  <data name="DeletionReasonTooLong" xml:space="preserve">
+    <value>Powód może mieć maksymalnie {0} znaków.</value>
+  </data>
 </root>

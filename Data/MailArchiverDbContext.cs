@@ -381,6 +381,11 @@ namespace MailArchiver.Data
                 .Property(a => a.SearchParameters)
                 .HasColumnType("text")
                 .IsRequired(false);
+
+            modelBuilder.Entity<AccessLog>()
+                .Property(a => a.DeletionReason)
+                .HasColumnType("text")
+                .IsRequired(false);
                 
             modelBuilder.Entity<AccessLog>()
                 .HasIndex(a => a.Timestamp)
