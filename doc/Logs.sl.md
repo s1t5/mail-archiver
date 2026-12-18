@@ -1,87 +1,98 @@
-# 📋 Dostopni dnevnik {#access-log}
+# 📋 Dostop do dnevnika {#access-log}
 
 [← Nazaj na indeks dokumentacije](index.md)
 
 ## 📋 Pregled {#overview}
 
-Ta vodič pojasnjuje funkcionalnost dostopnega dnevnika v aplikaciji Mail Archiver, ki omogoča beleženje in ogled uporabniških aktivnosti znotraj sistema. Ta funkcionalnost je ključna za namene spremljanja, varnosti in odpravljanja napak.
+Ta vodič pojasnjuje funkcionalnost dnevnika dostopa v aplikaciji Mail Archiver, ki omogoča beleženje in pregledovanje uporabniških aktivnosti znotraj sistema. Ta funkcionalnost je ključna za namene nadzora, varnosti in odpravljanja napak.
 
-## 📊 Kaj se beleži {#what-is-logged}
+## 📊 Kaj je beleženo {#what-is-logged}
 
-Aplikacija beleži različne vrste uporabniških aktivnosti, vključno s:
+Aplikacija beleži različne vrste uporabniških aktivnosti, vključno z:
 
-1. **Login in Logout** - Beleženje operacij prijave in odjave
-2. **Search Operations** - Beleženje zahtev za iskanje e-pošte znotraj sistema
-3. **Email Opening** - Beleženje, ko uporabniki odprejo vsebino e-pošte
-4. **Email Downloading** - Beleženje, ko uporabniki predownloadirajo e-pošto
-5. **Email Restoration** - Beleženje, ko uporabniki obnovijo arhivirano e-pošto
-6. **Account Management** - Beleženje dejanj v povezavi z računom
-7. **Deletion Operations** - Beleženje dejanj brisanja
-8. **Audit Data Export** - Beleženje izvajanja izvoza revizijskih podatkov (začetek in rezultat, poglejte [Audit Data Export](AuditExport.md))
+1. **Prijava in odjava** - Beleženje operacij prijave in odjave
+2. **Operacije iskanja** - Beleženje zahtev za iskanje e-pošte znotraj sistema
+3. **Odpiranje e-pošte** - Beleženje, ko uporabniki odpirajo vsebino e-pošte
+4. **Prenos e-pošte** - Beleženje, ko uporabniki prees उतovijo e-pošto
+5. **Obnavljanje e-pošte** - Beleženje, ko uporabniki obnovijo arhivirano e-pošto
+6. **Upravljanje s računi** - Beleženje dejanj, povezanih s računi
+7. **Operacije brisanja** - Beleženje dejanj brisanja
+8. **Izvoz revizijskih podatkov** - Beleženje izvajanja izvoza revizijskih podatkov (začetek in rezultat, poglejte [Audit Data Export](AuditExport.md))
 
-## 📝 Vrste dejanj in opisi {#action-types-and-descriptions}
+## 📝 Vrste opravil in opisi {#action-types-and-descriptions}
 
-Zabeležena dejanja so razvrščena v naslednje vrste:
+Zabeležena opravila so razvrščena v naslednje vrste:
 
 ### Login {#login}
 - **Opis**: Beleži, ko se uporabnik prijavi v sistem
-- **Podrobnosti**: Username, timestamp
+- **Podrobnosti**: Ime uporabnika, časovni žig
 
 ### Logout {#logout}
 - **Opis**: Beleži, ko se uporabnik odjavi iz sistema
-- **Podrobnosti**: Username, timestamp
+- **Podrobnosti**: Ime uporabnika, časovni žig
 
 ### Search {#search}
 - **Opis**: Beleži zahteve za iskanje znotraj e-poštnega sistema
-- **Podrobnosti**: Username, timestamp, search parameters
+- **Podrobnosti**: Ime uporabnika, časovni žig, parametri iskanja
 
 ### Open {#open}
 - **Opis**: Beleži, ko uporabnik odpre e-pošto
-- **Podrobnosti**: Username, timestamp, email ID, sender, subject
+- **Podrobnosti**: Ime uporabnika, časovni žig, ID e-pošte, pošiljatelj, zadeva
 
 ### Download {#download}
-- **Opis**: Beleži, ko uporabniki predownloadirajo e-pošto
-- **Podrobnosti**: Username, timestamp, email ID, sender, subject
+- **Opis**: Beleži, ko uporabniki preesutovijo e-pošto
+- **Podrobnosti**: Ime uporabnika, časovni žig, ID e-pošte, pošiljatelj, zadeva
 
 ### Restore {#restore}
 - **Opis**: Beleži, ko uporabniki obnovijo arhivirano e-pošto
-- **Podrobnosti**: Username, timestamp, email ID, sender, subject
+- **Podrobnosti**: Ime uporabnika, časovni žig, ID e-pošte, pošiljatelj, zadeva
 
 ### Account {#account}
-- **Opis**: Beleži dejanja v povezavi z računom (ustvarjanje, sprememba itd.)
-- **Podrobnosti**: Username, timestamp, account ID
+- **Opis**: Beleži dejanja, povezana z računom (ustvarjanje, sprememba itd.)
+- **Podrobnosti**: Ime uporabnika, časovni žig, ID računa
 
 ### Deletion {#deletion}
 - **Opis**: Beleži operacije brisanja e-pošte ali drugih virov
-- **Podrobnosti**: Username, timestamp, affected resource
-- **Opomba o skladnosti**: Operacije brisanja se beležijo za namene revizije skladnosti
+- **Podrobnosti**: Ime uporabnika, časovni žig, affected resource
+- **Razlog za brisanje**: S `DeletionPolicy:RequireReason=true` vsako ročno brisanje zahteva razlog, ki je prikazan pod vnosom in shranjen v dnevniku dostopa
+- **Opomba o skladnosti**: Operacije brisanja so beležene za namene revizije skladnosti
 
 ## 🔍 Možnosti filtriranja {#filter-options}
 
-Stran dnevnika ponuja naslednje možnosti filtriranja:
+Stran z dnevnikom ponuja naslednje možnosti filtriranja:
 
-1. **Date** - Filtriranje po časovnem obdobju (od-do)
+1. **Date** - Filtriranje po časovnem obdobju (Od-Do)
 2. **Username** - Filtriranje po določenem uporabniku (le za Admin)
-3. **Action Type** - Filtriranje po določeni vrsti dejanja
+3. **Action Type** - Filtriranje po določeni vrsti opravila
 
 ## 🖥️ Prikaz dnevnika {#log-display}
 
-Dnevniki so prikazani v tabelarni obliki z naslednjimi stolpci:
+Dnevniki so prikazani v tabelni obliki z naslednjimi stolpci:
 
-- **Timestamp**: Datum in čas dejanja
-- **Username**: Ime vpletenega uporabnika
-- **Type**: Vrsta dejanja s barvno kodiranjem
-- **Information**: Dodatne podrobnosti o dejanju
+- **Timestamp**: Datum in čas opravila
+- **Username**: Ime vključenega uporabnika
+- **Type**: Vrsta opravila s kodiranjem barv
+- **Information**: Dodatne podrobnosti o opravilu
 
 Za mobilne naprave so dnevniki prikazani v obliki kartic.
 
-## 🔐 Dovoličenja dostopa {#access-permissions}
+## 🔐 Privodnosti dostopa {#access-permissions}
 
-- **Uporabniki brez admin pravic**: Lahko vidijo le svoje lastne dnevnike
-- **Admin uporabniki**: Lahko vidijo dnevnike vseh uporabnikov in jih filtrirajo po uporabniku
+- **Uporabniki brez admin pravic**: Lahko vidijo samo svoje dnevnike
+- **Admin uporabniki**: Lahko vidijo dneve vseh uporabnikov in filtrirajo po uporabniku
+
+## 🔌 REST API {#rest-api}
+
+Administratorji lahko berejo iste vnose prek REST API z admin API ključem:
+
+```
+GET /api/v1/logs
+```
+
+Kontejner (endpoint) podpira iste filtre kot stran (`from`, `to`, `username`, `type`) plus paginacija, in kot `deletionReason` vrača razlog za brisanje. Za podrobnosti poglejte dokumentacijo [REST API](API.md#access-logs).
 
 ## 📤 Audit Data Export {#audit-data-export}
 
-Admini lahko odjavno stran [Audit Data Export](AuditExport.md) odprejo neposredno z strani Dnevnikov. Ta ustvari tabelne pakete masovnih podatkov (INDEX.XML + CSV) iz arhive za zunanje revizijske orodje. Vsako izvajanje izvoza zapiše dve vpišava v dostopni dnevnik tipa **Audit Data Export** (začetek in rezultat), ki so na strani Dnevnikov navedeni in jih je mogoče filtrirati, podobno kot vsi ostali zapisi.
+Admini lahko odpirajo namensko stran [Audit Data Export](AuditExport.md) neposredno iz strani z dnevniki. Ta ustvari pakete masovnih tabelnih podatkov (INDEX.XML + CSV) iz arhive za zunanje revizijske orodje. Vsak izveden izvoz zapiše dva vposa v dnevnik dostopa vrste **Audit Data Export** (začetek in rezultat), ki so na strani z dnevnikom na voljo za seznam in filtriranje, kot so vsi ostali vposi.
 
 Za podrobnosti poglejte [vodič Audit Data Export](AuditExport.md).
