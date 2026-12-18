@@ -1,87 +1,98 @@
-# 📋 Napló (Access Log) {#access-log}
+# 📋 Access Log {#access-log}
 
-[← Vissza a dokumentáció indexéhez](index.md)
+[← Visszamenő a Dokumentáció Indexhez](index.md)
 
-## 📋 Áttekintés {#overview}
+## 📋 Overview {#overview}
 
-Ez az útmutató elmagyarázza a Mail Archiver alkalmazás naplózási funkcióit, amelyek lehetővé teszik a rendszeren belüli felhasználói tevékenységek rögzítését és megtekintését. Ez a funkcióalapfeltétel a megfigyelés, a biztonság és a hibakeresés céljából is kulcsfontosságú.
+Ez a útmutató a Mail Archiver alkalmazás hozzáférési napló (access log) funkcióját mutatja be, amely lehetővé teszi a rendszeren belüli felhasználói tevékenységek rögzítését és megtekintését. Ez a funkcióalapvető a megfigyelés, a biztonság és a hibakeresés (debugging) céljából.
 
-## 📊 Mit naplóztat a rendszer {#what-is-logged}
+## 📊 What is Logged {#what-is-logged}
 
-Az alkalmazás különféle felhasználói tevékenységeket naplóztat, beleértve:
+Az alkalmazás különböző típusú felhasználói tevékenységeket rögzít, többek között:
 
-1. **Bejelentkezés és kijelentkezés** - A bejelentkezési és kijelentkezési műveletek naplózása
-2. **Keresési műveletek** - Az e-mail keresési kérések naplózása a rendszeren belül
-3. **E-mail megnyitása** - Naplózza, amikor a felhasználók megnyitják az e-mail tartalmát
-4. **E-mail letöltése** - Naplózza, amikor a felhasználók letöltik az e-maileket
-5. **E-mail visszaállítása** - Naplózza, amikor a felhasználók visszaállítják az archivált e-maileket
-6. **Fiókkezelés** - A fiókkal kapcsolatos műveletek naplózása
-7. **Törlési műveletek** - A törlési műveletek naplózása
-8. **Audit Data Export** - Az audit adatok exportálási futtatásainak naplózása (kezdés és eredmény, lásd: [Audit Data Export](AuditExport.md))
+1. **Login and Logout** - Bejelentkezési és kijelentkezési műveletek rögzítése
+2. **Search Operations** - Az e-mail keresési kérések rögzítése a rendszeren belül
+3. **Email Opening** - Rögzítés, amikor a felhasználók megnyitják az e-mail tartalmat
+4. **Email Downloading** - Rögzítés, amikor a felhasználók letöltik az e-maileket
+5. **Email Restoration** - Rögzítés, amikor a felhasználók visszaállítják a archivált e-maileket
+6. **Account Management** - A fiókkal kapcsolatos műveletek rögzítése
+7. **Deletion Operations** - Törlési műveletek rögzítése
+8. **Audit Data Export** - Az audit adatexport futtatások rögzítése (indítás és eredmény, see [Audit Data Export](AuditExport.md))
 
-## 📝 Művelettípusok és leírások {#action-types-and-descriptions}
+## 📝 Action Types and Descriptions {#action-types-and-descriptions}
 
-A naplózott műveletek a következő kategóriákba vannak sorolva:
+A rögzített műveletek a következő típusokba vannak kategorizálva:
 
 ### Login {#login}
-- **Leírás**: Naplózza, amikor egy felhasználó bejelentkezik a rendszerbe
-- **Részletek**: Username, timestamp
+- **Description**: Rögzíti, amikor egy felhasználó bejelentkezik a rendszerbe
+- **Details**: Username, timestamp
 
 ### Logout {#logout}
-- **Leírás**: Naplózza, amikor egy felhasználó kijelentkezik a rendszerből
-- **Részletek**: Username, timestamp
+- **Description**: Rögzíti, amikor egy felhasználó kijelentkezik a rendszerből
+- **Details**: Username, timestamp
 
 ### Search {#search}
-- **Leírás**: Naplózza az e-mail rendszeren belüli keresési kéréseket
-- **Részletek**: Username, timestamp, search parameters
+- **Description**: Rögzíti az e-mail rendszeren belüli keresési kéréseket
+- **Details**: Username, timestamp, search parameters
 
 ### Open {#open}
-- **Leírás**: Naplózza, amikor egy felhasználó megnyit egy e-mailt
-- **Részletek**: Username, timestamp, email ID, sender, subject
+- **Description**: Rögzíti, amikor egy felhasználó megnyit egy e-mailt
+- **Details**: Username, timestamp, email ID, sender, subject
 
 ### Download {#download}
-- **Leírás**: Naplózza, amikor a felhasználók letöltik az e-maileket
-- **Részletek**: Username, timestamp, email ID, sender, subject
+- **Description**: Rögzíti, amikor a felhasználók letöltik az e-maileket
+- **Details**: Username, timestamp, email ID, sender, subject
 
 ### Restore {#restore}
-- **Leírás**: Naplózza, amikor a felhasználók visszaállítják az archivált e-maileket
-- **Részletek**: Username, timestamp, email ID, sender, subject
+- **Description**: Rögzíti, amikor a felhasználók visszaállítják az archivált e-maileket
+- **Details**: Username, timestamp, email ID, sender, subject
 
 ### Account {#account}
-- **Leírás**: Naplózza a fiókkal kapcsolatos műveleteket (létrehozás, módosítás stb.)
-- **Részletek**: Username, timestamp, account ID
+- **Description**: Rögzíti a fiókkal kapcsolatos műveleteket ( létrehozás, módosítás stb.)
+- **Details**: Username, timestamp, account ID
 
 ### Deletion {#deletion}
-- **Leírás**: Naplózza az e-mailekkel vagy egyéb erőforrásokkal kapcsolatos törlési műveleteket
-- **Részletek**: Username, timestamp, affected resource
-- **Compliance megjegyzés**: A törlési műveleteket a megfelelőségi auditálási célokból naplózzuk
+- **Description**: Rögzíti az e-mailek vagy más erőforrások törlési műveleteit
+- **Details**: Username, timestamp, affected resource
+- **Deletion reason**: A `DeletionPolicy:RequireReason=true` segítségével minden manuális törléshez szükség van indoklásba, amely a bejegyzés alatt jelenik meg és a hozzáférési naplóban tárolódik
+- **Compliance Note**: A törlési műveleteket a megfelelőségi auditálási célokból rögzítik
 
-## 🔍 Szűrési lehetőségek {#filter-options}
+## 🔍 Filter Options {#filter-options}
 
-A naplóoldal a következő szűrési lehetőségeket kínálja:
+A naplózási oldal a következő szűrési lehetőségeket kínálja:
 
 1. **Date** - Szűrés időintervallum szerint (From-To)
-2. **Username** - Szűrés konkrét felhasználó szerint (csak Adminoknak)
+2. **Username** - Szűrés konkrét felhasználó szerint (csak Admin számára)
 3. **Action Type** - Szűrés konkrét művelet típusa szerint
 
-## 🖥️ Napló megjelenítése {#log-display}
+## 🖥️ Log Display {#log-display}
 
 A naplók táblázatos formátumban jelennek meg a következő oszlopokkal:
 
-- **Timestamp**: Az művelet dátuma és időpontja
+- **Timestamp**: A művelet dátuma és időpontja
 - **Username**: Az érintett felhasználó neve
 - **Type**: A művelet típusa színkódolással
 - **Information**: További részletek a műveletről
 
-Mobilalkalmazások esetén a naplók kártyás formátumban jelennek meg.
+Mobil eszközök esetén a naplók kártyaformátumban jelennek meg.
 
-## 🔐 Hozzáférési jogosultságok {#access-permissions}
+## 🔐 Access Permissions {#access-permissions}
 
-- **Nem admin felhasználók**: Csak a saját naplóik megtekintésére jogosultak
-- **Admin felhasználók**: Minden felhasználó naplóját megtekinthetik, és felhasználó szerint szűrhetnek
+- **Non-admin users**: Csak a saját naplóit tekinthet meg
+- **Admin users**: Minden felhasználó naplóját megtekinthet és felhasználó szerint szűrhet
+
+## 🔌 REST API {#rest-api}
+
+A rendszergazdák az admin API kulcs segítségével a REST API-n keresztül is ugyanazokat a bejegyzéseket olvashatják:
+
+```
+GET /api/v1/logs
+```
+
+A végpont támogatja ugyanazokat a szűrőket, mint az oldal (`from`, `to`, `username`, `type`), valamint a paginációt, és a törlés okát `deletionReason` formátumban adja vissza. Részletekért tekintse meg a [REST API](API.md#access-logs) dokumentációt.
 
 ## 📤 Audit Data Export {#audit-data-export}
 
-Az adminisztrátorok közvetlenül a Napló oldalról megnyithatják az erre kifejelekt [Audit Data Export](AuditExport.md) oldalt. Ez táblázatos tömegadat-csomagokat (INDEX.XML + CSV) generál az archívából a külső auditáló eszközök számára. Minden export futtatás két **Audit Data Export** típusú naplóbejegyzést ír (kezdés és eredmény), amelyek a Napló oldalon, mint minden egyéb bejegyzés, listázhatók és szűrhetők.
+A rendszergazdák a Naplók oldalról közvetlenül megnyithatják a dedikált [Audit Data Export](AuditExport.md) oldalt. Ez táblázatos tömegadat csomagokat (INDEX.XML + CSV) generál az archívumból külső audit eszközök számára. Minden export futtatás két, a **Audit Data Export** típusú naplózási bejegyzést ír (indítás és eredmény), amelyek a Naplók oldalon, mint minden egyéb bejegyzés, listázhatók és szűrhetők.
 
-Részletekért lásd az [Audit Data Export guide](AuditExport.md) dokumentációt.
+Részletekért tekintse meg az [Audit Data Export guide](AuditExport.md) dokumentációt.
