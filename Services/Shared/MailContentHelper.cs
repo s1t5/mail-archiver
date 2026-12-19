@@ -750,15 +750,25 @@ namespace MailArchiver.Services.Shared
         }
 
         /// <summary>
-        /// Returns the MIME type to use when playing an attachment inline in an HTML5
-        /// &lt;video&gt; element, or <c>null</c> when the attachment is not a video that
-        /// browsers can play.
-        /// Mail clients frequently label MP4 attachments as <c>application/octet-stream</c>
-        /// or leave the type empty, so the file extension is used as a fallback when the
-        /// declared type is missing or generic. A specific non-video type (e.g.
-        /// <c>text/plain</c>) is never overridden by the extension.
+        /// Returns the MIME type to use when previewing an attachment inline, or
+        /// <c>null</c> when the attachment should not be rendered in the browser.
+        /// <para>
+        /// A specific declared type is kept as-is when it is already previewable
+        /// (images other than SVG, PDF, or the MP4/QuickTime video family). When
+        /// the declared type is missing or generic (<c>application/octet-stream</c>
+        /// / <c>binary/octet-stream</c>), the file extension is used as a fallback
+        /// from a fixed allowlist. <c>text/html</c> and <c>image/svg+xml</c> are
+        /// never derived from an extension, so a hostile file named <c>x.pdf</c>
+        /// cannot be rendered inline in the app's origin.
+        /// </para>
+        /// <para>
+        /// When <paramref name="leadingBytes"/> is provided, a <c>.pdf</c> fallback
+        /// is only accepted if the bytes start with <c>%PDF-</c>. Omitted or empty
+        /// bytes trust the extension, which is what the UI uses when content is not
+        /// loaded yet.
+        /// </para>
         /// </summary>
-        public static string? GetInlineVideoContentType(string? contentType, string? fileName)
+        public static string? GetPreviewContentType(string? contentType, string? fileName, byte[]? leadingBytes = null)
         {
             var normalized = contentType?.Split(';')[0].Trim().ToLowerInvariant() ?? string.Empty;
 
@@ -773,6 +783,14 @@ namespace MailArchiver.Services.Shared
                 case "video/x-mp4":
                 case "video/quicktime":
                     return "video/mp4";
+                case "application/pdf":
+                    return "application/pdf";
+            }
+
+            if (normalized.StartsWith("image/", StringComparison.Ordinal)
+                && normalized != "image/svg+xml")
+            {
+                return normalized == "image/jpg" ? "image/jpeg" : normalized;
             }
 
             if (normalized.Length > 0
@@ -784,10 +802,42 @@ namespace MailArchiver.Services.Shared
 
             return Path.GetExtension(fileName ?? string.Empty).ToLowerInvariant() switch
             {
-                ".mp4" => "video/mp4",
-                ".m4v" => "video/mp4",
+                ".pdf" => LooksLikePdf(leadingBytes) ? "application/pdf" : null,
+                ".jpg" or ".jpeg" => "image/jpeg",
+                ".png" => "image/png",
+                ".gif" => "image/gif",
+                ".webp" => "image/webp",
+                ".mp4" or ".m4v" => "video/mp4",
                 _ => null
             };
+        }
+
+        /// <summary>
+        /// Returns the MIME type to use when playing an attachment inline in an HTML5
+        /// &lt;video&gt; element, or <c>null</c> when the attachment is not a video that
+        /// browsers can play.
+        /// Mail clients frequently label MP4 attachments as <c>application/octet-stream</c>
+        /// or leave the type empty, so the file extension is used as a fallback when the
+        /// declared type is missing or generic. A specific non-video type (e.g.
+        /// <c>text/plain</c>) is never overridden by the extension.
+        /// </summary>
+        public static string? GetInlineVideoContentType(string? contentType, string? fileName)
+        {
+            var preview = GetPreviewContentType(contentType, fileName);
+            return preview != null && preview.StartsWith("video/", StringComparison.Ordinal)
+                ? preview
+                : null;
+        }
+
+        private static bool LooksLikePdf(byte[]? leadingBytes)
+        {
+            if (leadingBytes == null || leadingBytes.Length == 0)
+            {
+                return true;
+            }
+
+            ReadOnlySpan<byte> signature = "%PDF-"u8;
+            return leadingBytes.AsSpan().StartsWith(signature);
         }
 
         /// <summary>
