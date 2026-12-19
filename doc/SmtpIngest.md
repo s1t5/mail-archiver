@@ -150,6 +150,52 @@ smtp_tls_policy_maps = hash:/etc/postfix/tls_policy
 mailarchiver.internal   encrypt
 ```
 
+## 📬 Mailcow Journaling
+
+Mailcow has no built-in archive push, so journaling is built from two of its
+own features: a **BCC map** copies every message to a dedicated journal
+address, and a **transport map** routes that address to the listener. The
+journal domain does not need a mailbox; it only serves as a forwarding target.
+
+**1. Route the journal address to the listener.** In the admin UI go to
+System > Configuration > Routing > Transport Maps and add one entry, once per
+mailcow installation:
+
+- Destination: `archive.mailcow.local` (a dummy domain of your choice, not used by any mailbox)
+- Next Hop: `[mail-archiver-host]:2525` (the listener address and port)
+
+**2. Copy mail to the journal address.** Go to Email > Configuration > Address
+Rewriting > BCC Maps and add a rule per domain you want to journal:
+
+- Local Destination: the domain in mailcow, e.g. `your-domain.com`
+- BCC Type: Recipient-dependent (incoming mail) and, for full journaling, a
+  second rule with Sender-dependent (outgoing mail)
+- BCC Destination: `journal@archive.mailcow.local`
+- Active: enabled
+
+Only one incoming and one outgoing rule exist per domain; adjust existing rules
+instead of adding a second one. The copies are blind, the original recipients
+do not see them.
+
+**3. Map the journal address in the archiver.** Create a rule for
+`@archive.mailcow.local` on the SMTP Ingest page, either Deliver to account or
+Auto-provision account. The envelope recipient of every BCC copy is the journal
+address, so one domain rule covers all mail.
+
+**Test.** Send a mail to an address of the domain and one from it, then check
+the delivery log on the SMTP Ingest page.
+
+**Notes.**
+
+- If the archiver is unreachable, Postfix keeps the BCC copy in the queue and
+  retries; normal delivery is not blocked.
+- For encryption use a STARTTLS endpoint with a certificate and set
+  `smtp_tls_security_level = encrypt` for the next hop, or keep the port
+  behind a firewall. An implicit TLS endpoint needs wrapper mode and is not
+  covered by a plain transport entry.
+- The listener answers `250` for unmapped or unparseable copies, so a journal
+  copy cannot bounce back to the original sender.
+
 ## 📦 What Gets Stored
 
 - Each target account receives its own `ArchivedEmail` row with the same
