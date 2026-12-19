@@ -71,6 +71,9 @@
     <PackageReference Include="SkiaSharp" Version="4.157.0" />
     <PackageReference Include="SkiaSharp.NativeAssets.Linux.NoDependencies" Version="4.157.0"
                       GeneratePathProperty="true" />
+    <!-- SMTP listener for push-based ingestion from an upstream MTA.
+         SmtpServer is MIT and targets netstandard2.1. -->
+    <PackageReference Include="SmtpServer" Version="11.1.0" />
   </ItemGroup>
 
   <ItemGroup>
