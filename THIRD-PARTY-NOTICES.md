@@ -27,7 +27,7 @@ notice of each component is listed with it, the license text follows the table.
 | Microsoft.AspNetCore.Authentication.OpenIdConnect | 10.0.11 | © Microsoft Corporation. All rights reserved. |
 | Microsoft.AspNetCore.OpenApi | 10.0.11 | © Microsoft Corporation. All rights reserved. |
 | Microsoft.Bcl.AsyncInterfaces | 10.0.3 | © Microsoft Corporation. All rights reserved. |
-| Microsoft.Bcl.Cryptography | 10.0.2 | © Microsoft Corporation. All rights reserved. |
+| Microsoft.Bcl.Cryptography | 10.0.16 | © Microsoft Corporation. All rights reserved. |
 | Microsoft.EntityFrameworkCore | 10.0.11 | © Microsoft Corporation. All rights reserved. |
 | Microsoft.EntityFrameworkCore.Abstractions | 10.0.11 | © Microsoft Corporation. All rights reserved. |
 | Microsoft.EntityFrameworkCore.Relational | 10.0.11 | © Microsoft Corporation. All rights reserved. |
