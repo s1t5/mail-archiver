@@ -108,6 +108,22 @@ journal domain does not need a mailbox; it only serves as a forwarding target.
 The walkthrough below matches a verified test setup: mailcow on a bare IP
 without DNS and without TLS, journal domain `archive.mailcow.local`.
 
+### Target scenario
+
+Every message of the mailcow instance, incoming and outgoing, ends up in its
+own dedicated archive account in Mail Archiver, without gaps:
+
+- Each mailbox of a journaled domain gets its own BCC rules (one incoming, one
+  outgoing) to `localpart@archive.mailcow.local`.
+- The Auto-provision rule on the journal domain turns each distinct journal
+  address into its own archive account (`Provider = IMPORT`), so the archive
+  mirrors the mailbox list one-to-one.
+- The copies are blind and the listener never sends mail, so no copy bounces
+  and no mail loop starts; an unreachable archiver means a queue retry, not a
+  loss.
+- A message that reaches several accounts is stored once per account, and
+  duplicates per account are recognized by Message-ID.
+
 ### Prerequisites
 
 - Mailcow running (`generate_config.sh`, `docker compose up -d`).
