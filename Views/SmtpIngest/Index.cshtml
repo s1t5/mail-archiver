@@ -65,6 +65,17 @@
                     }
                 }
             </div>
+            <div class="mb-3">
+                <span class="text-muted">@L["SmtpIngestLastReceived"]:</span>
+                @if (Model.Status.LastReceivedAt.HasValue)
+                {
+                    <span class="utc-timestamp" data-utc-time="@Model.Status.LastReceivedAt.Value.ToString("yyyy-MM-ddTHH:mm:ss")">@Model.Status.LastReceivedAt.Value.ToString("g")</span>
+                }
+                else
+                {
+                    <span>-</span>
+                }
+            </div>
             <div class="row g-3">
                 <div class="col-6 col-md-2">
                     <div class="border rounded p-2 text-center">
@@ -94,21 +105,6 @@
                     <div class="border rounded p-2 text-center">
                         <div class="fs-4">@Model.Status.Failed</div>
                         <div class="small text-muted">@L["SmtpIngestFailed"]</div>
-                    </div>
-                </div>
-                <div class="col-6 col-md-2">
-                    <div class="border rounded p-2 text-center">
-                        <div class="small text-muted">@L["SmtpIngestLastReceived"]</div>
-                        <div class="small">
-                            @if (Model.Status.LastReceivedAt.HasValue)
-                            {
-                                <span class="utc-timestamp" data-utc-time="@Model.Status.LastReceivedAt.Value.ToString("yyyy-MM-ddTHH:mm:ss")">@Model.Status.LastReceivedAt.Value.ToString("g")</span>
-                            }
-                            else
-                            {
-                                <span>-</span>
-                            }
-                        </div>
                     </div>
                 </div>
             </div>
