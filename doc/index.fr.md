@@ -1,4 +1,4 @@
-# 📧 Documentation de Mail Archiver {#mail-archiver-documentation}
+# 📧 Mail Archiver Documentation {#mail-archiver-documentation}
 
 <div class="docs-lead" markdown>
 **Archivage d'e-mails auto-hébergé — archivez, recherchez et exportez des e-mails de n'importe quel fournisseur.**
@@ -7,7 +7,7 @@ Configurez-le une fois, conservez chaque message, et retrouvez-le des années pl
 
 <div class="grid cards" markdown>
 
--   :material-rocket-launch:{ .lg .middle } __Mise en route__
+-   :material-rocket-launch:{ .lg .middle } __Démarrage rapide__
 
     ---
 
@@ -15,23 +15,23 @@ Configurez-le une fois, conservez chaque message, et retrouvez-le des années pl
 
     [:octicons-arrow-right-24: Configuration et paramètres](Setup.md)
 
--   :material-magnify:{ .lg .middle } __Trouver n'importe quoi__
+-   :material-magnify:{ .lg .middle } __Trouvez n'importe quoi__
 
     ---
 
     Recherche plein texte sur chaque Compte, avec filtres, tri et actions groupées.
 
-    [:octicons-arrow-right-24: Recherche de mails](Search.md)
+    [:octicons-arrow-right-24: Recherche d'e-mails](Search.md)
 
--   :material-api:{ .lg .middle } __Automatisez-le__
+-   :material-api:{ .lg .middle } __Automatisez__
 
     ---
 
-    Lisez votre Archive depuis des scripts et des agents IA — clés API en lecture seule et à portée limitée.
+    Lisez votre Archive depuis des scripts et des agents IA — clés API en lecture seule et avec portée limitée.
 
     [:octicons-arrow-right-24: REST API](API.md) · [:octicons-arrow-right-24: MCP server](MCP.md)
 
--   :material-shield-lock:{ .lg .middle } __Sécurisez-le__
+-   :material-shield-lock:{ .lg .middle } __Sécurisez__
 
     ---
 
@@ -49,7 +49,7 @@ Configurez-le une fois, conservez chaque message, et retrouvez-le des années pl
 
     ---
 
-    Chaque variable d'environnement, la gestion HTTPS de Kestrel et des secrets.
+    Chaque variable d'environnement, Kestrel HTTPS et gestion des secrets.
 
     [:octicons-arrow-right-24: Lire](Setup.md)
 
@@ -77,11 +77,11 @@ Configurez-le une fois, conservez chaque message, et retrouvez-le des années pl
 
     [:octicons-arrow-right-24: Lire](DatabaseMaintenance.md)
 
--   :material-backup-restore:{ .lg .middle } __Sauvegarde et Restauration__
+-   :material-backup-restore:{ .lg .middle } __Sauvegarde et restauration__
 
     ---
 
-    Sauvegardez la base de données et restaurez-la — y compris les configurations Proxmox.
+    Sauvegardez la base de données et effectuez une Restauration — y compris les configurations Proxmox.
 
     [:octicons-arrow-right-24: Lire](BackupRestore.md)
 
@@ -95,7 +95,7 @@ Configurez-le une fois, conservez chaque message, et retrouvez-le des années pl
 
 </div>
 
-## 📥 Réception des mails {#getting-mail-in}
+## 📥 Réception des e-mails {#getting-mail-in}
 
 <div class="grid cards" markdown>
 
@@ -119,7 +119,7 @@ Configurez-le une fois, conservez chaque message, et retrouvez-le des années pl
 
     ---
 
-    Importez des archives existantes depuis la ligne de commande, et déplacez les messages originaux stockés entre la base de données et le système de fichiers.
+    Importez des Archives existantes depuis la ligne de commande, et déplacez les messages originaux stockés entre la base de données et le système de fichiers.
 
     [:octicons-arrow-right-24: Lire](CLI.md)
 
@@ -130,6 +130,14 @@ Configurez-le une fois, conservez chaque message, et retrouvez-le des années pl
     Téléchargez un fichier MBox ou un ZIP de fichiers EML via le navigateur.
 
     [:octicons-arrow-right-24: Lire](Import-EML-MBox.md)
+
+-   :material-inbox:{ .lg .middle } __Ingestion SMTP__
+
+    ---
+
+    Laissez un MTA en amont pousser les e-mails vers un écouteur SMTP intégré et mappez les destinataires vers des comptes existants ou provisionnés automatiquement.
+
+    [:octicons-arrow-right-24: Lire](SmtpIngest.md)
 
 -   :material-timer-sand:{ .lg .middle } __Gestion de la limite de débit__
 
@@ -145,7 +153,7 @@ Configurez-le une fois, conservez chaque message, et retrouvez-le des années pl
 
 <div class="grid cards" markdown>
 
--   :material-magnify:{ .lg .middle } __Recherche de mails__
+-   :material-magnify:{ .lg .middle } __Recherche d'e-mails__
 
     ---
 
@@ -157,7 +165,7 @@ Configurez-le une fois, conservez chaque message, et retrouvez-le des années pl
 
     ---
 
-    Surveillez les synchronisations, imports, Restauration et exports — et annulez-les en toute sécurité.
+    Surveillez les synchronisations, imports, restaurations et exports — et annulez-les en toute sécurité.
 
     [:octicons-arrow-right-24: Lire](BackgroundJobs.md)
 
@@ -165,7 +173,7 @@ Configurez-le une fois, conservez chaque message, et retrouvez-le des années pl
 
     ---
 
-    Copiez les mails entre les Boîtes aux lettres tout en préservant la structure des Dossiers.
+    Copiez des e-mails entre les Boîtes aux lettres tout en préservant la structure des Dossiers.
 
     [:octicons-arrow-right-24: Lire](MailboxMigration.md)
 
@@ -173,15 +181,15 @@ Configurez-le une fois, conservez chaque message, et retrouvez-le des années pl
 
     ---
 
-    Réexportez un Compte entier sous forme d'Archive EML ou MBox portable.
+    Réécrivez un Compte entier sous forme d'Archive EML ou MBox portable.
 
     [:octicons-arrow-right-24: Lire](Export-Account.md)
 
--   :material-email-lock:{ .lg .middle } __Stockage du message original__
+-   :material-email-lock:{ .lg .middle } __Stockage des messages originaux__
 
     ---
 
-    Conservez le message tel qu'il a été reçu, afin que le DKIM soit toujours vérifié et que les exports soient strictement identiques au niveau des octets.
+    Conservez le message tel qu'il a été reçu, afin que le DKIM soit toujours vérifié et que les exports soient identiques au bit près.
 
     [:octicons-arrow-right-24: Lire](RawMessages.md)
 
@@ -197,7 +205,7 @@ Configurez-le une fois, conservez chaque message, et retrouvez-le des années pl
 
     ---
 
-    Lisez les Pièces jointes XML XRechnung en tant que PDF directement dans l'Archive.
+    Lisez les Pièces jointes XML XRechnung comme un PDF directement dans l'Archive.
 
     [:octicons-arrow-right-24: Lire](EInvoicing.md)
 
@@ -205,7 +213,7 @@ Configurez-le une fois, conservez chaque message, et retrouvez-le des années pl
 
     ---
 
-    Déplacez les anciens mails vers un autre Compte, fenêtre par fenêtre.
+    Déplacez les e-mails plus anciens vers un autre Compte, fenêtre par fenêtre.
 
     [:octicons-arrow-right-24: Lire](Offload.md)
 
@@ -235,7 +243,7 @@ Configurez-le une fois, conservez chaque message, et retrouvez-le des années pl
 
     ---
 
-    Configuration TOTP, codes de secours, et que faire en cas de perte d'un appareil.
+    Configuration TOTP, codes de secours, et quoi faire en cas de perte d'un appareil.
 
     [:octicons-arrow-right-24: Lire](TwoFactor.md)
 
@@ -255,7 +263,7 @@ Configurez-le une fois, conservez chaque message, et retrouvez-le des années pl
 
     [:octicons-arrow-right-24: Lire](Logs.md)
 
--   :material-file-export:{ .lg .middle } __Export des données d'audit__
+-   :material-file-export:{ .lg .middle } __Export de données d'audit__
 
     ---
 
@@ -265,7 +273,9 @@ Configurez-le une fois, conservez chaque message, et retrouvez-le des années pl
 
 -   :material-lifebuoy:{ .lg .middle } __Récupération de Compte d'urgence__
 
-    ---    Regagnez l'accès lorsqu'un Compte est verrouillé.
+    ---
+
+    Regagnez l'accès lorsqu'un Compte est verrouillé.
 
     [:octicons-arrow-right-24: Lire](EmergencyAccountRecovery.md)
 
@@ -273,13 +283,13 @@ Configurez-le une fois, conservez chaque message, et retrouvez-le des années pl
 
     ---
 
-    Suppression automatique du serveur de mail ou de l'Archive locale.
+    Suppression automatique du serveur de messagerie ou de l'Archive locale.
 
     [:octicons-arrow-right-24: Lire](RetentionPolicies.md)
 
 </div>
 
-## ☁️ Guides des Fournisseurs {#provider-guides}
+## ☁️ Guides par Fournisseur {#provider-guides}
 
 <div class="grid cards" markdown>
 
@@ -295,7 +305,7 @@ Configurez-le une fois, conservez chaque message, et retrouvez-le des années pl
 
     ---
 
-    Importez en masse chaque Boîte aux lettres d'un tenant à partir d'un formulaire unique.
+    Importez en masse chaque Boîte aux lettres d'un tenant à partir d'un seul formulaire.
 
     [:octicons-arrow-right-24: Lire](M365TenantImport.md)
 
@@ -323,7 +333,7 @@ Configurez-le une fois, conservez chaque message, et retrouvez-le des années pl
 
     [:octicons-arrow-right-24: Lire](GmailBestPractices.md)
 
--   :material-email-off:{ .lg .middle } __Limitations de Yahoo mail__
+-   :material-email-off:{ .lg .middle } __Limitations Yahoo mail__
 
     ---
 
@@ -341,7 +351,7 @@ Configurez-le une fois, conservez chaque message, et retrouvez-le des années pl
 
     ---
 
-    Accès en lecture seule à l'Archive avec des clés API par utilisateur à portée limitée.
+    Accès en lecture seule à l'Archive avec des clés API par utilisateur et à portée limitée.
 
     [:octicons-arrow-right-24: Lire](API.md)
 
@@ -363,7 +373,7 @@ Configurez-le une fois, conservez chaque message, et retrouvez-le des années pl
 
     ---
 
-    Changer la langue de l'interface, et comment ajouter une traduction.
+    Changez la langue de l'interface et apprenez comment ajouter une traduction.
 
     [:octicons-arrow-right-24: Lire](Localization.md)
 
@@ -371,7 +381,7 @@ Configurez-le une fois, conservez chaque message, et retrouvez-le des années pl
 
     ---
 
-    Lire les logs des conteneurs et changer le niveau de log.
+    Lisez les logs des conteneurs et changez le niveau de log.
 
     [:octicons-arrow-right-24: Lire](DockerComposeLogs.md)
 
@@ -379,7 +389,7 @@ Configurez-le une fois, conservez chaque message, et retrouvez-le des années pl
 
     ---
 
-    Surveillez la liveness, la readiness et les métriques de l'Archive depuis Prometheus ou un autre système de surveillance.
+    Surveillez la liveness, la readiness et les métriques de l'Archive via Prometheus ou un autre système de surveillance.
 
     [:octicons-arrow-right-24: Lire](Monitoring.md)
 
@@ -396,7 +406,7 @@ Configurez-le une fois, conservez chaque message, et retrouvez-le des années pl
 ---
 
 <div class="docs-footer-note" markdown>
-:material-pencil: **Cette documentation est continuellement étendue.**
+:material-pencil: **Cette documentation est continuellement enrichie.**
 Si vous remarquez une erreur ou avez une suggestion, veuillez
 [ouvrir un issue](https://github.com/s1t5/mail-archiver/issues) ou soumettre une pull request.
 </div>
