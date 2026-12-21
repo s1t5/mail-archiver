@@ -1,13 +1,13 @@
 # 📧 Mail Archiver Documentatie {#mail-archiver-documentation}
 
 <div class="docs-lead" markdown>
-**Zelfgehost e-mailarchiveren — archiveer, zoek en exporteer e-mail van elke provider.**
-Stel het eenmalig in, bewaar elke berichten en vind ze jaren later terug.
+**Zelf-gehost e-mailarchiveren — archiveer, zoek en exporteer e-mail van elke provider.**
+Stel het eenmalig in, bewaar elke bericht en vind het jaren later weer terug.
 </div>
 
 <div class="grid cards" markdown>
 
--   :material-rocket-launch:{ .lg .middle } __Aan de slag maken__
+-   :material-rocket-launch:{ .lg .middle } __Aan de slag__
 
     ---
 
@@ -27,7 +27,7 @@ Stel het eenmalig in, bewaar elke berichten en vind ze jaren later terug.
 
     ---
 
-    Lees je Archief uit scripts en AI-agenten — read-only, scoped API-sleutels.
+    Lees je Archief uit scripts en AI-agenten — alleen-lezen, beperkte API-sleutels.
 
     [:octicons-arrow-right-24: REST API](API.md) · [:octicons-arrow-right-24: MCP server](MCP.md)
 
@@ -35,7 +35,7 @@ Stel het eenmalig in, bewaar elke berichten en vind ze jaren later terug.
 
     ---
 
-    Twee-factor authenticatie, SSO, toegangslogging en Bewaring-beleid.
+    Twee-factor authenticatie, SSO, toegang-logging en Bewaring-beleid.
 
     [:octicons-arrow-right-24: Twee-factor auth](TwoFactor.md) · [:octicons-arrow-right-24: OIDC / SSO](OIDC_Implementation.md)
 
@@ -49,9 +49,9 @@ Stel het eenmalig in, bewaar elke berichten en vind ze jaren later terug.
 
     ---
 
-    Elke omgevingsvariabele, Kestrel HTTPS en beheer van secrets.
+    Elke omgevingsvariabele, Kestrel HTTPS en secrets management.
 
-    [:octicons-arrow-right-24: Lees](Setup.md)
+    [:octicons-arrow-right-24: Lezen](Setup.md)
 
 -   :material-server-network:{ .lg .middle } __Reverse proxy__
 
@@ -59,23 +59,23 @@ Stel het eenmalig in, bewaar elke berichten en vind ze jaren later terug.
 
     Plaats Mail Archiver achter nginx of Caddy met TLS-terminatie.
 
-    [:octicons-arrow-right-24: Lees](ReverseProxy.md)
+    [:octicons-arrow-right-24: Lezen](ReverseProxy.md)
 
 -   :material-database-arrow-up:{ .lg .middle } __PostgreSQL upgrade__
 
     ---
 
-    Verplaats naar een nieuwe belangrijke PostgreSQL-versie zonder gegevens te verliezen.
+    Ga over naar een nieuwe belangrijke PostgreSQL-versie zonder gegevens te verliezen.
 
-    [:octicons-arrow-right-24: Lees](PostgreSQLUpgrade.md)
+    [:octicons-arrow-right-24: Lezen](PostgreSQLUpgrade.md)
 
 -   :material-database-cog:{ .lg .middle } __Database onderhoud__
 
     ---
 
-    VACUUM, ANALYZE en het Archief op de lange termijn responsief houden.
+    VACUUM, ANALYZE en het Archief responsief houden over de tijd.
 
-    [:octicons-arrow-right-24: Lees](DatabaseMaintenance.md)
+    [:octicons-arrow-right-24: Lezen](DatabaseMaintenance.md)
 
 -   :material-backup-restore:{ .lg .middle } __Back-up en herstel__
 
@@ -83,7 +83,7 @@ Stel het eenmalig in, bewaar elke berichten en vind ze jaren later terug.
 
     Maak een Back-up van de database en voer een Herstel uit — inclusief Proxmox-opstellingen.
 
-    [:octicons-arrow-right-24: Lees](BackupRestore.md)
+    [:octicons-arrow-right-24: Lezen](BackupRestore.md)
 
 -   :material-flask:{ .lg .middle } __Lokale testomgeving__
 
@@ -91,7 +91,7 @@ Stel het eenmalig in, bewaar elke berichten en vind ze jaren later terug.
 
     Draai lokaal een tijdelijke instantie voordat je de productie aanraakt.
 
-    [:octicons-arrow-right-24: Lees](LocalTestEnvironment.md)
+    [:octicons-arrow-right-24: Lezen](LocalTestEnvironment.md)
 
 </div>
 
@@ -105,24 +105,24 @@ Stel het eenmalig in, bewaar elke berichten en vind ze jaren later terug.
 
     Voeg veel Accounts tegelijk toe vanuit een CSV-bestand.
 
-    [:octicons-arrow-right-24: Lees](Account-Import.md)
+    [:octicons-arrow-right-24: Lezen](Account-Import.md)
 
 -   :material-email-sync:{ .lg .middle } __Synchronisatie__
 
     ---
 
-    Snelle vs. volledige Synchronisatie, checkpoints, en wat er gebeurt als een Synchronisatie mislukt.
+    Snelle vs. volledige synchronisatie, checkpoints, en wat er gebeurt als een synchronisatie mislukt.
 
-    [:octicons-arrow-right-24: Lees](Synchronization.md)
+    [:octicons-arrow-right-24: Lezen](Synchronization.md)
 
 -   :material-console:{ .lg .middle } __CLI commando's__
 
     ---
 
-    Importeer bestaande archieven via de command line, en verplaats opgeslagen originele
+    Importeer bestaande Archieven via de command line, en verplaats opgeslagen originele
     berichten tussen de database en het bestandssysteem.
 
-    [:octicons-arrow-right-24: Lees](CLI.md)
+    [:octicons-arrow-right-24: Lezen](CLI.md)
 
 -   :material-upload:{ .lg .middle } __Web import (EML / MBox)__
 
@@ -130,15 +130,24 @@ Stel het eenmalig in, bewaar elke berichten en vind ze jaren later terug.
 
     Upload een MBox-bestand of een ZIP met EML-bestanden via de browser.
 
-    [:octicons-arrow-right-24: Lees](Import-EML-MBox.md)
+    [:octicons-arrow-right-24: Lezen](Import-EML-MBox.md)
+
+-   :material-inbox:{ .lg .middle } __SMTP ingest__
+
+    ---
+
+    Laat een upstream MTA e-mail pushen naar een ingebouwde SMTP-listener en koppel ontvangers
+    aan bestaande of automatisch aangemaakte Accounts.
+
+    [:octicons-arrow-right-24: Lezen](SmtpIngest.md)
 
 -   :material-timer-sand:{ .lg .middle } __Rate limit afhandeling__
 
     ---
 
-    Bandbreedte tracking, en hoe gepauzeerde Synchronisaties vanzelf hervatten.
+    Bandbreedte-tracking, en hoe gepauzeerde synchronisaties vanzelf hervatten.
 
-    [:octicons-arrow-right-24: Lees](RateLimitHandling.md)
+    [:octicons-arrow-right-24: Lezen](RateLimitHandling.md)
 
 </div>
 
@@ -152,39 +161,39 @@ Stel het eenmalig in, bewaar elke berichten en vind ze jaren later terug.
 
     Query-syntaxis, filters, sortering, paginering en bulkacties.
 
-    [:octicons-arrow-right-24: Lees](Search.md)
+    [:octicons-arrow-right-24: Lezen](Search.md)
 
--   :material-progress-clock:{ .lg .middle } __Background jobs__
+-   :material-progress-clock:{ .lg .middle } __Achtergrondtaken__
 
     ---
 
-    Volg Synchronisaties, imports, herstelacties en exports — en annuleer ze veilig.
+    Houd synchronisaties, imports, herstels en exports in de gaten — en annuleer ze veilig.
 
-    [:octicons-arrow-right-24: Lees](BackgroundJobs.md)
+    [:octicons-arrow-right-24: Lezen](BackgroundJobs.md)
 
 -   :material-swap-horizontal:{ .lg .middle } __Postbus migratie__
 
     ---
 
-    Kopieer mail tussen Postbussen terwijl de Map-structuur behouden blijft.
+    Kopieer e-mail tussen Postbussen terwijl de Map-structuur behouden blijft.
 
-    [:octicons-arrow-right-24: Lees](MailboxMigration.md)
+    [:octicons-arrow-right-24: Lezen](MailboxMigration.md)
 
 -   :material-download:{ .lg .middle } __Account export (EML / MBox)__
 
     ---
 
-    Schrijf een heel Account terug als een draagbaar EML of MBox Archief.
+    Schrijf een heel Account weg als een draagbaar EML- of MBox-Archief.
 
-    [:octicons-arrow-right-24: Lees](Export-Account.md)
+    [:octicons-arrow-right-24: Lezen](Export-Account.md)
 
--   :material-email-lock:{ .lg .middle } __Originele bericht opslag__
+-   :material-email-lock:{ .lg .middle } __Originele berichtopslag__
 
     ---
 
     Bewaar het bericht zoals ontvangen, zodat DKIM nog steeds valideert en exports byte-exact zijn.
 
-    [:octicons-arrow-right-24: Lees](RawMessages.md)
+    [:octicons-arrow-right-24: Lezen](RawMessages.md)
 
 -   :material-content-duplicate:{ .lg .middle } __Bijlage Deduplicatie__
 
@@ -192,23 +201,23 @@ Stel het eenmalig in, bewaar elke berichten en vind ze jaren later terug.
 
     Hoe identieke Bijlagen één keer in plaats van meerdere keren worden opgeslagen.
 
-    [:octicons-arrow-right-24: Lees](AttachmentDeduplication.md)
+    [:octicons-arrow-right-24: Lezen](AttachmentDeduplication.md)
 
--   :material-file-pdf-box:{ .lg .middle } __XRechnung factuur preview__
+-   :material-file-pdf-box:{ .lg .middle } __XRechnung factuurvoorbeeld__
 
     ---
 
     Lees XRechnung XML Bijlagen als een PDF direct in het Archief.
 
-    [:octicons-arrow-right-24: Lees](EInvoicing.md)
+    [:octicons-arrow-right-24: Lezen](EInvoicing.md)
 
--   :material-calendar-arrow-right:{ .lg .middle } __Date-windowed offload__
+-   :material-calendar-arrow-right:{ .lg .middle } __Datum-venster offload__
 
     ---
 
-    Verplaats oudere mail naar een ander Account, venster voor venster.
+    Verplaats oudere e-mail naar een ander Account, venster voor venster.
 
-    [:octicons-arrow-right-24: Lees](Offload.md)
+    [:octicons-arrow-right-24: Lezen](Offload.md)
 
 -   :material-harddisk:{ .lg .middle } __Opslag per Account__
 
@@ -216,7 +225,7 @@ Stel het eenmalig in, bewaar elke berichten en vind ze jaren later terug.
 
     Zie hoeveel ruimte elke Postbus inneemt.
 
-    [:octicons-arrow-right-24: Lees](AccountStorage.md)
+    [:octicons-arrow-right-24: Lezen](AccountStorage.md)
 
 </div>
 
@@ -231,15 +240,15 @@ Stel het eenmalig in, bewaar elke berichten en vind ze jaren later terug.
     Maak gebruikers aan, verleen admin-rechten, wijs Postbus machtigingen toe en wijzig je
     eigen wachtwoord.
 
-    [:octicons-arrow-right-24: Lees](UserManagement.md)
+    [:octicons-arrow-right-24: Lezen](UserManagement.md)
 
 -   :material-two-factor-authentication:{ .lg .middle } __Twee-factor authenticatie__
 
     ---
 
-    TOTP setup, herstelcodes, en wat te doen als een apparaat verloren is.
+    TOTP-instelling, reservecodes, en wat te doen als een apparaat verloren gaat.
 
-    [:octicons-arrow-right-24: Lees](TwoFactor.md)
+    [:octicons-arrow-right-24: Lezen](TwoFactor.md)
 
 -   :material-key-chain:{ .lg .middle } __OIDC / SSO__
 
@@ -247,39 +256,39 @@ Stel het eenmalig in, bewaar elke berichten en vind ze jaren later terug.
 
     Inloggen via Entra ID, Authelia of een andere identity provider.
 
-    [:octicons-arrow-right-24: Lees](OIDC_Implementation.md)
+    [:octicons-arrow-right-24: Lezen](OIDC_Implementation.md)
 
--   :material-text-box-search:{ .lg .middle } __Toegangslogging__
+-   :material-text-box-search:{ .lg .middle } __Toegang-logging__
 
     ---
 
     Wie heeft wat geopend, gezocht, geëxporteerd of verwijderd.
 
-    [:octicons-arrow-right-24: Lees](Logs.md)
+    [:octicons-arrow-right-24: Lezen](Logs.md)
 
 -   :material-file-export:{ .lg .middle } __Auditdata export__
 
     ---
 
-    Exporteer het auditspoor voor compliance reviews.
+    Exporteer het auditspoor voor compliance-beoordelingen.
 
-    [:octicons-arrow-right-24: Lees](AuditExport.md)
+    [:octicons-arrow-right-24: Lezen](AuditExport.md)
 
 -   :material-lifebuoy:{ .lg .middle } __Noodgeval Account herstel__
 
     ---
 
-    Toegang herwinnen wanneer een Account is geblokkeerd.
+    Krijg weer toegang wanneer een Account is buitengesloten.
 
-    [:octicons-arrow-right-24: Lees](EmergencyAccountRecovery.md)
+    [:octicons-arrow-right-24: Lezen](EmergencyAccountRecovery.md)
 
 -   :material-delete-sweep:{ .lg .middle } __Bewaring-beleid__
 
     ---
 
-    Automatische verwijdering van de mailserver of het lokale Archief.
+    Automatische verwijdering van de e-mailserver of het lokale Archief.
 
-    [:octicons-arrow-right-24: Lees](RetentionPolicies.md)
+    [:octicons-arrow-right-24: Lezen](RetentionPolicies.md)
 
 </div>
 
@@ -293,7 +302,7 @@ Stel het eenmalig in, bewaar elke berichten en vind ze jaren later terug.
 
     Registreer een app en configureer Bewaring voor Microsoft 365.
 
-    [:octicons-arrow-right-24: Lees](AZURE_APP_REGISTRATION_M365.md)
+    [:octicons-arrow-right-24: Lezen](AZURE_APP_REGISTRATION_M365.md)
 
 -   :material-domain:{ .lg .middle } __M365 tenant Postbus import__
 
@@ -301,15 +310,15 @@ Stel het eenmalig in, bewaar elke berichten en vind ze jaren later terug.
 
     Bulk-importeer elke Postbus van een tenant vanuit één enkel formulier.
 
-    [:octicons-arrow-right-24: Lees](M365TenantImport.md)
+    [:octicons-arrow-right-24: Lezen](M365TenantImport.md)
 
 -   :material-email-multiple:{ .lg .middle } __Mailcow instanties__
 
     ---
 
-    Selecteer Postbussen centraal en provisioneer toegewezen IMAP app-wachtwoorden.
+    Selecteer Postbussen centraal en wijs toegewijde IMAP app-wachtwoorden toe.
 
-    [:octicons-arrow-right-24: Lees](Mailcow.md)
+    [:octicons-arrow-right-24: Lezen](Mailcow.md)
 
 -   :material-account-key:{ .lg .middle } __Persoonlijke Microsoft Accounts__
 
@@ -317,7 +326,7 @@ Stel het eenmalig in, bewaar elke berichten en vind ze jaren later terug.
 
     Outlook.com, Hotmail en M365 Family via device code flow.
 
-    [:octicons-arrow-right-24: Lees](MSA_Outlook_Setup.md)
+    [:octicons-arrow-right-24: Lezen](MSA_Outlook_Setup.md)
 
 -   :material-google:{ .lg .middle } __Gmail best practices__
 
@@ -325,19 +334,19 @@ Stel het eenmalig in, bewaar elke berichten en vind ze jaren later terug.
 
     App-wachtwoorden, labels, expunge en de rate limits van Gmail.
 
-    [:octicons-arrow-right-24: Lees](GmailBestPractices.md)
+    [:octicons-arrow-right-24: Lezen](GmailBestPractices.md)
 
 -   :material-email-off:{ .lg .middle } __Yahoo mail beperkingen__
 
     ---
 
-    Wat de IMAP en export endpoints van Yahoo niet zullen doen.
+    Wat de IMAP- en export-endpoints van Yahoo niet zullen doen.
 
-    [:octicons-arrow-right-24: Lees](YahooMailExportLimitations.md)
+    [:octicons-arrow-right-24: Lezen](YahooMailExportLimitations.md)
 
 </div>
 
-## 🔌 Programmeerbare Toegang {#programmatic-access}
+## 🔌 Programmatische Toegang {#programmatic-access}
 
 <div class="grid cards" markdown>
 
@@ -345,21 +354,21 @@ Stel het eenmalig in, bewaar elke berichten en vind ze jaren later terug.
 
     ---
 
-    Read-only toegang tot het Archief met scoped per-user API-sleutels.
+    Alleen-lezen toegang tot het Archief met beperkte per-gebruiker API-sleutels.
 
-    [:octicons-arrow-right-24: Lees](API.md)
+    [:octicons-arrow-right-24: Lezen](API.md)
 
 -   :material-robot:{ .lg .middle } __MCP server__
 
     ---
 
-    Exposeer het Archief aan AI-agenten als ontdekbare tools.
+    Stel het Archief beschikbaar voor AI-agenten als ontdekbare tools.
 
-    [:octicons-arrow-right-24: Lees](MCP.md)
+    [:octicons-arrow-right-24: Lezen](MCP.md)
 
 </div>
 
-## 🧰 Operations & Ontwikkeling {#operations-development}
+## 🧰 Operaties & Ontwikkeling {#operations-development}
 
 <div class="grid cards" markdown>
 
@@ -367,33 +376,33 @@ Stel het eenmalig in, bewaar elke berichten en vind ze jaren later terug.
 
     ---
 
-    De interface taal wijzigen, en hoe je een vertaling toevoegt.
+    Schakel de taal van de interface en hoe je een vertaling toevoegt.
 
-    [:octicons-arrow-right-24: Lees](Localization.md)
+    [:octicons-arrow-right-24: Lezen](Localization.md)
 
 -   :material-docker:{ .lg .middle } __Docker Compose logs__
 
     ---
 
-    Container logs lezen en het logniveau wijzigen.
+    Lees container-logs en wijzig het log-niveau.
 
-    [:octicons-arrow-right-24: Lees](DockerComposeLogs.md)
+    [:octicons-arrow-right-24: Lezen](DockerComposeLogs.md)
 
--   :material-heart-pulse:{ .lg . middle } __Health en metrics__
-
-    ---
-
-    Houd liveness, readiness en Archief metrics in de gaten van Prometheus of een ander monitoringsysteem.
-
-    [:octicons-arrow-right-24: Lees](Monitoring.md)
-
--   :material-tag:{ .lg . middle } __Development versies__
+-   :material-heart-pulse:{ .lg .middle } __Gezondheid en metrieken__
 
     ---
 
-    Schakel naar een dev tag om aankomende wijzigingen te testen.
+    Houd liveness, readiness en Archief-metrieken in de gaten via Prometheus of een ander monitoringsysteem.
 
-    [:octicons-arrow-right-24: Lees](DevTag.md)
+    [:octicons-arrow-right-24: Lezen](Monitoring.md)
+
+-   :material-tag:{ .lg .middle } __Ontwikkelingsversies__
+
+    ---
+
+    Schakel over naar een dev-tag om aankomende wijzigingen te testen.
+
+    [:octicons-arrow-right-24: Lezen](DevTag.md)
 
 </div>
 
