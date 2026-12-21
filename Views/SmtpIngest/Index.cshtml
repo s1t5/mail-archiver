@@ -180,11 +180,13 @@
                                         }
                                     </td>
                                     <td class="text-end">
-                                        <a asp-action="Edit" asp-route-id="@mapping.Id" class="btn btn-sm btn-outline-secondary">@L["Edit"]</a>
-                                        <form asp-action="Delete" asp-route-id="@mapping.Id" method="post" class="d-inline"
-                                              onsubmit="return confirm('@L["SmtpIngestDeleteConfirm"]');">
-                                            <button type="submit" class="btn btn-sm btn-outline-danger">@L["Delete"]</button>
-                                        </form>
+                                        <span class="d-inline-flex gap-1">
+                                            <a asp-action="Edit" asp-route-id="@mapping.Id" class="btn btn-sm btn-outline-secondary"><i class="bi bi-pencil" aria-hidden="true"></i><span class="ms-1">@L["Edit"]</span></a>
+                                            <form asp-action="Delete" asp-route-id="@mapping.Id" method="post" class="d-inline"
+                                                  onsubmit="return confirm('@L["SmtpIngestDeleteConfirm"]');">
+                                                <button type="submit" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash" aria-hidden="true"></i><span class="ms-1">@L["Delete"]</span></button>
+                                            </form>
+                                        </span>
                                     </td>
                                 </tr>
                             }
