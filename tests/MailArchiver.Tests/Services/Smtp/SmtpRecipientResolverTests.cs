@@ -256,6 +256,42 @@ public class SmtpRecipientResolverTests
     }
 
     [Fact]
+    public async Task ResolveAsync_HeaderRouting_ReusesAutoProvisionAccountButCreatesNone()
+    {
+        var domain = UniqueDomain();
+        var archive = $"archive@{domain}";
+        var known = $"known@{domain}";
+        var unknown = $"unknown@{domain}";
+        var mappingIds = new List<int>();
+        var accountIds = new List<int>();
+        try
+        {
+            await using var db = _fixture.CreateContext();
+            var knownAccount = await SeedAccountAsync(db, known, ProviderType.IMPORT);
+            accountIds.Add(knownAccount.Id);
+
+            mappingIds.Add((await SeedMappingAsync(db, archive, SmtpMappingKind.HeaderRouting)).Id);
+            mappingIds.Add((await SeedMappingAsync(db, $"@{domain}", SmtpMappingKind.AutoProvision)).Id);
+
+            // Header addresses come from the sender; they must not spawn archive accounts.
+            var message = new MimeMessage();
+            message.To.Add(MailboxAddress.Parse(known));
+            message.Headers.Add("X-Envelope-To", unknown);
+
+            var result = await CreateResolver(db).ResolveAsync(
+                new[] { archive }, message, CancellationToken.None);
+
+            Assert.Equal(knownAccount.Id, Assert.Single(result).Id);
+            await using var verify = _fixture.CreateContext();
+            Assert.False(await verify.MailAccounts.AnyAsync(a => a.EmailAddress == unknown));
+        }
+        finally
+        {
+            await CleanupAsync(mappingIds, accountIds);
+        }
+    }
+
+    [Fact]
     public async Task ResolveAsync_HeaderRouting_FallsBackToConfiguredAccount()
     {
         var domain = UniqueDomain();

@@ -24,6 +24,16 @@ namespace MailArchiver.Services.Smtp
             _logger = logger;
         }
 
+        /// <summary>
+        /// Returns the account with the given normalized address, or null. Creates nothing, so it
+        /// is safe for recipients taken from message headers.
+        /// </summary>
+        public Task<MailAccount?> FindExistingAsync(string normalizedAddress, CancellationToken cancellationToken)
+            => _db.MailAccounts
+                .Where(a => a.EmailAddress.ToLower() == normalizedAddress)
+                .OrderBy(a => a.Id)
+                .FirstOrDefaultAsync(cancellationToken);
+
         public async Task<MailAccount> GetOrCreateAsync(
             string normalizedAddress, int? ownerUserId, CancellationToken cancellationToken)
         {
@@ -32,10 +42,7 @@ namespace MailArchiver.Services.Smtp
             await _db.Database.ExecuteSqlInterpolatedAsync(
                 $"SELECT pg_advisory_xact_lock({lockKey})", cancellationToken);
 
-            var existing = await _db.MailAccounts
-                .Where(a => a.EmailAddress.ToLower() == normalizedAddress)
-                .OrderBy(a => a.Id)
-                .FirstOrDefaultAsync(cancellationToken);
+            var existing = await FindExistingAsync(normalizedAddress, cancellationToken);
 
             if (existing != null)
             {

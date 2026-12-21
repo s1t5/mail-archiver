@@ -8,7 +8,8 @@ namespace MailArchiver.Services.Smtp
     /// <summary>
     /// Maps SMTP recipients to archive accounts using the <see cref="SmtpRecipientMapping"/>
     /// rules. Exact address rules win over domain rules. HeaderRouting expands the recipients
-    /// from the message headers and resolves every candidate again.
+    /// from the message headers and resolves every candidate again; an AutoProvision rule then
+    /// only reuses an existing account, because header addresses are supplied by the sender.
     /// </summary>
     public sealed class SmtpRecipientResolver
     {
@@ -103,6 +104,20 @@ namespace MailArchiver.Services.Smtp
                     return false;
 
                 case SmtpMappingKind.AutoProvision:
+                    if (!allowHeaderRouting)
+                    {
+                        // A header candidate is supplied by the sender: deliver to the account
+                        // if it exists already, but never create one for a header address.
+                        var existingAccount = await _provisioner.FindExistingAsync(address, cancellationToken);
+                        if (existingAccount == null)
+                        {
+                            return false;
+                        }
+
+                        results[existingAccount.Id] = existingAccount;
+                        return true;
+                    }
+
                     var provisioned = await _provisioner.GetOrCreateAsync(
                         address, mapping.OwnerUserId, cancellationToken);
                     results[provisioned.Id] = provisioned;
