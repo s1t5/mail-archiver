@@ -1,5 +1,6 @@
 using Npgsql;
 using MailArchiver.Models;
+using Microsoft.EntityFrameworkCore;
 
 namespace MailArchiver.Services
 {
@@ -153,6 +154,9 @@ namespace MailArchiver.Services
                         
                         // Cleanup old sync checkpoints
                         await CleanupSyncCheckpointsAsync(scope.ServiceProvider);
+
+                        // Cleanup old SMTP ingest delivery log rows
+                        await CleanupSmtpDeliveriesAsync(scope.ServiceProvider);
                     }
 
                     return true;
@@ -305,6 +309,41 @@ namespace MailArchiver.Services
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error cleaning up sync checkpoints: {Message}", ex.Message);
+            }
+        }
+
+        /// <summary>
+        /// Cleans up old SMTP ingest delivery log rows.
+        /// </summary>
+        internal async Task CleanupSmtpDeliveriesAsync(IServiceProvider serviceProvider)
+        {
+            try
+            {
+                var db = serviceProvider.GetService<MailArchiver.Data.MailArchiverDbContext>();
+                if (db == null)
+                {
+                    return;
+                }
+
+                var options = serviceProvider.GetService<Microsoft.Extensions.Options.IOptions<SmtpIngestOptions>>()?.Value;
+                var retentionDays = options?.DeliveryLogRetentionDays ?? 30;
+                if (retentionDays <= 0)
+                {
+                    return;
+                }
+
+                var cutoff = DateTime.UtcNow.AddDays(-retentionDays);
+                var removedCount = await db.SmtpDeliveries
+                    .Where(d => d.ReceivedAt < cutoff)
+                    .ExecuteDeleteAsync();
+                if (removedCount > 0)
+                {
+                    _logger.LogInformation("Cleaned up {Count} old SMTP delivery log rows during maintenance", removedCount);
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error cleaning up SMTP delivery log: {Message}", ex.Message);
             }
         }
     }

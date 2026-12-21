@@ -49,6 +49,11 @@
 - **Microsoft Personal**: Personal Microsoft accounts (Outlook.com, Hotmail, live.com, M365 Family) via OAuth2 Device Code Flow — ships with a pre-registered shared Client ID so no Azure App Registration is required ([Setup Guide](https://s1t5.github.io/mail-archiver/MSA_Outlook_Setup/))
 - **IMPORT**: Import-only accounts for migrating existing email archives
 
+### 📬 SMTP Ingest & Mailcow Journaling
+- **Built-in SMTP listener**: an upstream MTA (Postfix, Mailcow, ...) pushes mail into the archive instead of the archive polling over IMAP; disabled by default and never sends mail ([SMTP Ingest Guide](https://s1t5.github.io/mail-archiver/SmtpIngest/))
+- **Recipient mapping rules**: exact address, `@domain`, auto-provision account (one Import Only account per journal address) or header routing
+- **Mailcow journaling**: BCC maps plus a transport map route every message to a journal address; each mailbox can get its own dedicated archive account ([Mailcow Journaling](https://s1t5.github.io/mail-archiver/SmtpIngest/#mailcow-journaling))
+
 ### 🏢 M365 Tenant Import
 
 - Bulk-import all Microsoft 365 mailboxes of a tenant from one form

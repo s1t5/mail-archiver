@@ -68,6 +68,9 @@ namespace MailArchiver.Models
         /// <summary>Byte-exact content of the imported .eml file.</summary>
         public const string EmlFile = "eml-file";
 
+        /// <summary>Byte-exact DATA content accepted by the SMTP ingest listener.</summary>
+        public const string Smtp = "smtp";
+
         /// <summary>
         /// The parsed message written back out by MimeKit (used where the original bytes are
         /// not at hand, e.g. mbox import and IMAP recovery fetches). MimeKit keeps the raw

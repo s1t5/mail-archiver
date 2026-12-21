@@ -447,6 +447,18 @@ Both folder settings ship empty on purpose: rewriting or dropping folders withou
   - Multiple paths can be configured for different import sources.
   - See [CLI commands](CLI.md) for detailed usage instructions.
 
+### 📬 SMTP Ingest Settings
+The optional SMTP listener accepts mail pushed by an upstream MTA and archives it into mapped accounts. It is disabled by default and never sends mail. See the [SMTP Ingest guide](SmtpIngest.md) for mapping rules, the Mailcow journaling walkthrough and TLS.
+- `SmtpIngest__Enabled`: Turns the listener on (default `false`).
+- `SmtpIngest__Endpoints__0__Address`, `SmtpIngest__Endpoints__0__Port`, etc.: Listening sockets. Repeat the block for more than one endpoint. Default address `127.0.0.1`, default port `2525`.
+- `SmtpIngest__Endpoints__0__ImplicitTls`: `true` expects TLS from the first byte (SMTPS); `false` with a certificate offers STARTTLS (default `false`).
+- `SmtpIngest__Endpoints__0__CertificatePath`, `SmtpIngest__Endpoints__0__CertificatePassword`: PFX/PKCS#12 certificate and its password. Without a certificate the port is plain text.
+- `SmtpIngest__MaxMessageSizeMb`: Largest accepted message in MB (default `100`).
+- `SmtpIngest__DefaultFolder`: Folder name stored on the archived email (default `INBOX`).
+- `SmtpIngest__AcceptUnknownRecipients`: `true` accepts an unmapped recipient and drops the message with a `250` response after DATA; `false` rejects it at RCPT with `550` (default `true`).
+- `SmtpIngest__RequireAuthentication`, `SmtpIngest__Username`, `SmtpIngest__Password`: Require AUTH with a single configured credential (default `false`). Every endpoint needs a certificate (`CertificatePath`): `AUTH` is only offered over TLS, and without a certificate every message is rejected with `530`. See [Authentication needs TLS](SmtpIngest.md#authentication-needs-tls).
+- `SmtpIngest__DeliveryLogRetentionDays`: Age in days at which rows in the delivery log are removed by database maintenance (default `30`, `0` keeps them).
+
 ### 📄 CSV Import Settings
 - `CsvImport__MaxRows`: Maximum number of CSV rows (mailboxes) processed in a single bulk import. Default is `5000`. Increase this value for large deployments; lower it to limit the impact of a single import run on database load.
 - `CsvImport__MaxFileSizeBytes`: Maximum allowed size (in bytes) of the uploaded CSV file. Default is `10000000` (10 MB). Adjust this value to match your upload limits if needed.

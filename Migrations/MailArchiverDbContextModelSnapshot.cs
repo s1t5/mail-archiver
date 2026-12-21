@@ -730,6 +730,93 @@ namespace MailArchiver.Migrations
                     b.ToTable("RawMessages", "mail_archiver");
                 });
 
+            modelBuilder.Entity("MailArchiver.Models.SmtpDelivery", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<string>("Detail")
+                        .HasColumnType("text");
+
+                    b.Property<string>("EnvelopeFrom")
+                        .HasColumnType("text");
+
+                    b.Property<string>("EnvelopeTo")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<int?>("MailAccountId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("MessageId")
+                        .HasColumnType("text");
+
+                    b.Property<DateTime>("ReceivedAt")
+                        .HasColumnType("timestamp without time zone");
+
+                    b.Property<string>("Result")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<long>("Size")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("MailAccountId");
+
+                    b.HasIndex("ReceivedAt")
+                        .HasDatabaseName("IX_SmtpDeliveries_ReceivedAt");
+
+                    b.ToTable("SmtpDeliveries", "mail_archiver");
+                });
+
+            modelBuilder.Entity("MailArchiver.Models.SmtpRecipientMapping", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp without time zone");
+
+                    b.Property<bool>("IsEnabled")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<int?>("MailAccountId")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("OwnerUserId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Pattern")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("MailAccountId");
+
+                    b.HasIndex("OwnerUserId");
+
+                    b.HasIndex("Pattern")
+                        .IsUnique()
+                        .HasDatabaseName("IX_SmtpRecipientMappings_Pattern");
+
+                    b.ToTable("SmtpRecipientMappings", "mail_archiver");
+                });
+
             modelBuilder.Entity("MailArchiver.Models.SyncCheckpoint", b =>
                 {
                     b.Property<int>("Id")
@@ -985,6 +1072,31 @@ namespace MailArchiver.Migrations
                         .IsRequired();
 
                     b.Navigation("ArchivedEmail");
+                });
+
+            modelBuilder.Entity("MailArchiver.Models.SmtpDelivery", b =>
+                {
+                    b.HasOne("MailAccount", null)
+                        .WithMany()
+                        .HasForeignKey("MailAccountId")
+                        .OnDelete(DeleteBehavior.SetNull);
+                });
+
+            modelBuilder.Entity("MailArchiver.Models.SmtpRecipientMapping", b =>
+                {
+                    b.HasOne("MailAccount", "MailAccount")
+                        .WithMany()
+                        .HasForeignKey("MailAccountId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("MailArchiver.Models.User", "OwnerUser")
+                        .WithMany()
+                        .HasForeignKey("OwnerUserId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("MailAccount");
+
+                    b.Navigation("OwnerUser");
                 });
 
             modelBuilder.Entity("MailArchiver.Models.SyncCheckpoint", b =>

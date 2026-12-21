@@ -57,6 +57,7 @@ notice of each component is listed with it, the license text follows the table.
 | Otp.NET | 1.4.1 | Kyle Spearrin |
 | QRCoder | 1.8.0 | Copyright © 2013-2025 Raffael Herrmann. Copyright © 2024-2025 Shane Krueger. All rights reserved. |
 | SkiaSharp | 4.157.0 | © Microsoft Corporation. All rights reserved. |
+| SmtpServer | 11.1.0 | 2015-2023, Cain O'Sullivan |
 | Swashbuckle.AspNetCore.SwaggerUI | 10.2.3 | Copyright (c) 2016-2026 Richard Morris |
 | System.ClientModel | 1.10.0 | © Microsoft Corporation. All rights reserved. |
 | System.Drawing.Common | 6.0.0 | © Microsoft Corporation. All rights reserved. |
