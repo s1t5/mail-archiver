@@ -46,7 +46,7 @@ services:
 | `SmtpIngest__MaxMessageSizeMb` | `100` | Largest accepted message. Larger messages are rejected during the SMTP transaction. |
 | `SmtpIngest__DefaultFolder` | `INBOX` | Folder name stored on the archived email. |
 | `SmtpIngest__AcceptUnknownRecipients` | `true` | `true`: accept and drop an unmapped recipient with `250`. `false`: reject it at RCPT with `550`. |
-| `SmtpIngest__RequireAuthentication` | `false` | Requires AUTH with the credentials below. |
+| `SmtpIngest__RequireAuthentication` | `false` | Requires AUTH with the credentials below. **Needs a certificate on every endpoint**, see [Authentication needs TLS](#authentication-needs-tls). |
 | `SmtpIngest__Username` / `SmtpIngest__Password` | empty | Single credential accepted when authentication is required. |
 | `SmtpIngest__DeliveryLogRetentionDays` | `30` | Age at which rows in the delivery log are removed by the daily database maintenance. `0` keeps them forever. |
 
@@ -56,7 +56,8 @@ The certificate is loaded once when the listener starts.
 
 ## 🧭 Admin Page
 
-Admins find the page under **SMTP Ingest** in the main menu (`/SmtpIngest`). It
+Admins reach the page through the **SMTP Ingest** button on the accounts page
+(`/SmtpIngest`). It
 shows:
 
 - **Status**: whether the listener is running, the configured endpoints and
@@ -78,7 +79,7 @@ Patterns are case-insensitive and stored normalized to lower case.
 | Kind | Pattern | What it does |
 |------|---------|--------------|
 | **Deliver to account** | exact address (`alice@example.org`) or `@domain` | Archives into the selected existing account. A `@domain` rule sends every address of that domain to the same account. |
-| **Auto-provision account** | `@domain` only | For each recipient address, reuses the account with that email address or creates one (`Provider = IMPORT`) and optionally grants a user access to it. |
+| **Auto-provision account** | `@domain` only | For each recipient address, reuses the account with that email address or creates one (`Provider = IMPORT`) and optionally grants a user access to it. Only the envelope recipient triggers the creation; see resolution step 5 for header candidates. |
 | **Route by headers** | exact address | Uses the message headers (`To`, `Cc`, `Bcc`, `Delivered-To`, `X-Original-To`, `X-Envelope-To`, `Envelope-To`, `X-Rcpt-To`) as candidates, resolves each candidate again and archives one copy per resulting account. An optional fallback account receives the message when no candidate resolves. |
 
 Resolution order per recipient:
@@ -92,6 +93,10 @@ Resolution order per recipient:
    account.
 4. Multiple envelope recipients that resolve to the same account are deduplicated;
    the message is archived once in that account.
+5. Auto-provisioning only creates accounts for envelope recipients. A candidate taken
+   from the message headers by a **Route by headers** rule is supplied by the sender, so an
+   **Auto-provision account** rule delivers to the matching account when it exists already
+   and never creates one for a header address.
 
 Auto-provisioned accounts have no IMAP credentials, are marked **Import Only** and
 are skipped by the scheduler and manual sync actions. Their `LastSync` stays at
@@ -209,7 +214,8 @@ the delivery log itself is stored in the database and survives it.
   stored with source `smtp`, so `X-Raw-Message-Source: smtp` identifies them.
   Attachments participate in the normal attachment deduplication.
 - The delivery log records one row per target account, plus rows for unmapped
-  and failed messages. Rows older than `DeliveryLogRetentionDays` are removed by
+  and failed messages. A stored email whose original could not be written is logged
+  as **Stored** with a detail text. Rows older than `DeliveryLogRetentionDays` are removed by
   database maintenance.
 
 ## 🔒 Security Notes
@@ -221,8 +227,28 @@ the delivery log itself is stored in the database and survives it.
   network policy or a firewall rule on the path, so no other host can reach it.
 - Use a certificate (STARTTLS or implicit TLS) and enable
   `RequireAuthentication` when the MTA connects over an untrusted network.
+  Authentication only works over TLS, see [Authentication needs TLS](#authentication-needs-tls).
 - The listener only accepts mail. It never opens outbound connections and never
   sends notifications, bounces or delivery status reports.
+
+### Authentication needs TLS
+
+`RequireAuthentication` only works on an endpoint with a certificate
+(`CertificatePath`). The SMTP library offers `AUTH` on TLS sessions only, never on a
+plain-text connection. Set `RequireAuthentication` without a certificate and no client can
+authenticate, yet every `MAIL FROM` is still rejected with `530 authentication required`.
+A `530` is a permanent error, so the upstream MTA bounces the journal copy to its sender.
+The application does not warn about this combination at startup.
+
+To use authentication:
+
+- Set `SmtpIngest__Endpoints__N__CertificatePath` (and `CertificatePassword`) for **every**
+  endpoint. `RequireAuthentication` applies to all endpoints, including those without
+  a certificate.
+- Set `SmtpIngest__ImplicitTls` to `true` for implicit TLS, or let the MTA use STARTTLS
+  on the endpoint.
+- Configure the MTA to use STARTTLS or implicit TLS for this next hop. A connection that
+  stays plain text cannot authenticate and is rejected.
 
 ## 🛠️ Troubleshooting
 
@@ -232,6 +258,12 @@ the delivery log itself is stored in the database and survives it.
 - A message with result **Unmapped** reached the listener but no rule matched.
   Add a mapping or disable `AcceptUnknownRecipients` to reject unknown recipients
   at RCPT time.
+- The MTA reports `530 authentication required` for every message although its
+  credentials are correct: the endpoint has no certificate, so `AUTH` is never offered.
+  See [Authentication needs TLS](#authentication-needs-tls).
+- A **Stored** row with the detail *Archived, but the original message could not be
+  stored* is a new email whose original could not be written, for example because the
+  disk is full. The email itself is archived.
 - A **Failed** row contains the exception message in the detail column. A
   temporary database failure returns `451` to the MTA, which keeps the message in
   its queue and retries.
