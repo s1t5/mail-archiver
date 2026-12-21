@@ -244,6 +244,56 @@ public class SmtpMessageStoreTests
     }
 
     [Fact]
+    public async Task SaveAsync_OriginalPersistFailed_RecordsStoredWithDetail()
+    {
+        var marker = Guid.NewGuid().ToString("N");
+        var domain = $"store-{marker}.test.local";
+        var address = $"alice@{domain}";
+        var messageId = $"{marker}@smtp.test.local";
+        var mappingIds = new List<int>();
+        var accountIds = new List<int>();
+        using var provider = SmtpTestSupport.BuildServices(
+            _fixture.ConnectionString,
+            rawOptions: new RawMessageOptions { Enabled = true },
+            failRawPersist: true);
+        try
+        {
+            await using var db = _fixture.CreateContext();
+            var account = await SeedAccountAsync(db, address, ProviderType.IMPORT);
+            accountIds.Add(account.Id);
+            mappingIds.Add((await SeedMappingAsync(db, address, SmtpMappingKind.Account, account.Id)).Id);
+
+            var bytes = SmtpTestSupport.BuildMessageBytes(
+                $"sender@{domain}", new[] { address }, "Original failed", "Body", messageId);
+            var store = provider.GetRequiredService<SmtpMessageStore>();
+
+            var response = await store.SaveAsync(
+                null!,
+                SmtpTestSupport.Transaction($"sender@{domain}", address),
+                SmtpTestSupport.Sequence(bytes),
+                CancellationToken.None);
+
+            // The email row exists, so the mail is new; only its original is missing.
+            Assert.Equal(SmtpReplyCode.Ok, response.ReplyCode);
+            await using var verify = _fixture.CreateContext();
+            Assert.True(await verify.ArchivedEmails.AnyAsync(
+                e => e.MailAccountId == account.Id && e.MessageId == messageId));
+            var delivery = await verify.SmtpDeliveries.SingleAsync(d => d.MessageId == messageId);
+            Assert.Equal(SmtpDeliveryResult.Stored, delivery.Result);
+            Assert.Equal(account.Id, delivery.MailAccountId);
+            Assert.False(string.IsNullOrEmpty(delivery.Detail));
+
+            var status = provider.GetRequiredService<SmtpIngestStatus>();
+            Assert.Equal(1, status.Stored);
+            Assert.Equal(0, status.Duplicate);
+        }
+        finally
+        {
+            await CleanupAsync(marker, mappingIds, accountIds);
+        }
+    }
+
+    [Fact]
     public async Task SaveAsync_WithoutRawMessagesEnabled_StoresNoRawMessage()
     {
         var marker = Guid.NewGuid().ToString("N");

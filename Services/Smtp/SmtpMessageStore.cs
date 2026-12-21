@@ -107,13 +107,19 @@ namespace MailArchiver.Services.Smtp
                         ? new RawMessageCapture(bytes, RawMessageSource.Smtp)
                         : null;
 
+                    // ArchiveEmailAsync also returns false when the email row was stored but
+                    // its original was not; that case is reported as a new delivery, not as
+                    // a duplicate.
+                    var originalMissing = false;
                     var isNew = await core.ArchiveEmailAsync(
                         account, message, MailImporter.DetermineIfOutgoing(message, account, _options.DefaultFolder),
-                        _options.DefaultFolder, rawMessage);
-                    var result = isNew ? SmtpDeliveryResult.Stored : SmtpDeliveryResult.Duplicate;
+                        _options.DefaultFolder, rawMessage, () => originalMissing = true);
+                    var result = isNew || originalMissing
+                        ? SmtpDeliveryResult.Stored
+                        : SmtpDeliveryResult.Duplicate;
                     _status.Record(result);
                     await RecordDeliveryAsync(envelopeFrom, envelopeTo, message.MessageId, bytes.Length,
-                        account.Id, result, null, cancellationToken);
+                        account.Id, result, originalMissing ? OriginalPersistFailedDetail : null, cancellationToken);
                 }
                 catch (Exception ex)
                 {
@@ -127,6 +133,9 @@ namespace MailArchiver.Services.Smtp
 
             return SmtpResponse.Ok;
         }
+
+        private const string OriginalPersistFailedDetail =
+            "Archived, but the original message could not be stored";
 
         private async Task RecordDeliveryAsync(
             string? envelopeFrom,

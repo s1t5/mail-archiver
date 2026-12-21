@@ -1711,9 +1711,11 @@ namespace MailArchiver.Services.Core
         /// A mail that could not be archived throws, so the caller can count the failure. It
         /// must not read false for that case: the mail would be treated as already archived
         /// and never read again.
+        /// <paramref name="onOriginalPersistFailed"/> is called when false is returned for the
+        /// second reason, so a caller can tell a new mail without its original from a duplicate.
         /// </summary>
         public async Task<bool> ArchiveEmailAsync(MailAccount account, MimeMessage message, bool isOutgoing, string? folderName = null,
-            RawMessageCapture? rawMessage = null)
+            RawMessageCapture? rawMessage = null, Action? onOriginalPersistFailed = null)
         {
             // Extract date with fallback handling for malformed Date headers
             var emailDate = MailContentHelper.ExtractEmailDate(message.Date, message.Headers);
@@ -2124,6 +2126,7 @@ namespace MailArchiver.Services.Core
                             RawMessageLogging.LogPersistFailure(
                                 _logger, rawEx, archivedEmail.Id, subject, storedRaw.StorageType,
                                 _metricsRecorder);
+                            onOriginalPersistFailed?.Invoke();
                             throw;
                         }
                     }

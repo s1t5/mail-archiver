@@ -23,7 +23,8 @@ internal static class SmtpTestSupport
     public static ServiceProvider BuildServices(
         string connectionString,
         SmtpIngestOptions? smtpOptions = null,
-        RawMessageOptions? rawOptions = null)
+        RawMessageOptions? rawOptions = null,
+        bool failRawPersist = false)
     {
         var services = new ServiceCollection();
         services.AddLogging(builder => builder.SetMinimumLevel(LogLevel.Warning));
@@ -38,7 +39,9 @@ internal static class SmtpTestSupport
             Options.Create(new TimeZoneOptions { DisplayTimeZoneId = "Europe/Berlin" }));
         services.AddScoped<DateTimeHelper>();
         services.AddScoped<PostgresRawMessageStore>();
-        services.AddScoped<IRawMessageStore>(sp => sp.GetRequiredService<PostgresRawMessageStore>());
+        services.AddScoped<IRawMessageStore>(sp => failRawPersist
+            ? new FailingPersistStore(sp.GetRequiredService<PostgresRawMessageStore>())
+            : sp.GetRequiredService<PostgresRawMessageStore>());
         services.AddScoped<EmailCoreService>();
         services.AddScoped<SmtpAccountProvisioner>();
         services.AddScoped<SmtpRecipientResolver>();
@@ -102,6 +105,34 @@ internal static class SmtpTestSupport
         var port = ((IPEndPoint)listener.LocalEndpoint).Port;
         listener.Stop();
         return port;
+    }
+
+    /// <summary>
+    /// Store whose CreateRow succeeds but whose write fails: the shape of a full disk after
+    /// the email row has already been committed.
+    /// </summary>
+    private sealed class FailingPersistStore : IRawMessageStore
+    {
+        private readonly IRawMessageStore _inner;
+
+        public FailingPersistStore(IRawMessageStore inner) => _inner = inner;
+
+        public string StorageType => _inner.StorageType;
+
+        public RawMessage? CreateRow(int emailId, RawMessageCapture? capture)
+            => _inner.CreateRow(emailId, capture);
+
+        public Task PersistAsync(RawMessage row, RawMessageCapture? capture)
+            => throw new IOException("simulated write failure");
+
+        public Task<bool> ExistsAsync(int emailId) => _inner.ExistsAsync(emailId);
+
+        public Task<RawMessageContent?> ReadAsync(int emailId) => _inner.ReadAsync(emailId);
+
+        public Task<string?> VerifyAsync(int emailId) => _inner.VerifyAsync(emailId);
+
+        public Task DeleteAsync(IReadOnlyCollection<int> emailIds, CancellationToken cancellationToken = default)
+            => Task.CompletedTask;
     }
 
     public sealed class TestMailbox : IMailbox
