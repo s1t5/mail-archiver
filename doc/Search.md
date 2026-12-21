@@ -39,7 +39,10 @@ first. You can browse from there or narrow down with the filters.
 | **Reset** | Clear all filters |
 
 The search term matches the **subject, body, sender and recipients**
-(`From`, `To`, `Cc`, `Bcc`).
+(`From`, `To`, `Cc`, `Bcc`). A bare domain or address such as `example.com`
+or `alice@example.com` is matched as a substring in those fields, the same
+way `from:example.com` and `to:example.com` are. You do not need the
+`from:` / `to:` prefix unless you want to restrict the match to one field.
 
 ### The folder tree
 
