@@ -126,7 +126,7 @@ own dedicated archive account in Mail Archiver, without gaps:
 
 ### Prerequisites
 
-- Mailcow running (`generate_config.sh`, `docker compose up -d`).
+- Mailcow running (dockerized installation, started with `docker compose up -d`).
   `MAILCOW_HOSTNAME` must be a non-numeric FQDN even when no DNS record
   exists: postfix rejects a numeric `myhostname` and does not start.
 - Mail Archiver with `SmtpIngest__Enabled: "true"`, listener bound to
