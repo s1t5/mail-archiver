@@ -27,7 +27,7 @@ Einmal einrichten, jede Nachricht behalten und sie Jahre später wiederfinden.
 
     ---
 
-    Lesen Sie Ihr Archiv über Skripte und KI-Agenten aus — schreibgeschützte, eingeschränkte API-Schlüssel.
+    Lesen Sie Ihr Archiv über Skripte und KI-Agenten aus — schreibgeschützte, begrenzte API-Schlüssel.
 
     [:octicons-arrow-right-24: REST API](API.md) · [:octicons-arrow-right-24: MCP server](MCP.md)
 
@@ -49,7 +49,7 @@ Einmal einrichten, jede Nachricht behalten und sie Jahre später wiederfinden.
 
     ---
 
-    Jede Umgebungsvariable, Kestrel HTTPS und Secrets-Management.
+    Jede Umgebungsvariable, Kestrel HTTPS und das Management von Secrets.
 
     [:octicons-arrow-right-24: Lesen](Setup.md)
 
@@ -57,7 +57,7 @@ Einmal einrichten, jede Nachricht behalten und sie Jahre später wiederfinden.
 
     ---
 
-    Schalten Sie Mail Archiver mit TLS-Terminierung hinter nginx oder Caddy.
+    Schalten Sie Mail Archiver mit TLS-Terminierung vor nginx oder Caddy.
 
     [:octicons-arrow-right-24: Lesen](ReverseProxy.md)
 
@@ -65,15 +65,15 @@ Einmal einrichten, jede Nachricht behalten und sie Jahre später wiederfinden.
 
     ---
 
-    Wechseln Sie zu einer neuen PostgreSQL-Hauptversion, ohne Daten zu verlieren.
+    Wechseln Sie auf eine neue PostgreSQL-Hauptversion, ohne Daten zu verlieren.
 
     [:octicons-arrow-right-24: Lesen](PostgreSQLUpgrade.md)
 
--   :material-database-cog:{ .lg .middle } __Datenbank-Wartung__
+-   :material-database-cog:{ .lg .middle } __Datenbankwartung__
 
     ---
 
-    VACUUM, ANALYZE und das Archiv über die Zeit hinweg reaktionsschnell halten.
+    VACUUM, ANALYZE und das langfristige Sicherstellen der Reaktionsfähigkeit des Archivs.
 
     [:octicons-arrow-right-24: Lesen](DatabaseMaintenance.md)
 
@@ -89,7 +89,7 @@ Einmal einrichten, jede Nachricht behalten und sie Jahre später wiederfinden.
 
     ---
 
-    Betreiben Sie lokal eine temporäre Instanz, bevor Sie die Produktion anfassen.
+    Führen Sie lokal eine temporäre Instanz aus, bevor Sie die Produktion anfassen.
 
     [:octicons-arrow-right-24: Lesen](LocalTestEnvironment.md)
 
@@ -131,11 +131,19 @@ Einmal einrichten, jede Nachricht behalten und sie Jahre später wiederfinden.
 
     [:octicons-arrow-right-24: Lesen](Import-EML-MBox.md)
 
--   :material-timer-sand:{ .lg .middle } __Rate Limit Handling__
+-   :material-inbox:{ .lg .middle } __SMTP-Ingest__
 
     ---
 
-    Bandbreitenverfolgung und wie pausierte Synchronisierungen automatisch fortgesetzt werden.
+    Lassen Sie einen vorgeschalteten MTA E-Mails an einen integrierten SMTP-Listener senden und ordnen Sie Empfänger bestehenden oder automatisch bereitgestellten Konten zu.
+
+    [:octicons-arrow-right-24: Lesen](SmtpIngest.md)
+
+-   :material-timer-sand:{ .lg .middle } __Rate-Limit-Handhabung__
+
+    ---
+
+    Bandbreitenverfolgung und wie pausierte Synchronisierungen von selbst fortgesetzt werden.
 
     [:octicons-arrow-right-24: Lesen](RateLimitHandling.md)
 
@@ -153,7 +161,7 @@ Einmal einrichten, jede Nachricht behalten und sie Jahre später wiederfinden.
 
     [:octicons-arrow-right-24: Lesen](Search.md)
 
--   :material-progress-clock:{ .lg .middle } __Hintergrund-Jobs__
+-   :material-progress-clock:{ .lg .middle } __Hintergrundjobs__
 
     ---
 
@@ -193,7 +201,7 @@ Einmal einrichten, jede Nachricht behalten und sie Jahre später wiederfinden.
 
     [:octicons-arrow-right-24: Lesen](AttachmentDeduplication.md)
 
--   :material-file-pdf-box:{ .lg .middle } __XRechnung Rechnungsvorschau__
+-   :material-file-pdf-box:{ .lg .middle } __XRechnung-Rechnungsvorschau__
 
     ---
 
@@ -213,7 +221,7 @@ Einmal einrichten, jede Nachricht behalten und sie Jahre später wiederfinden.
 
     ---
 
-    Sehen Sie, wie viel Platz jedes Postfach einnimmt.
+    Sehen Sie, wie viel Platz jedes Postfach belegt.
 
     [:octicons-arrow-right-24: Lesen](AccountStorage.md)
 
@@ -243,7 +251,7 @@ Einmal einrichten, jede Nachricht behalten und sie Jahre später wiederfinden.
 
     ---
 
-    Anmelden über Entra ID, Authelia oder einen anderen Identity Provider.
+    Anmelden über Entra ID, Authelia oder einen anderen Identitätsanbieter.
 
     [:octicons-arrow-right-24: Lesen](OIDC_Implementation.md)
 
@@ -259,7 +267,7 @@ Einmal einrichten, jede Nachricht behalten und sie Jahre später wiederfinden.
 
     ---
 
-    Exportieren Sie das Audit-Protokoll für Compliance-Prüfungen.
+    Exportieren Sie den Audit-Trail für Compliance-Prüfungen.
 
     [:octicons-arrow-right-24: Lesen](AuditExport.md)
 
@@ -313,7 +321,7 @@ Einmal einrichten, jede Nachricht behalten und sie Jahre später wiederfinden.
 
     ---
 
-    Outlook.com, Hotmail und M365 Family via Device Code Flow.
+    Outlook.com, Hotmail und M365 Family über den Device Code Flow.
 
     [:octicons-arrow-right-24: Lesen](MSA_Outlook_Setup.md)
 
@@ -321,7 +329,7 @@ Einmal einrichten, jede Nachricht behalten und sie Jahre später wiederfinden.
 
     ---
 
-    App-Passwörter, Labels, Expunge und Gmails Rate Limits.
+    App-Passwörter, Labels, Expunge und Gmails Rate-Limits.
 
     [:octicons-arrow-right-24: Lesen](GmailBestPractices.md)
 
@@ -329,7 +337,7 @@ Einmal einrichten, jede Nachricht behalten und sie Jahre später wiederfinden.
 
     ---
 
-    Was die IMAP- und Export-Endpunkte von Yahoo nicht leisten werden.
+    Was die IMAP- und Export-Endpunkte von Yahoo nicht leisten können.
 
     [:octicons-arrow-right-24: Lesen](YahooMailExportLimitations.md)
 
@@ -343,7 +351,7 @@ Einmal einrichten, jede Nachricht behalten und sie Jahre später wiederfinden.
 
     ---
 
-    Schreibgeschützter Zugriff auf das Archiv mit eingeschränkten pro Benutzer zugewiesenen API-Schlüsseln.
+    Schreibgeschützter Zugriff auf das Archiv mit benutzerbezogenen, eingeschränkten API-Schlüsseln.
 
     [:octicons-arrow-right-24: Lesen](API.md)
 
@@ -351,7 +359,7 @@ Einmal einrichten, jede Nachricht behalten und sie Jahre später wiederfinden.
 
     ---
 
-    Stellen Sie das Archiv KI-Agenten als entdeckbare Tools zur Verfügung.
+    Stellen Sie das Archiv KI-Agenten als auffindbare Tools zur Verfügung.
 
     [:octicons-arrow-right-24: Lesen](MCP.md)
 
