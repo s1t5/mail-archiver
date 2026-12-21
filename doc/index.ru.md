@@ -1,29 +1,29 @@
-# 📧 Документация Mail Archiver {#mail-archiver-documentation}
+# 📧 Mail Archiver Documentation {#mail-archiver-documentation}
 
 <div class="docs-lead" markdown>
-**Self-hosted архивация электронной почты — архивируйте, ищите и экспортируйте почту от любого провайдера.**
+**Self-hosted email archiving — archive, search and export mail from any provider.**
 Настройте один раз, сохраняйте каждое сообщение и находите его спустя годы.
 </div>
 
 <div class="grid cards" markdown>
 
--   :material-rocket-launch:{ .lg .middle } __Начало работы__
+-   :material-rocket-launch:{ .lg .middle } __Getting started__
 
     ---
 
     Установите Mail Archiver с помощью Docker Compose и подключите свой первый почтовый ящик.
 
-    [:octicons-arrow-right-24: Настройка и параметры](Setup.md)
+    [:octicons-arrow-right-24: Setup and parameters](Setup.md)
 
--   :material-magnify:{ .lg .middle } __Найти что угодно__
+-   :material-magnify:{ .lg .middle } __Find anything__
 
     ---
 
     Полнотекстовый поиск по всем аккаунтам с фильтрами, сортировкой и массовыми действиями.
 
-    [:octicons-arrow-right-24: Поиск почты](Search.md)
+    [:octicons-arrow-right-24: Mail search](Search.md)
 
--   :material-api:{ .lg .middle } __Автоматизация__
+-   :material-api:{ .lg .middle } __Automate it__
 
     ---
 
@@ -31,311 +31,319 @@
 
     [:octicons-arrow-right-24: REST API](API.md) · [:octicons-arrow-right-24: MCP server](MCP.md)
 
--   :material-shield-lock:{ .lg .middle } __Безопасность__
+-   :material-shield-lock:{ .lg .middle } __Secure it__
 
     ---
 
     Двухфакторная аутентификация, SSO, логирование доступа и политики хранения данных.
 
-    [:octicons-arrow-right-24: Двухфакторная аутентификация](TwoFactor.md) · [:octicons-arrow-right-24: OIDC / SSO](OIDC_Implementation.md)
+    [:octicons-arrow-right-24: Two-factor auth](TwoFactor.md) · [:octicons-arrow-right-24: OIDC / SSO](OIDC_Implementation.md)
 
 </div>
 
-## 🛠️ Установка и обслуживание {#installation-maintenance}
+## 🛠️ Installation & Maintenance {#installation-maintenance}
 
 <div class="grid cards" markdown>
 
--   :material-cog:{ .lg .middle } __Настройка и параметры__
+-   :material-cog:{ .lg .middle } __Setup and parameters__
 
     ---
 
     Каждая переменная окружения, Kestrel HTTPS и управление секретами.
 
-    [:octicons-arrow-right-24: Читать](Setup.md)
+    [:octicons-arrow-right-24: Read](Setup.md)
 
--   :material-server-network:{ .lg .middle } __Обратный прокси__
+-   :material-server-network:{ .lg .middle } __Reverse proxy__
 
     ---
 
     Разместите Mail Archiver за nginx или Caddy с терминацией TLS.
 
-    [:octicons-arrow-right-24: Читать](ReverseProxy.md)
+    [:octicons-arrow-right-24: Read](ReverseProxy.md)
 
--   :material-database-arrow-up:{ .lg .middle } __Обновление PostgreSQL__
+-   :material-database-arrow-up:{ .lg .middle } __PostgreSQL upgrade__
 
     ---
 
     Переход на новую мажорную версию PostgreSQL без потери данных.
 
-    [:octicons-arrow-right-24: Читать](PostgreSQLUpgrade.md)
+    [:octicons-arrow-right-24: Read](PostgreSQLUpgrade.md)
 
--   :material-database-cog:{ .lg .middle } __Обслуживание базы данных__
-
-    ---
-
-    VACUUM, ANALYZE и поддержание отзывчивости архива с течением времени.
-
-    [:octicons-arrow-right-24: Читать](DatabaseMaintenance.md)
-
--   :material-backup-restore:{ .lg .middle } __Резервное копирование и восстановление__
+-   :material-database-cog:{ .lg .middle } __Database maintenance__
 
     ---
 
-    Создание резервной копии базы данных и её восстановление — включая конфигурации Proxmox.
+    VACUUM, ANALYZE и поддержание производительности архива с течением времени.
 
-    [:octicons-arrow-right-24: Читать](BackupRestore.md)
+    [:octicons-arrow-right-24: Read](DatabaseMaintenance.md)
 
--   :material-flask:{ .lg .middle } __Локальная тестовая среда__
+-   :material-backup-restore:{ .lg .middle } __Backup and restore__
+
+    ---
+
+    Резервное копирование базы данных и её восстановление — включая настройки Proxmox.
+
+    [:octicons-arrow-right-24: Read](BackupRestore.md)
+
+-   :material-flask:{ .lg .middle } __Local test environment__
 
     ---
 
     Запустите временный экземпляр локально, прежде чем вносить изменения в продакшн.
 
-    [:octicons-arrow-right-24: Читать](LocalTestEnvironment.md)
+    [:octicons-arrow-right-24: Read](LocalTestEnvironment.md)
 
 </div>
 
-## 📥 Импорт почты {#getting-mail-in}
+## 📥 Getting Mail In {#getting-mail-in}
 
 <div class="grid cards" markdown>
 
--   :material-account-plus:{ .lg .middle } __Импорт аккаунтов__
+-   :material-account-plus:{ .lg .middle } __Account import__
 
     ---
 
     Добавьте множество аккаунтов одновременно из CSV-файла.
 
-    [:octicons-arrow-right-24: Читать](Account-Import.md)
+    [:octicons-arrow-right-24: Read](Account-Import.md)
 
--   :material-email-sync:{ .lg .middle } __Синхронизация__
+-   :material-email-sync:{ .lg .middle } __Synchronization__
 
     ---
 
-    Быстрая против полной синхронизации, контрольные точки и что происходит при сбое синхронизации.
+    Быстрая vs полная синхронизация, контрольные точки и что происходит при сбое синхронизации.
 
-    [:octicons-arrow-right-24: Читать](Synchronization.md)
+    [:octicons-arrow-right-24: Read](Synchronization.md)
 
--   :material-console:{ .lg .middle } __Команды CLI__
+-   :material-console:{ .lg .middle } __CLI commands__
 
     ---
 
     Импорт существующих архивов из командной строки и перемещение сохраненных оригинальных сообщений между базой данных и файловой системой.
 
-    [:octicons-arrow-right-24: Читать](CLI.md)
+    [:octicons-arrow-right-24: Read](CLI.md)
 
--   :material-upload:{ .lg .middle } __Веб-импорт (EML / MBox)__
+-   :material-upload:{ .lg .middle } __Web import (EML / MBox)__
 
     ---
 
     Загрузите файл MBox или ZIP с файлами EML через браузер.
 
-    [:octicons-arrow-right-24: Читать](Import-EML-MBox.md)
+    [:octicons-arrow-right-24: Read](Import-EML-MBox.md)
 
--   :material-timer-sand:{ .lg .middle } __Обработка ограничений скорости (Rate limit)__
+-   :material-inbox:{ .lg .middle } __SMTP ingest__
 
     ---
 
-    Отслеживание пропускной способности и то, как приостановленные синхронизации возобновляются автоматически.
+    Позвольте вышестоящему MTA отправлять почту на встроенный SMTP-слушатель и сопоставляйте получателей с существующими или автоматически созданными аккаунтами.
 
-    [:octicons-arrow-right-24: Читать](RateLimitHandling.md)
+    [:octicons-arrow-right-24: Read](SmtpIngest.md)
+
+-   :material-timer-sand:{ .lg .middle } __Rate limit handling__
+
+    ---
+
+    Отслеживание пропускной способности и то, как приостановленные синхронизации возобновляются самостоятельно.
+
+    [:octicons-arrow-right-24: Read](RateLimitHandling.md)
 
 </div>
 
-## 🔍 Работа с архивом {#working-with-the-archive}
+## 🔍 Working with the Archive {#working-with-the-archive}
 
 <div class="grid cards" markdown>
 
--   :material-magnify:{ .lg .middle } __Поиск почты__
+-   :material-magnify:{ .lg .middle } __Mail search__
 
     ---
 
     Синтаксис запросов, фильтры, сортировка, пагинация и массовые действия.
 
-    [:octicons-arrow-right-24: Читать](Search.md)
+    [:octicons-arrow-right-24: Read](Search.md)
 
--   :material-progress-clock:{ .lg .middle } __Фоновые задачи__
-
-    ---
-
-    Отслеживание синхронизаций, импортов, восстановлений и экспортов — и их безопасная отмена.
-
-    [:octicons-arrow-right-24: Читать](BackgroundJobs.md)
-
--   :material-swap-horizontal:{ .lg .middle } __Миграция почтовых ящиков__
+-   :material-progress-clock:{ .lg .middle } __Background jobs__
 
     ---
 
-    Копирование почты между ящиками с сохранением структуры папок.
+    Отслеживайте синхронизации, импорты, восстановления и экспорты — и безопасно отменяйте их.
 
-    [:octicons-arrow-right-24: Читать](MailboxMigration.md)
+    [:octicons-arrow-right-24: Read](BackgroundJobs.md)
 
--   :material-download:{ .lg .middle } __Экспорт аккаунта (EML / MBox)__
-
-    ---
-
-    Экспорт всего аккаунта обратно в переносимый архив EML или MBox.
-
-    [:octicons-arrow-right-24: Читать](Export-Account.md)
-
--   :material-email-lock:{ .lg .middle } __Хранение оригинальных сообщений__
+-   :material-swap-horizontal:{ .lg .middle } __Mailbox migration__
 
     ---
 
-    Сохранение сообщения в полученном виде, чтобы DKIM по-прежнему проходил проверку, а экспорты были байт-в-байт идентичными.
+    Копируйте почту между ящиками с сохранением структуры папок.
 
-    [:octicons-arrow-right-24: Читать](RawMessages.md)
+    [:octicons-arrow-right-24: Read](MailboxMigration.md)
 
--   :material-content-duplicate:{ .lg .middle } __Дедупликация вложений__
+-   :material-download:{ .lg .middle } __Account export (EML / MBox)__
+
+    ---
+
+    Выгружайте весь аккаунт обратно в виде переносимого архива EML или MBox.
+
+    [:octicons-arrow-right-24: Read](Export-Account.md)
+
+-   :material-email-lock:{ .lg .middle } __Original message storage__
+
+    ---
+
+    Сохраняйте сообщение в том виде, в котором оно было получено, чтобы DKIM по-прежнему проходил проверку, а экспорты были байт-в-байт точными.
+
+    [:octicons-arrow-right-24: Read](RawMessages.md)
+
+-   :material-content-duplicate:{ .lg .middle } __Attachment deduplication__
 
     ---
 
     Как идентичные вложения хранятся один раз вместо множества.
 
-    [:octicons-arrow-right-24: Читать](AttachmentDeduplication.md)
+    [:octicons-arrow-right-24: Read](AttachmentDeduplication.md)
 
--   :material-file-pdf-box:{ .lg .middle } __Предпросмотр счетов XRechnung__
-
-    ---
-
-    Чтение XML-вложений XRechnung как PDF непосредственно в архиве.
-
-    [:octicons-arrow-right-24: Читать](EInvoicing.md)
-
--   :material-calendar-arrow-right:{ .lg .middle } __Выгрузка по временным окнам__
+-   :material-file-pdf-box:{ .lg .middle } __XRechnung invoice preview__
 
     ---
 
-    Перемещение старой почты в другой аккаунт, окно за окном.
+    Читайте XML-вложения XRechnung как PDF прямо в архиве.
 
-    [:octicons-arrow-right-24: Читать](Offload.md)
+    [:octicons-arrow-right-24: Read](EInvoicing.md)
 
--   :material-harddisk:{ .lg .middle } __Хранилище для каждого аккаунта__
+-   :material-calendar-arrow-right:{ .lg .middle } __Date-windowed offload__
 
     ---
 
-    Посмотрите, сколько места занимает каждый почтовый ящик.
+    Перемещайте старую почту в другой аккаунт по временным интервалам.
 
-    [:octicons-arrow-right-24: Читать](AccountStorage.md)
+    [:octicons-arrow-right-24: Read](Offload.md)
+
+-   :material-harddisk:{ .lg .middle } __Per-account storage__
+
+    ---
+
+    Смотрите, сколько места занимает каждый почтовый ящик.
+
+    [:octicons-arrow-right-24: Read](AccountStorage.md)
 
 </div>
 
-## 🔐 Администрирование и безопасность {#administration-security}
+## 🔐 Administration & Security {#administration-security}
 
 <div class="grid cards" markdown>
 
--   :material-account-group:{ .lg .middle } __Управление пользователями__
+-   :material-account-group:{ .lg .middle } __User management__
 
     ---
 
-    Создание пользователей, предоставление прав администратора, назначение разрешений на почтовые ящики и смена собственного пароля.
+    Создавайте пользователей, предоставляйте права администратора, назначайте разрешения для почтовых ящиков и меняйте свой собственный пароль.
 
-    [:octicons-arrow-right-24: Читать](UserManagement.md)
+    [:octicons-arrow-right-24: Read](UserManagement.md)
 
--   :material-two-factor-authentication:{ .lg .middle } __Двухфакторная аутентификация__
+-   :material-two-factor-authentication:{ .lg .middle } __Two-factor authentication__
 
     ---
 
     Настройка TOTP, резервные коды и что делать при потере устройства.
 
-    [:octicons-arrow-right-24: Читать](TwoFactor.md)
+    [:octicons-arrow-right-24: Read](TwoFactor.md)
 
 -   :material-key-chain:{ .lg .middle } __OIDC / SSO__
 
     ---
 
-    Вход через Entra ID, Authelia или другой провайдер идентификации.
+    Входите через Entra ID, Authelia или другой провайдер идентификации.
 
-    [:octicons-arrow-right-24: Читать](OIDC_Implementation.md)
+    [:octicons-arrow-right-24: Read](OIDC_Implementation.md)
 
--   :material-text-box-search:{ .lg .middle } __Логирование доступа__
-
-    ---
-
-    Кто открыл, искал, экспортировал или удалил.
-
-    [:octicons-arrow-right-24: Читать](Logs.md)
-
--   :material-file-export:{ .lg .middle } __Экспорт данных аудита__
+-   :material-text-box-search:{ .lg .middle } __Access logging__
 
     ---
 
-    Экспорт журнала аудита для проверок на соответствие требованиям.
+    Кто открывал, искал, экспортировал или удалял.
 
-    [:octicons-arrow-right-24: Читать](AuditExport.md)
+    [:octicons-arrow-right-24: Read](Logs.md)
 
--   :material-lifebuoy:{ .lg .middle } __Экстренное восстановление аккаунта__
+-   :material-file-export:{ .lg .middle } __Audit data export__
 
     ---
 
-    Восстановление доступа, если аккаунт заблокирован.
+    Экспортируйте журнал аудита для проверок на соответствие требованиям.
 
-    [:octicons-arrow-right-24: Читать](EmergencyAccountRecovery.md)
+    [:octicons-arrow-right-24: Read](AuditExport.md)
 
--   :material-delete-sweep:{ .lg .middle } __Политики хранения__
+-   :material-lifebuoy:{ .lg .middle } __Emergency account recovery__
+
+    ---
+
+    Восстановите доступ, если аккаунт заблокирован.
+
+    [:octicons-arrow-right-24: Read](EmergencyAccountRecovery.md)
+
+-   :material-delete-sweep:{ .lg .middle } __Retention policies__
 
     ---
 
     Автоматическое удаление с почтового сервера или из локального архива.
 
-    [:octicons-arrow-right-24: Читать](RetentionPolicies.md)
+    [:octicons-arrow-right-24: Read](RetentionPolicies.md)
 
 </div>
 
-## ☁️ Руководства по провайдерам {#provider-guides}
+## ☁️ Provider Guides {#provider-guides}
 
 <div class="grid cards" markdown>
 
--   :material-microsoft:{ .lg .middle } __Регистрация приложения Azure (M365)__
+-   :material-microsoft:{ .lg .middle } __Azure app registration (M365)__
 
     ---
 
-    Регистрация приложения и настройка политик хранения для Microsoft 365.
+    Зарегистрируйте приложение и настройте политику хранения для Microsoft 365.
 
-    [:octicons-arrow-right-24: Читать](AZURE_APP_REGISTRATION_M365.md)
+    [:octicons-arrow-right-24: Read](AZURE_APP_REGISTRATION_M365.md)
 
--   :material-domain:{ .lg .middle } __Импорт почтовых ящиков тенанта M365__
-
-    ---
-
-    Массовый импорт всех почтовых ящиков тенанта из одной формы.
-
-    [:octicons-arrow-right-24: Читать](M365TenantImport.md)
-
--   :material-email-multiple:{ .lg .middle } __Экземпляры Mailcow__
+-   :material-domain:{ .lg .middle } __M365 tenant mailbox import__
 
     ---
 
-    Централизованный выбор почтовых ящиков и создание выделенных паролей приложений IMAP.
+    Массовый импорт всех почтовых ящиков тенанта одной формой.
 
-    [:octicons-arrow-right-24: Читать](Mailcow.md)
+    [:octicons-arrow-right-24: Read](M365TenantImport.md)
 
--   :material-account-key:{ .lg .middle } __Личные аккаунты Microsoft__
+-   :material-email-multiple:{ .lg .middle } __Mailcow instances__
+
+    ---
+
+    Выбирайте почтовые ящики централизованно и создавайте выделенные пароли приложений IMAP.
+
+    [:octicons-arrow-right-24: Read](Mailcow.md)
+
+-   :material-account-key:{ .lg .middle } __Personal Microsoft accounts__
 
     ---
 
     Outlook.com, Hotmail и M365 Family через device code flow.
 
-    [:octicons-arrow-right-24: Читать](MSA_Outlook_Setup.md)
+    [:octicons-arrow-right-24: Read](MSA_Outlook_Setup.md)
 
--   :material-google:{ .lg .middle } __Лучшие практики Gmail__
-
-    ---
-
-    Пароли приложений, ярлыки, expunge и ограничения скорости Gmail.
-
-    [:octicons-arrow-right-24: Читать](GmailBestPractices.md)
-
--   :material-email-off:{ .lg .middle } __Ограничения Yahoo mail__
+-   :material-google:{ .lg .middle } __Gmail best practices__
 
     ---
 
-    Что не смогут делать IMAP и эндпоинты экспорта Yahoo.
+    Пароли приложений, метки, expunge и ограничения скорости Gmail.
 
-    [:octicons-arrow-right-24: Читать](YahooMailExportLimitations.md)
+    [:octicons-arrow-right-24: Read](GmailBestPractices.md)
+
+-   :material-email-off:{ .lg .middle } __Yahoo mail limitations__
+
+    ---
+
+    Что не умеют делать IMAP и эндпоинты экспорта Yahoo.
+
+    [:octicons-arrow-right-24: Read](YahooMailExportLimitations.md)
 
 </div>
 
-## 🔌 Программный доступ {#programmatic-access}
+## 🔌 Programmatic Access {#programmatic-access}
 
 <div class="grid cards" markdown>
 
@@ -345,53 +353,53 @@
 
     Доступ к архиву только для чтения с ограниченными API-ключами для каждого пользователя.
 
-    [:octicons-arrow-right-24: Читать](API.md)
+    [:octicons-arrow-right-24: Read](API.md)
 
 -   :material-robot:{ .lg .middle } __MCP server__
 
     ---
 
-    Предоставление архива AI-агентам в качестве обнаруживаемых инструментов.
+    Предоставьте архив AI-агентам в качестве обнаруживаемых инструментов.
 
-    [:octicons-arrow-right-24: Читать](MCP.md)
+    [:octicons-arrow-right-24: Read](MCP.md)
 
 </div>
 
-## 🧰 Эксплуатация и разработка {#operations-development}
+## 🧰 Operations & Development {#operations-development}
 
 <div class="grid cards" markdown>
 
--   :material-translate:{ .lg .middle } __Язык и локализация__
+-   :material-translate:{ .lg .middle } __Language and localization__
 
     ---
 
-    Смена языка интерфейса и способы добавления перевода.
+    Переключение языка интерфейса и способы добавления перевода.
 
-    [:octicons-arrow-right-24: Читать](Localization.md)
+    [:octicons-arrow-right-24: Read](Localization.md)
 
--   :material-docker:{ .lg .middle } __Логи Docker Compose__
+-   :material-docker:{ .lg .middle } __Docker Compose logs__
 
     ---
 
     Чтение логов контейнера и изменение уровня логирования.
 
-    [:octicons-arrow-right-24: Читать](DockerComposeLogs.md)
+    [:octicons-arrow-right-24: Read](DockerComposeLogs.md)
 
--   :material-heart-pulse:{ .lg .middle } __Здоровье и метрики__
+-   :material-heart-pulse:{ .lg .middle } __Health and metrics__
 
     ---
 
     Отслеживание liveness, readiness и метрик архива из Prometheus или другой системы мониторинга.
 
-    [:octicons-arrow-right-24: Читать](Monitoring.md)
+    [:octicons-arrow-right-24: Read](Monitoring.md)
 
--   :material-tag:{ .lg .middle } __Разрабатываемые версии__
+-   :material-tag:{ .lg .middle } __Development versions__
 
     ---
 
     Переключение на dev-тег для тестирования предстоящих изменений.
 
-    [:octicons-arrow-right-24: Читать](DevTag.md)
+    [:octicons-arrow-right-24: Read](DevTag.md)
 
 </div>
 
