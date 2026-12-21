@@ -1,7 +1,7 @@
 # 📧 Mail Archiver Documentation {#mail-archiver-documentation}
 
 <div class="docs-lead" markdown>
-**セルフホスト型のメールアーカイブ — あらゆるプロバイダーからメールをアーカイブ、検索、エクスポート。**
+**セルフホスト型メールアーカイブ — あらゆるプロバイダーからメールをアーカイブ、検索、エクスポート。**
 一度設定すれば、すべてのメッセージを保持し、数年後でも再び見つけることができます。
 </div>
 
@@ -27,7 +27,7 @@
 
     ---
 
-    スクリプトや AI エージェントからアーカイブを読み取る — 読み取り専用のスコープ付き API キー。
+    スクリプトや AI エージェントからアーカイブを読み取ります — 読み取り専用のスコープ付き API キーを使用。
 
     [:octicons-arrow-right-24: REST API](API.md) · [:octicons-arrow-right-24: MCP server](MCP.md)
 
@@ -49,7 +49,7 @@
 
     ---
 
-    すべての環境変数、Kestrel HTTPS、およびシークレット管理。
+    すべての環境変数、Kestrel HTTPS、およびシークレット管理について。
 
     [:octicons-arrow-right-24: 読む](Setup.md)
 
@@ -61,7 +61,7 @@
 
     [:octicons-arrow-right-24: 読む](ReverseProxy.md)
 
--   :material-database-arrow-up:{ .lg .middle } __PostgreSQL アップグレード__
+-   :material-database-arrow-up:{ .lg .middle } __PostgreSQL のアップグレード__
 
     ---
 
@@ -69,19 +69,19 @@
 
     [:octicons-arrow-right-24: 読む](PostgreSQLUpgrade.md)
 
--   :material-database-cog:{ .lg .middle } __データベースメンテナンス__
+-   :material-database-cog:{ .lg .middle } __データベースのメンテナンス__
 
     ---
 
-    VACUUM、ANALYZE、および長期にわたってアーカイブの応答性を維持する方法。
+    VACUUM、ANALYZE、およびアーカイブのレスポンスを長期的に維持する方法。
 
     [:octicons-arrow-right-24: 読む](DatabaseMaintenance.md)
 
--   :material-backup-restore:{ .lg .middle } __バックアップと復元__
+-   :material-backup-restore:{ .lg .middle } __バックアップとリストア__
 
     ---
 
-    データベースのバックアップと復元 — Proxmox 設定を含む。
+    データベースのバックアップとリストア — Proxmox のセットアップを含みます。
 
     [:octicons-arrow-right-24: 読む](BackupRestore.md)
 
@@ -99,11 +99,11 @@
 
 <div class="grid cards" markdown>
 
--   :material-account-plus:{ .lg .middle } __アカウントインポート__
+-   :material-account-plus:{ .lg .middle } __アカウントのインポート__
 
     ---
 
-    CSV ファイルから複数のアカウントを一度に一括追加します。
+    CSV ファイルから複数のアカウントを一度に追加します。
 
     [:octicons-arrow-right-24: 読む](Account-Import.md)
 
@@ -119,7 +119,7 @@
 
     ---
 
-    コマンドラインから既存のアーカイブをインポートしたり、データベースとファイルシステムの間の保存済みオリジナルメッセージを移動したりします。
+    コマンドラインから既存のアーカイブをインポートし、データベースとファイルシステム間で保存されたオリジナルメッセージを移動します。
 
     [:octicons-arrow-right-24: 読む](CLI.md)
 
@@ -131,11 +131,19 @@
 
     [:octicons-arrow-right-24: 読む](Import-EML-MBox.md)
 
+-   :material-inbox:{ .lg .middle } __SMTP インジェスト__
+
+    ---
+
+    アップストリームの MTA から内蔵 SMTP リスナーにメールをプッシュさせ、受信者を既存または自動プロビジョニングされたアカウントにマッピングします。
+
+    [:octicons-arrow-right-24: 読む](SmtpIngest.md)
+
 -   :material-timer-sand:{ .lg .middle } __レート制限の処理__
 
     ---
 
-    帯域幅の追跡、および一時停止された同期がどのように自動再開されるか。
+    帯域幅の追跡、および一時停止された同期がどのように自動的に再開されるか。
 
     [:octicons-arrow-right-24: 読む](RateLimitHandling.md)
 
@@ -157,11 +165,11 @@
 
     ---
 
-    同期、インポート、復元、エクスポートの監視 — およびそれらの安全なキャンセル。
+    同期、インポート、リストア、エクスポートの監視 — およびそれらの安全なキャンセル。
 
     [:octicons-arrow-right-24: 読む](BackgroundJobs.md)
 
--   :material-swap-horizontal:{ .lg .middle } __メールボックス移行__
+-   :material-swap-horizontal:{ .lg .middle } __メールボックスの移行__
 
     ---
 
@@ -169,7 +177,7 @@
 
     [:octicons-arrow-right-24: 読む](MailboxMigration.md)
 
--   :material-download:{ .lg .middle } __アカウントエクスポート (EML / MBox)__
+-   :material-download:{ .lg .middle } __アカウントのエクスポート (EML / MBox)__
 
     ---
 
@@ -181,7 +189,7 @@
 
     ---
 
-    受信時のメッセージをそのまま保持するため、DKIM 検証が引き続き有効であり、エクスポートがバイト単位で正確になります。
+    受信時のメッセージをそのまま保持するため、DKIM 検証が維持され、エクスポートがバイト単位で正確になります。
 
     [:octicons-arrow-right-24: 読む](RawMessages.md)
 
@@ -189,7 +197,7 @@
 
     ---
 
-    同一の添付ファイルが複数回ではなく、一度だけどのように保存されるか。
+    同一の添付ファイルが、複数回ではなく一度だけ保存される仕組み。
 
     [:octicons-arrow-right-24: 読む](AttachmentDeduplication.md)
 
@@ -197,7 +205,7 @@
 
     ---
 
-    XRechnung XML 添付ファイルをアーカイブ内で直接 PDF として読み取ります。
+    XRechnung XML 添付ファイルを、アーカイブ内で直接 PDF として読み取ります。
 
     [:octicons-arrow-right-24: 読む](EInvoicing.md)
 
@@ -205,7 +213,7 @@
 
     ---
 
-    古いメールを、一定期間（ウィンドウ）ごとに別のカウントへ移動します。
+    古いメールを、ウィンドウ（期間）ごとに別のカウントへ移動します。
 
     [:octicons-arrow-right-24: 読む](Offload.md)
 
@@ -213,7 +221,7 @@
 
     ---
 
-    各メールボックスがどれだけの容量を使用しているかを確認します。
+    各メールボックスがどれだけのスペースを占有しているかを確認します。
 
     [:octicons-arrow-right-24: 読む](AccountStorage.md)
 
@@ -255,19 +263,19 @@
 
     [:octicons-arrow-right-24: 読む](Logs.md)
 
--   :material-file-export:{ .lg .middle } __監査データのエクスポート__
+-   :material-file-export:{ .lg .middle } __監査データの出力__
 
     ---
 
-    コンプライアンスレビューのために監査トレイルをエクスポートします。
+    コンプライアンスレビューのために監査証跡をエクスポートします。
 
     [:octicons-arrow-right-24: 読む](AuditExport.md)
 
--   :material-lifebuoy:{ .lg .middle } __緊急アカウントリカバリ__
+-   :material-lifebuoy:{ .lg .middle } __緊急アカウント復旧__
 
     ---
 
-    アカウントがロックされた際のアクセス復旧。
+    アカウントがロックアウトされたときにアクセス権を取り戻します。
 
     [:octicons-arrow-right-24: 読む](EmergencyAccountRecovery.md)
 
@@ -289,11 +297,11 @@
 
     ---
 
-    アプリを登録し、Microsoft 365 の保持設定を構成します。
+    Microsoft 365 のためのアプリ登録と保持設定。
 
     [:octicons-arrow-right-24: 読む](AZURE_APP_REGISTRATION_M365.md)
 
--   :material-domain:{ .lg .middle } __M365 テナント メールボックスインポート__
+-   :material-domain:{ .lg .middle } __M365 テナントのメールボックスインポート__
 
     ---
 
@@ -309,11 +317,11 @@
 
     [:octicons-arrow-right-24: 読む](Mailcow.md)
 
--   :material-account-key:{ .lg .middle } __個人用 Microsoft アカウント__
+-   :material-account-key:{ .lg .middle } __個人の Microsoft アカウント__
 
     ---
 
-    デバイスコードフローによる Outlook.com、Hotmail、および M365 Family。
+    デバイスコードフローを使用した Outlook.com、Hotmail、および M365 Family。
 
     [:octicons-arrow-right-24: 読む](MSA_Outlook_Setup.md)
 
@@ -321,15 +329,15 @@
 
     ---
 
-    アプリパスワード、ラベル、expunge、および Gmail のレート制限。
+    アプリパスワード、ラベル、expunge、および Gmail のレート制限について。
 
     [:octicons-arrow-right-24: 読む](GmailBestPractices.md)
 
--   :material-email-off:{ .lg .middle } __Yahoo メールの制限事項__
+-   :material-email-off:{ .lg .middle } __Yahoo mail の制限事項__
 
     ---
 
-    Yahoo の IMAP およびエクスポートエンドポイントが実行できないこと。
+    Yahoo の IMAP およびエクスポートエンドポイントで実行できないこと。
 
     [:octicons-arrow-right-24: 読む](YahooMailExportLimitations.md)
 
@@ -343,7 +351,7 @@
 
     ---
 
-    スコープ付きのユーザー別 API キーを使用した、アーカイブへの読み取り専用アクセス。
+    ユーザーごとにスコープされた API キーによる、アーカイブへの読み取り専用アクセス。
 
     [:octicons-arrow-right-24: 読む](API.md)
 
@@ -351,13 +359,13 @@
 
     ---
 
-    発見可能なツールとして、AI エージェントにアーカイブを公開します。
+    アーカイブを、発見可能なツールとして AI エージェントに公開します。
 
     [:octicons-arrow-right-24: 読む](MCP.md)
 
 </div>
 
-## 🧰 オペレーションと開発 {#operations-development}
+## 🧰 運用と開発 {#operations-development}
 
 <div class="grid cards" markdown>
 
@@ -381,11 +389,11 @@
 
     ---
 
-    Prometheus または他のモニタリングシステムからの liveness、readiness、およびアーカイブメトリクスの監視。
+    Prometheus またはその他の監視システムからの liveness、readiness、およびアーカイブのメトリクスの監視。
 
     [:octicons-arrow-right-24: 読む](Monitoring.md)
 
--   :material-tag:{ .lg .middle } __開発バージョン__
+-   :material-tag:{ .lg .middle } __開発用バージョン__
 
     ---
 

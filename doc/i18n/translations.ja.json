@@ -153,8 +153,8 @@
       },
       "RawMessages.md": {
         "model": "google/gemma-4-26b-a4b-it",
-        "source_sha256": "c4d470d36b781424731746486af0e68e523d1c1ec1004dbb626dbb72d9f80474",
-        "translated_at": "2026-11-25T08:53:12Z"
+        "source_sha256": "c3807ce2f4a380227374c45c7785e45abd88abffb107e6ba06c8f73a7fac969f",
+        "translated_at": "2026-12-21T20:42:32Z"
       },
       "RetentionPolicies.md": {
         "model": "google/gemma-4-26b-a4b-it",
@@ -173,8 +173,13 @@
       },
       "Setup.md": {
         "model": "google/gemma-4-26b-a4b-it",
-        "source_sha256": "65c520185bbc2062b90aa23ef97d3ba2745afeb975251747173fecfdd463233b",
-        "translated_at": "2026-12-18T10:44:50Z"
+        "source_sha256": "c353bf74dbab6220833e9dc442ad18cc64e4304d7d0d6a5cf9c5425fb07a943a",
+        "translated_at": "2026-12-21T20:43:44Z"
+      },
+      "SmtpIngest.md": {
+        "model": "google/gemma-4-26b-a4b-it",
+        "source_sha256": "257a0ed2ad9dbc2086eb95168fe68c11f99becca075259b58c5bfe21835658c6",
+        "translated_at": "2026-12-21T20:44:02Z"
       },
       "Synchronization.md": {
         "model": "google/gemma-4-26b-a4b-it",
@@ -198,8 +203,8 @@
       },
       "index.md": {
         "model": "google/gemma-4-26b-a4b-it",
-        "source_sha256": "d62404936ffa672b99dbf10bbef12b6bc0298c486b67cdb4f3efa980cdce7282",
-        "translated_at": "2026-11-23T13:45:08Z"
+        "source_sha256": "ad501da35c001e97e0c9ce2d0ae7a878077f53015abac729314fb93f99a98c39",
+        "translated_at": "2026-12-21T20:44:09Z"
       }
     }
   },
