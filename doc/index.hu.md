@@ -1,8 +1,8 @@
 # 📧 Mail Archiver Dokumentáció {#mail-archiver-documentation}
 
 <div class="docs-lead" markdown>
-**Saját tárhelyű email archiválás — archiváljon, keressen és exportáljon leveleket bármely szolgáltatótól.**
-Állítsa be egyszer, őrizze meg minden üzenetet, és találja meg újra évek később.
+**Sajátুপ্তos e-mail archiválás — archiváljon, keressen és exportáljon e-maileket bármely szolgáltatóról.**
+Állítsa be egyszer, őrizze meg minden üzenetet, és találja meg újra évekkel később.
 </div>
 
 <div class="grid cards" markdown>
@@ -11,37 +11,37 @@
 
     ---
 
-    Telepítse a Mail Archivert Docker Compose segítségével, és csatlakoztassa az első levélzárat.
+    Telepítse a Mail Archivert Docker Compose segítségével, és csatolja az első postafiókját.
 
     [:octicons-arrow-right-24: Beállítások és paraméterek](Setup.md)
 
--   :material-magnify:{ .lg .middle } __Keressen bármit__
+-   :material-magnify:{ .lg .middle } __Bármit megtaláljon__
 
     ---
 
-    Teljes szövegkeresés minden fiókon keresztül, szűrőkkel, rendezéssel és tömeges műveletekkel.
+    Teljes szövegvadászat minden fiókban, szűrőkkel, rendezéssel és tömeges műveletekkel.
 
-    [:octicons-arrow-right-24: Mail keresés](Search.md)
+    [:octicons-arrow-right-24: E-mail keresés](Search.md)
 
 -   :material-api:{ .lg .middle } __Automatizálja__
 
     ---
 
-    Olvassa ki az archivált adatokat szkriptekből és AI ügynökökből — csak olvasható, korlátozott API kulcsokkal.
+    Olvasson az archívumból szkriptek és AI ügynökök segítségével — csak olvasható, korlátozott API kulcsokkal.
 
     [:octicons-arrow-right-24: REST API](API.md) · [:octicons-arrow-right-24: MCP server](MCP.md)
 
--   :material-shield-lock:{ .lg .middle } __Biztonságosítsa__
+-   :material-shield-lock:{ .lg .middle } __Biztonságosítatlan__
 
     ---
 
-    Kétfaktoros hitelesítés, SSO, hozzáférési naplózás és megőrzési szabályok.
+    Kétfaktoros hitelesítés, SSO, hozzáférési naplózás és megőrzési irányelvek.
 
     [:octicons-arrow-right-24: Kétfaktoros hitelesítés](TwoFactor.md) · [:octicons-arrow-right-24: OIDC / SSO](OIDC_Implementation.md)
 
 </div>
 
-## 🛠️ Telepítés és Karbantartás {#installation-maintenance}
+## 🛠️ Telepítés és karbantartás {#installation-maintenance}
 
 <div class="grid cards" markdown>
 
@@ -49,53 +49,53 @@
 
     ---
 
-    Minden környezeti változó, Kestrel HTTPS és titkosítás kezelés.
+    Minden környezeti változó, Kestrel HTTPS és a titkok (secrets) kezelése.
 
-    [:octicons-arrow-right-24: Olvasd el](Setup.md)
+    [:octicons-arrow-right-24: Olvasás](Setup.md)
 
 -   :material-server-network:{ .lg .middle } __Reverse proxy__
 
     ---
 
-    Helyezze a Mail Archivert nginx vagy Caddy mögé TLS terminációval.
+    Helyezze a Mail Archivert egy nginx vagy Caddy mögé TLS terminálással.
 
-    [:octicons-arrow-right-24: Olvasd el](ReverseProxy.md)
+    [:octicons-arrow-right-24: Olvasás](ReverseProxy.md)
 
 -   :material-database-arrow-up:{ .lg .middle } __PostgreSQL frissítés__
 
     ---
 
-    Váltás új, fő verziós PostgreSQL verzióra adatvesztés nélkül.
+    Áll transition egy újabb fő PostgreSQL verzióra adatvesztés nélkül.
 
-    [:octicons-arrow-right-24: Olvasd el](PostgreSQLUpgrade.md)
+    [:octicons-arrow-right-24: Olvasás](PostgreSQLUpgrade.md)
 
 -   :material-database-cog:{ .lg .middle } __Adatbázis karbantartás__
 
     ---
 
-    VACUUM, ANALYZE és az archiv gyorsaságának fenntartása időbbi folyamat során.
+    VACUUM, ANALYZE és az archívum válaszkészségének fenntartása idő:])
 
-    [:octicons-arrow-right-24: Olvasd el](DatabaseMaintenance.md)
+    [:octicons-arrow-right-24: Olvasás](DatabaseMaintenance.md)
 
 -   :material-backup-restore:{ .lg .middle } __Mentés és visszaállítás__
 
     ---
 
-    Az adatbázis mentése és visszaállítása — beleértve a Proxmox konfigurációkat is.
+    Adatbázis mentése és visszaállítása — beleértve a Proxmox konfigurációkat is.
 
-    [:octicons-arrow-right-24: Olvasd el](BackupRestore.md)
+    [:octicons-arrow-right-24: Olvasás](BackupRestore.md)
 
--   :material-flask:{ .lg .middle } __Lokal tesztkörnyezet__
+-   :material-flask:{ .lg .middle } __Helyi tesztkörnyezet__
 
     ---
 
-    Futtasson egy ideiglenes példányt helyileg, mielőtt a term production környezettel dolgozna.
+    Futtasson egy ideiglenes példányt helyileg, mielőtt a termeléshez nyúlna.
 
-    [:octicons-arrow-right-24: Olvasd el](LocalTestEnvironment.md)
+    [:octicons-arrow-right-24: Olvasás](LocalTestEnvironment.md)
 
 </div>
 
-## 📥 Beáramló levelek {#getting-mail-in}
+## 📥 E-mailek bevitele {#getting-mail-in}
 
 <div class="grid cards" markdown>
 
@@ -103,25 +103,25 @@
 
     ---
 
-    Több fiókot egyszerre hozzáadása egy CSV fájlból.
+    Több fiókot egyszerre hozzáadása CSV fájlból.
 
-    [:octicons-arrow-right-24: Olvasd el](Account-Import.md)
+    [:octicons-arrow-right-24: Olvasás](Account-Import.md)
 
 -   :material-email-sync:{ .lg .middle } __Szinkronizálás__
 
     ---
 
-    Gyors vs. teljes szinkronizálás, ellenőrző pontok (checkpoints), és mi történik, ha egy szinkronization megszakad.
+    Gyors vs. teljes szinkronizálás, ellenőrzőpontok (checkpoints), és mi történik, ha megszakad a szinkron.
 
-    [:octicons-arrow-right-24: Olvasd el](Synchronization.md)
+    [:octicons-arrow-right-24: Olvasás](Synchronization.md)
 
 -   :material-console:{ .lg .middle } __CLI parancsok__
 
     ---
 
-    A meglévő architektúrák importálása parancssorból, és a tárolt eredeti üzenetek mozgatása az adatbázis és a fájlrendszer között.
+    Létező archívumok importálása parancssorból, és a tárolt eredeti üzenetek mozgatása az adatbázis és a fájlrendszer között.
 
-    [:octicons-arrow-right-24: Olvasd el](CLI.md)
+    [:octicons-arrow-right-24: Olvasás](CLI.md)
 
 -   :material-upload:{ .lg .middle } __Webes importálás (EML / MBox)__
 
@@ -129,155 +129,163 @@
 
     MBox fájl vagy EML fájlokból álló ZIP feltöltése a böngészőn keresztül.
 
-    [:octicons-arrow-right-24: Olvasd el](Import-EML-MBox.md)
+    [:octicons-arrow-right-24: Olvasás](Import-EML-MBox.md)
 
--   :material-timer-sand:{ .lg .middle } __Sebességkorlátozás kezelése__
+-   :material-inbox:{ .lg .middle } __SMTP ingest__
 
     ---
 
-    Bandwidth követés, és hogyan folytatódnak meg a szüneteltetett szinkronizálások automatikusan.
+    Engedje, hogy egy upstream MTA küldjön e-maileket egy beépített SMTP listenerhez, és térképezze a címzetteket a létező vagy automatikusan létrehozott fiókokhoz.
 
-    [:octicons-arrow-right-24: Olvasd el](RateLimitHandling.md)
+    [:octicons-arrow-right-24: Olvasás](SmtpIngest.md)
+
+-   :material-timer-sand:{ .lg .middle } __Sebességkorlát kezelése__
+
+    ---
+
+    Sávszélesség nyomon követése, és a szüneteltetett szinkronizálások automatikus folytatása.
+
+    [:octicons-arrow-right-24: Olvasás](RateLimitHandling.md)
 
 </div>
 
-## 🔍 Az archiv kezelése {#working-with-the-archive}
+## 🔍 Az archívummal való munka {#working-with-the-archive}
 
 <div class="grid cards" markdown>
 
--   :material-magnify:{ .lg .middle } __Mail keresés__
+-   :material-magnify:{ .lg .middle } __E-mail keresés__
 
     ---
 
     Keresési szintaxis, szűrők, rendezés, oldaltörlés és tömeges műveletek.
 
-    [:octicons-arrow-right-24: Olvasd el](Search.md)
+    [:octicons-arrow-right-24: Olvasás](Search.md)
 
--   :material-progress-clock:{ .lg .middle } __Háttérfeladatok__
-
-    ---
-
-    Szinkronizálások, importok, visszaállítások és exportok figyelése — és azok biztonságos leállítása.
-
-    [:octicons-arrow-right-24: Olvasd el](BackgroundJobs.md)
-
--   :material-swap-horizontal:{ .lg .middle } __Levélzárak migrációja__
+-   :material-progress-clock:{ .lg .middle } __Háttérfolyamatok__
 
     ---
 
-    Level mássolása levélzárak között a mappastruktúra megőrzésével.
+    Szinkronizálások, importálások, visszaállítások és exportok figyelése — és azok biztonságos leállítása.
 
-    [:octicons-arrow-right-24: Olvasd el](MailboxMigration.md)
+    [:octicons-arrow-right-24: Olvasás](BackgroundJobs.md)
+
+-   :material-swap-horizontal:{ .lg .middle } __Postafiók migráció__
+
+    ---
+
+    E-mailek másolása postafiókok között a mappastruktúra megőrzésével.
+
+    [:octicons-arrow-right-24: Olvasás](MailboxMigration.md)
 
 -   :material-download:{ .lg .middle } __Fiók exportálás (EML / MBox)__
 
     ---
 
-    Egy teljes fiók k导出álása portabilis EML vagy MBox archivként.
+    Egy teljes fiók kiírása portábil EML vagy MBox archívumként.
 
-    [:octicons-arrow-right-24: Olvasd el](Export-Account.md)
+    [:octicons-arrow-right-24: Olvasás](Export-Account.md)
 
 -   :material-email-lock:{ .lg .middle } __Eredeti üzenetek tárolása__
 
     ---
 
-    Az üzenet megőrzése úgy, ahogy megérkezett, hogy a DKIM továbbra is érvényes legyen, és az exportok byte-pontosak legyenek.
+Az üzenet megőrzése úgy, ahogy megérkezett, hogy a DKIM továbbra is hitelesítsen, és az exportok byte-szinten pontosak legyenek.
 
-    [:octicons-arrow-right-24: Olvasd el](RawMessages.md)
+    [:octicons-arrow-right-24: Olvasás](RawMessages.md)
 
--   :material-content-duplicate:{ .lg .middle } __Mellékletek de-duplikációja__
+-   :material-content-duplicate:{ .lg .middle } __Mellékleteket duplikációmentesen tárolás__
 
     ---
 
-    Hogyan tárolódnak az azonos mellékletek egyszer, ahelyett hogy többször tárolódnának.
+Hogyan tárolódnak az azonos mellékletek egyszer, nem pedig többször.
 
-    [:octicons-arrow-right-24: Olvasd el](AttachmentDeduplication.md)
+    [:octicons-arrow-right-24: Olvasás](AttachmentDeduplication.md)
 
 -   :material-file-pdf-box:{ .lg .middle } __XRechnung számla előnézet__
 
     ---
 
-    XRechnung XML mellékletek PDF-ként való megjelenítése közvetlenül az archivban.
+    XRechnung XML mellékletek PDF-ként való megtekintése közvetlenül az archívumban.
 
-    [:octicons-arrow-right-24: Olvasd el](EInvoicing.md)
+    [:octicons-arrow-right-24: Olvasás](EInvoicing.md)
 
--   :material-calendar-arrow-right:{ .lg .middle } __Időintervallumos elhelyezés (offload)__
+-   :material-calendar-arrow-right:{ .lg .middle } __Dátumal alapozott leterhelés__
 
     ---
 
-    Régebbi levelek mozgatása egy másik fiókba, időintervallumokban.
+    Régebbi e-mailek mozgatása egy másik fiókba, időintervallumokonként.
 
-    [:octicons-arrow-right-24: Olvasd el](Offload.md)
+    [:octicons-arrow-right-24: Olvasás](Offload.md)
 
 -   :material-harddisk:{ .lg .middle } __Fiókonkénti tárolás__
 
     ---
 
-    Láthatja, mennyi helyet foglal el minden egyes levélzára.
+    Lásd, mennyi helyet foglal elfog minden postafiók.
 
-    [:octicons-arrow-right-24: Olvasd el](AccountStorage.md)
+    [:octicons-arrow-right-24: Olvasás](AccountStorage.md)
 
 </div>
 
-## 🔐 Adminisztráció és Biztonság {#administration-security}
+## 🔐 Adminisztráció és biztonság {#administration-security}
 
 <div class="grid cards" markdown>
 
--   :material-account-group:{ .lg .middle } __Felhasználói kezelés__
+-   :material-account-group:{ .lg .middle } __Felhasználók kezelése__
 
     ---
 
-    Felhasználók létrehozása, admin jogok megadása, levélzárakhoz tartozó engedélyek kiosztása és a saját jelszó megváltoztatása.
+Felhasználók létrehozása, admin jogok megadása, postafiók jogosultságok kiosztása és a saját jelszó megváltoztatása.
 
-    [:octicons-arrow-right-24: Olvasd el](UserManagement.md)
+    [:octicons-arrow-right-24: Olvasás](UserManagement.md)
 
 -   :material-two-factor-authentication:{ .lg .middle } __Kétfaktoros hitelesítés__
 
     ---
 
-    TOTP beállítás, biztonsági kódok, és mi a teendő, ha egy eszköz elveszik.
+    TOTP beállítás, mentési kódok, és mit tegyünk, ha egy eszköz elveszik.
 
-    [:octicons-arrow-right-24: Olvasd el](TwoFactor.md)
+    [:octicons-arrow-right-24: Olvasás](TwoFactor.md)
 
 -   :material-key-chain:{ .lg .middle } __OIDC / SSO__
 
     ---
 
-    Bejelentkezés Entra ID, Authelia vagy egy másik azonosító szolgáltatón keresztül.
+    Bejelentkezés Entra ID, Authelia vagy más azonosító szolgáltatón keresztül.
 
-    [:octicons-arrow-right-24: Olvasd el](OIDC_Implementation.md)
+    [:octicons-arrow-right-24: Olvasás](OIDC_Implementation.md)
 
--   :material-text-box-search:{ .lg .middle } __Hozzáférés naplózása__
+-   :material-text-box-search:{ .lg .middle } __Hozzáférési naplózás__
 
     ---
 
     Ki nyitott, keresett, exportált vagy törölt mit.
 
-    [:octicons-arrow-right-24: Olvasd el](Logs.md)
+    [:octicons-arrow-right-24: Olvasás](Logs.md)
 
 -   :material-file-export:{ .lg .middle } __Audit adatok exportálása__
 
     ---
 
-    Az audit nyomvonal exportálása a megfelelőségi ellenőrzésekhez.
+Az audit nyomvétel exportálása a megfelelőségi ellenőrzésekhez.
 
-    [:octicons-arrow-right-24: Olvasd el](AuditExport.md)
+    [:octicons-arrow-right-24: Olvasás](AuditExport.md)
 
--   :material-lifebuoy:{ .lg .middle } __Vészhelyzeti fiók helyreállítása__
+-   :material-lifebuoy:{ .lg .middle } __Vészhelyzeti fiókhelyreállítás__
 
     ---
 
     Hozzáférés visszaszerzése, ha egy fiók kitiltódott.
 
-    [:octicons-arrow-right-24: Olvasd el](EmergencyAccountRecovery.md)
+    [:octicons-arrow-right-24: Olvasás](EmergencyAccountRecovery.md)
 
--   :material-delete-sweep:{ .lg .middle } __Megőrzési szabályok__
+-   :material-delete-sweep:{ .lg .middle } __Megőrzési irányelvek__
 
     ---
 
-    Automatikus törlés a mail szerverről vagy a helyi archivból.
+    Automatikus törlés az e-mail szerverről vagy a helyi archívumból.
 
-    [:octicons-arrow-right-24: Olvasd el](RetentionPolicies.md)
+    [:octicons-arrow-right-24: Olvasás](RetentionPolicies.md)
 
 </div>
 
@@ -289,25 +297,25 @@
 
     ---
 
-    Alkalmaz regisztrálása és a Microsoft 365 megőrzési szabályainak konfigurálása.
+Alkalmazás regisztrálása és a Microsoft 365 megőrzési szabályainak konfigurálása.
 
-    [:octicons-arrow-right-24: Olvasd el](AZURE_APP_REGISTRATION_M365.md)
+    [:octicons-arrow-right-24: Olvasás](AZURE_APP_REGISTRATION_M365.md)
 
--   :material-domain:{ .lg .middle } __M365 tenant levélzárak importálása__
+-   :material-domain:{ .lg .middle } __M365 tenant postafiók importálás__
 
     ---
 
-    Egy single formon keresztül egy tenant összes levélzárakának tömeges importálása.
+    Egy tenant összes postafiókjának tömeges importálása egyetlen űrlapból.
 
-    [:octicons-arrow-right-24: Olvasd el](M365TenantImport.md)
+    [:octicons-arrow-right-24: Olvasás](M365TenantImport.md)
 
 -   :material-email-multiple:{ .lg .middle } __Mailcow példányok__
 
     ---
 
-    Levélzárak központilag kiválasztása és dedikált IMAP alkalmazási jelszavak biztosítása.
+    Postafiókok központilag történő kiválasztása és dedikált IMAP alkalmazási jelszavak kiosztása.
 
-    [:octicons-arrow-right-24: Olvasd el](Mailcow.md)
+    [:octicons-arrow-right-24: Olvasás](Mailcow.md)
 
 -   :material-account-key:{ .lg .middle } __Személyes Microsoft fiókok__
 
@@ -315,7 +323,7 @@
 
     Outlook.com, Hotmail és M365 Family a device code flow segítségével.
 
-    [:octicons-arrow-right-24: Olvasd el](MSA_Outlook_Setup.md)
+    [:octicons-arrow-right-24: Olvasás](MSA_Outlook_Setup.md)
 
 -   :material-google:{ .lg .middle } __Gmail legjobb gyakorlatok__
 
@@ -323,19 +331,19 @@
 
     Alkalmazási jelszavak, címkék, expunge és a Gmail sebességkorlátai.
 
-    [:octicons-arrow-right-24: Olvasd el](GmailBestPractices.md)
+    [:octicons-arrow-right-24: Olvasás](GmailBestPractices.md)
 
 -   :material-email-off:{ .lg .middle } __Yahoo mail korlátozások__
 
     ---
 
-    Amit a Yahoo IMAP és export végpontjai nem tesznek meg.
+Amit a Yahoo IMAP és export végpontjai nem tesznek meg.
 
-    [:octicons-arrow-right-24: Olvasd el](YahooMailExportLimitations.md)
+    [:octicons-arrow-right-24: Olvasás](YahooMailExportLimitations.md)
 
 </div>
 
-## 🔌 Programozható hozzáférés {#programmatic-access}
+## 🔌 Programprogramozható hozzáférés {#programmatic-access}
 
 <div class="grid cards" markdown>
 
@@ -343,21 +351,21 @@
 
     ---
 
-    Csak olvasható hozzáférés az архівhez, felhasználónként korlátozott API kulcsokkal.
+    Csak olvasható hozzáférés az archívumhoz, korlátozott felhasználónkénti API kulcsokkal.
 
-    [:octicons-arrow-right-24: Olvasd el](API.md)
+    [:octicons-arrow-right-24: Olvasás](API.md)
 
 -   :material-robot:{ .lg .middle } __MCP server__
 
     ---
 
-    Az archiv tesztelhető eszközként való megmutatása az AI ügynökök számára.
+    Az archívum tesztelhető eszközökként való megjelenítése az AI ügynökök számára.
 
-    [:octicons-arrow-right-24: Olvasd el](MCP.md)
+    [:octicons-arrow-right-24: Olvasás](MCP.md)
 
 </div>
 
-## 🧰 Üzemeltetés és Fejlesztés {#operations-development}
+## 🧰 Üzemeltetés és fejlesztés {#operations-development}
 
 <div class="grid cards" markdown>
 
@@ -365,40 +373,40 @@
 
     ---
 
-    A felület nyelvének váltása, és hogyan kell fordítást hozzáadni.
+    A felület nyelvének váltása, és hogyan adjon hozzá fordítást.
 
-    [:octicons-arrow-right-24: Olvasd el](Localization.md)
+    [:octicons-arrow-right-24: Olvasás](Localization.md)
 
 -   :material-docker:{ .lg .middle } __Docker Compose naplók__
 
     ---
 
-    Konténer naplók olvasása és a log szint megváltoztatása.
+Konténer naplók olvasása és a log szint módosítása.
 
-    [:octicons-arrow-right-24: Olvasd el](DockerComposeLogs.md)
+    [:octicons-arrow-right-24: Olvasás](DockerComposeLogs.md)
 
--   :material-heart-pulse:{ .lg .middle } __Egészség és metrika__
+-   :material-heart-pulse:{ .lg .middle } __Egészségállapot és metrikák__
 
     ---
 
-    Liveness, readiness és archiv metrikák figyelése Prometheus vagy egy másik monitorozó rendszerből.
+    Liveness, readiness és archívum metrikák figyelése a Prometheus-ból vagy más monitorozó rendszerből.
 
-    [:octicons-arrow-right-24: Olvasd el](Monitoring.md)
+    [:octicons-arrow-right-24: Olvasás](Monitoring.md)
 
 -   :material-tag:{ .lg .middle } __Fejlesztői verziók__
 
     ---
 
-    Váltás dev tagre a közelgő változások teszteléséhez.
+    Váltás fejlesztői (dev) tagre a közelgő változások teszteléséhez.
 
-    [:octicons-arrow-right-24: Olvasd el](DevTag.md)
+    [:octicons-arrow-right-24: Olvasás](DevTag.md)
 
 </div>
 
 ---
 
 <div class="docs-footer-note" markdown>
-:material-pencil: **Ez a dokumentáció folyamatosan bővül.**
-Ha hibát talál vagy javaslatot szeretne tenni, kérjük
-[nyisson meg egy issue-t](https://github.com/s1t5/mail-archiver/issues) vagy küldjön egy pull request-et.
+:material-pencil: **Ezt a dokumentációt folyamatosan bővítjük.**
+Ha hibát talál, vagy javaslatát szeretné megosztani, kérjük,
+[nyisson meg egy issue-t](https://github.com/s1t5/mail-archiver/issues) vagy küldjön egy pull requestet.
 </div>
