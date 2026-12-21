@@ -182,11 +182,30 @@ do not see them.
 Auto-provision account. The envelope recipient of every BCC copy is the journal
 address, so one domain rule covers all mail.
 
+**One archive account per mailbox.** A single journal address puts all journal
+mail into one account. To journal every mailbox into its own account, give each
+mailbox its own BCC rule with Local Destination set to the mailbox address and
+BCC Destination set to `localpart@archive.mailcow.local`, and keep the
+Auto-provision rule on the journal domain. Each distinct journal address then
+provisions its own account. A rule with a specific address as Local Destination
+is only accepted when that address exists as a mailbox or alias in mailcow.
+
 **Test.** Send a mail to an address of the domain and one from it, then check
-the delivery log on the SMTP Ingest page.
+the delivery log on the SMTP Ingest page. From inside the mailcow stack:
+
+```bash
+printf 'From: test1@mailcow.test\nTo: test2@mailcow.test\nSubject: test\n\n' \
+  | docker exec -i mailcowdockerized-postfix-mailcow-1 sendmail -t
+```
 
 **Notes.**
 
+- `MAILCOW_HOSTNAME` must not be a bare IP: postfix rejects a numeric
+  `myhostname` and does not start. Use a non-numeric FQDN even when no DNS
+  record exists for it.
+- The next hop must be reachable from the postfix container: `127.0.0.1` inside
+  the container is the container itself. Bind the listener to `0.0.0.0`,
+  publish the port and use the host's IP as the next hop.
 - If the archiver is unreachable, Postfix keeps the BCC copy in the queue and
   retries; normal delivery is not blocked.
 - For encryption use a STARTTLS endpoint with a certificate and set
