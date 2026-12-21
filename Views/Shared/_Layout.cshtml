@@ -105,15 +105,6 @@
                                 </a>
                             </li>
                         }
-                        @if (AuthService.IsCurrentUserAdmin(Context))
-                        {
-                            <li class="nav-item">
-                                <a class="nav-link @(ViewContext.RouteData.Values["Controller"]?.ToString() == "SmtpIngest" ? "active" : "")"
-                                    asp-controller="SmtpIngest" asp-action="Index">
-                                    <i class="bi bi-inbox me-1"></i>@Localizer["SmtpIngest"]
-                                </a>
-                            </li>
-                        }
                         <li class="nav-item">
                             <a class="nav-link @(ViewContext.RouteData.Values["Controller"]?.ToString() == "Logs" ? "active" : "")"
                                 asp-controller="Logs" asp-action="Index">
