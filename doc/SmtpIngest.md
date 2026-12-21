@@ -99,121 +99,87 @@ the Unix epoch. If a rule has an **Owner**, the user is linked to the account vi
 `UserMailAccount`; without an owner only admins can see the new account until it
 is assigned in user management.
 
-## 📮 Postfix Examples
-
-**Per-recipient copy** (`recipient_bcc_maps`), the reliable way to capture every
-recipient including hidden Bcc:
-
-```text
-# /etc/postfix/main.cf
-recipient_bcc_maps = hash:/etc/postfix/recipient_bcc
-
-# /etc/postfix/recipient_bcc
-alice@example.org   archive+alice@archive.example.org
-bob@example.org     archive+bob@archive.example.org
-```
-
-Create one **Deliver to account** rule per `archive+...` address pointing at the
-account that should receive the copy.
-
-**One catch-all address** (`always_bcc`) with header routing:
-
-```text
-# /etc/postfix/main.cf
-always_bcc = archive@archive.example.org
-```
-
-Create a **Route by headers** rule for `archive@archive.example.org`, plus either
-`@example.org` with **Auto-provision account** or exact rules for the known
-addresses. The message is split across the accounts found in `To`/`Cc` and the
-envelope headers. A recipient that appears only in a hidden `Bcc` header is not
-visible to header routing; use `recipient_bcc_maps` for that case.
-
-**Transport to the listener**:
-
-```text
-# /etc/postfix/main.cf
-transport_maps = hash:/etc/postfix/transport
-
-# /etc/postfix/transport
-archive.example.org   smtp:[mailarchiver.internal]:2525
-```
-
-With STARTTLS enabled on the listener:
-
-```text
-# /etc/postfix/main.cf
-smtp_tls_security_level = may
-smtp_tls_policy_maps = hash:/etc/postfix/tls_policy
-
-# /etc/postfix/tls_policy
-mailarchiver.internal   encrypt
-```
-
 ## 📬 Mailcow Journaling
 
 Mailcow has no built-in archive push, so journaling is built from two of its
 own features: a **BCC map** copies every message to a dedicated journal
 address, and a **transport map** routes that address to the listener. The
 journal domain does not need a mailbox; it only serves as a forwarding target.
+The walkthrough below matches a verified test setup: mailcow on a bare IP
+without DNS and without TLS, journal domain `archive.mailcow.local`.
 
-**1. Route the journal address to the listener.** In the admin UI go to
-System > Configuration > Routing > Transport Maps and add one entry, once per
+### Prerequisites
+
+- Mailcow running (`generate_config.sh`, `docker compose up -d`).
+  `MAILCOW_HOSTNAME` must be a non-numeric FQDN even when no DNS record
+  exists: postfix rejects a numeric `myhostname` and does not start.
+- Mail Archiver with `SmtpIngest__Enabled: "true"`, listener bound to
+  `0.0.0.0` and the port published (for example `2525:2525`). The next hop
+  must be reachable from the postfix container: `127.0.0.1` inside the
+  container is the container itself, so use the host's IP.
+
+### 1. Route the journal domain to the listener
+
+Admin UI: System > Configuration > Routing > Transport Maps, one entry per
 mailcow installation:
 
 - Destination: `archive.mailcow.local` (a dummy domain of your choice, not used by any mailbox)
-- Next Hop: `[mail-archiver-host]:2525` (the listener address and port)
+- Next Hop: `[mail-archiver-host]:2525` (host and port of the listener, host in square brackets)
 
-**2. Copy mail to the journal address.** Go to Email > Configuration > Address
-Rewriting > BCC Maps and add a rule per domain you want to journal:
+### 2. Copy mail to the journal address
+
+Admin UI: Email > Configuration > Address Rewriting > BCC Maps. Per domain you
+want to journal, at most one incoming and one outgoing rule:
 
 - Local Destination: the domain in mailcow, e.g. `your-domain.com`
-- BCC Type: Recipient-dependent (incoming mail) and, for full journaling, a
-  second rule with Sender-dependent (outgoing mail)
+- BCC Type: Recipient-dependent (incoming mail)
 - BCC Destination: `journal@archive.mailcow.local`
 - Active: enabled
+- Second rule with BCC Type Sender-dependent for outgoing mail
 
-Only one incoming and one outgoing rule exist per domain; adjust existing rules
-instead of adding a second one. The copies are blind, the original recipients
-do not see them.
+Only one incoming and one outgoing rule exist per domain; adjust existing
+rules instead of adding a second one. The copies are blind, the original
+recipients do not see them.
 
-**3. Map the journal address in the archiver.** Create a rule for
-`@archive.mailcow.local` on the SMTP Ingest page, either Deliver to account or
-Auto-provision account. The envelope recipient of every BCC copy is the journal
-address, so one domain rule covers all mail.
+### 3. One archive account per mailbox (optional)
 
-**One archive account per mailbox.** A single journal address puts all journal
-mail into one account. To journal every mailbox into its own account, give each
-mailbox its own BCC rule with Local Destination set to the mailbox address and
-BCC Destination set to `localpart@archive.mailcow.local`, and keep the
-Auto-provision rule on the journal domain. Each distinct journal address then
-provisions its own account. A rule with a specific address as Local Destination
-is only accepted when that address exists as a mailbox or alias in mailcow.
+A single journal address puts all journal mail into one account. To journal
+every mailbox into its own account, give each mailbox its own BCC rule with
+Local Destination set to the mailbox address and BCC Destination set to
+`localpart@archive.mailcow.local`. A rule with a specific address as Local
+Destination is only accepted when that address exists as a mailbox or alias in
+mailcow. The domain rule from step 4 stays in place.
 
-**Test.** Send a mail to an address of the domain and one from it, then check
-the delivery log on the SMTP Ingest page. From inside the mailcow stack:
+### 4. Map the journal domain in the archiver
+
+On the SMTP Ingest page (linked from the accounts page) create a rule for
+`@archive.mailcow.local` with kind **Auto-provision account**. Each distinct
+journal address then provisions its own account (`Provider = IMPORT`).
+
+### 5. Verify
+
+Send a mail to an address of the domain and one from it, then check the
+delivery log on the SMTP Ingest page and the accounts page for the
+auto-provisioned accounts. From inside the mailcow stack:
 
 ```bash
 printf 'From: test1@mailcow.test\nTo: test2@mailcow.test\nSubject: test\n\n' \
   | docker exec -i mailcowdockerized-postfix-mailcow-1 sendmail -t
 ```
 
-**Notes.**
+The counters on the SMTP Ingest page are in-memory and reset with a restart;
+the delivery log itself is stored in the database and survives it.
 
-- `MAILCOW_HOSTNAME` must not be a bare IP: postfix rejects a numeric
-  `myhostname` and does not start. Use a non-numeric FQDN even when no DNS
-  record exists for it.
-- The next hop must be reachable from the postfix container: `127.0.0.1` inside
-  the container is the container itself. Bind the listener to `0.0.0.0`,
-  publish the port and use the host's IP as the next hop.
+### Notes
+
 - If the archiver is unreachable, Postfix keeps the BCC copy in the queue and
   retries; normal delivery is not blocked.
+- The listener answers `250` for unmapped or unparseable copies, so a journal
+  copy cannot bounce back to the original sender.
 - For encryption use a STARTTLS endpoint with a certificate and set
   `smtp_tls_security_level = encrypt` for the next hop, or keep the port
   behind a firewall. An implicit TLS endpoint needs wrapper mode and is not
   covered by a plain transport entry.
-- The listener answers `250` for unmapped or unparseable copies, so a journal
-  copy cannot bounce back to the original sender.
 
 ## 📦 What Gets Stored
 
