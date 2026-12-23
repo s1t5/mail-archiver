@@ -105,13 +105,12 @@
                         type: 'GET',
                         dataType: 'json',
                         success: function (data) {
-                            var options = '';
+                            var $select = $('#folderSelect').empty();
                             var inboxFound = false;
                             $.each(data, function (index, folderName) {
-                                options += '<option value="' + folderName + '">' + folderName + '</option>';
+                                $select.append($('<option>').val(folderName).text(folderName));
                                 if (folderName.toUpperCase() === 'INBOX') { inboxFound = true; }
                             });
-                            $('#folderSelect').html(options);
                             var target = (selectPreselected && preselectedFolder) ? preselectedFolder : null;
                             var matched = target ? $("#folderSelect option").filter(function () { return this.value.toUpperCase() === target.toUpperCase(); }).first() : $();
                             if (matched.length) { matched.prop('selected', true); }
