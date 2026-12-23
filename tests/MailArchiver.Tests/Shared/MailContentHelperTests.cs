@@ -450,3 +450,32 @@ public class MailContentHelperInlineVideoTypeTests
     public void GetInlineVideoContentType_ReturnsNullForOtherTypes(string? contentType, string? fileName)
         => Assert.Null(MailContentHelper.GetInlineVideoContentType(contentType, fileName));
 }
+
+/// <summary>
+/// Unit tests for <see cref="MailContentHelper.IsScriptableDocumentContentType"/>.
+/// </summary>
+public class MailContentHelperScriptableDocumentTypeTests
+{
+    [Theory]
+    [InlineData("text/html")]
+    [InlineData("TEXT/HTML")]
+    [InlineData("text/html; charset=utf-8")]
+    [InlineData("application/xhtml+xml")]
+    [InlineData("image/svg+xml")]
+    [InlineData("IMAGE/SVG+XML")]
+    [InlineData("text/xml")]
+    [InlineData("application/xml")]
+    public void IsScriptableDocumentContentType_ReturnsTrueForScriptableTypes(string contentType)
+        => Assert.True(MailContentHelper.IsScriptableDocumentContentType(contentType));
+
+    [Theory]
+    [InlineData("text/plain")]
+    [InlineData("image/png")]
+    [InlineData("application/pdf")]
+    [InlineData("application/octet-stream")]
+    [InlineData("video/mp4")]
+    [InlineData("")]
+    [InlineData(null)]
+    public void IsScriptableDocumentContentType_ReturnsFalseForOtherTypes(string? contentType)
+        => Assert.False(MailContentHelper.IsScriptableDocumentContentType(contentType));
+}

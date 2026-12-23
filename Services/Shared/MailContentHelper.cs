@@ -791,6 +791,23 @@ namespace MailArchiver.Services.Shared
         }
 
         /// <summary>
+        /// Returns <c>true</c> when a stored attachment content type is one a browser renders
+        /// as a document and may therefore execute script from (HTML, XHTML, SVG and XML).
+        /// The attachment preview must not serve these inline in the application origin, or a
+        /// sender-controlled attachment runs script there (stored XSS). The comparison ignores
+        /// a trailing parameter list (e.g. <c>; charset=utf-8</c>) and casing.
+        /// </summary>
+        public static bool IsScriptableDocumentContentType(string? contentType)
+        {
+            var normalized = contentType?.Split(';')[0].Trim().ToLowerInvariant() ?? string.Empty;
+            return normalized is "text/html"
+                or "application/xhtml+xml"
+                or "image/svg+xml"
+                or "text/xml"
+                or "application/xml";
+        }
+
+        /// <summary>
         /// Resolves inline images in HTML by converting cid: references to data URLs.
         /// </summary>
         public static string ResolveInlineImagesInHtml(string htmlBody, List<Models.EmailAttachment> attachments)

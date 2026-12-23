@@ -596,6 +596,18 @@ namespace MailArchiver.Controllers
                 return File(attachment.Content, videoContentType, enableRangeProcessing: true);
             }
 
+            // SECURITY: the fallback serves the stored bytes with the stored ContentType. A
+            // text/html or image/svg+xml attachment would then render as a document in the
+            // application's origin and run its script (stored XSS), so those scriptable types
+            // are forced to download instead. Every remaining type still gets nosniff and a
+            // script-less CSP as defense in depth.
+            if (MailContentHelper.IsScriptableDocumentContentType(attachment.ContentType))
+            {
+                Response.Headers["Content-Disposition"] = "attachment";
+            }
+            Response.Headers["X-Content-Type-Options"] = "nosniff";
+            Response.Headers["Content-Security-Policy"] = "default-src 'none'; script-src 'none'; style-src 'unsafe-inline';";
+
             // Return the attachment content without forcing download
             return File(attachment.Content, attachment.ContentType);
         }
