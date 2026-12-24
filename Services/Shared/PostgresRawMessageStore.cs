@@ -74,6 +74,34 @@ namespace MailArchiver.Services.Shared
                 : $"checksum mismatch (recorded {row.Sha256}, row has {actual})";
         }
 
+        public Task<IReadOnlyList<RawMessageIntegrityFailure>> VerifyBatchAsync(
+            IReadOnlyList<RawMessage> rows, CancellationToken cancellationToken = default)
+        {
+            var failures = new List<RawMessageIntegrityFailure>(rows.Count);
+
+            foreach (var row in rows)
+            {
+                // The router partitions by storage type; a filesystem-backed row reaching
+                // this store is not its content to check.
+                if (row.IsFileSystemBacked)
+                {
+                    continue;
+                }
+
+                var bytes = RawMessageCodec.Decompress(row);
+                var actual = RawMessageCodec.ComputeSha256(bytes);
+
+                if (!string.Equals(actual, row.Sha256, StringComparison.Ordinal))
+                {
+                    failures.Add(new RawMessageIntegrityFailure(
+                        row.ArchivedEmailId,
+                        $"checksum mismatch (recorded {row.Sha256}, row has {actual})"));
+                }
+            }
+
+            return Task.FromResult<IReadOnlyList<RawMessageIntegrityFailure>>(failures);
+        }
+
         /// <summary>
         /// Nothing to do. The bytes live inside the row, and the row goes with the email through
         /// the foreign key cascade.

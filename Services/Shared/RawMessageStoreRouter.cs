@@ -59,6 +59,32 @@ namespace MailArchiver.Services.Shared
             return row == null ? null : await WriterFor(row).VerifyAsync(emailId);
         }
 
+        public async Task<IReadOnlyList<RawMessageIntegrityFailure>> VerifyBatchAsync(
+            IReadOnlyList<RawMessage> rows, CancellationToken cancellationToken = default)
+        {
+            if (rows.Count == 0)
+            {
+                return Array.Empty<RawMessageIntegrityFailure>();
+            }
+
+            // Each row is checked by the backend that holds its bytes, so a mixed archive
+            // (mid-migration) is verified correctly row by row.
+            var postgresRows = rows.Where(r => !r.IsFileSystemBacked).ToList();
+            var fileSystemRows = rows.Where(r => r.IsFileSystemBacked).ToList();
+
+            var failures = new List<RawMessageIntegrityFailure>();
+            if (postgresRows.Count > 0)
+            {
+                failures.AddRange(await _postgres.VerifyBatchAsync(postgresRows, cancellationToken));
+            }
+            if (fileSystemRows.Count > 0)
+            {
+                failures.AddRange(await _fileSystem.VerifyBatchAsync(fileSystemRows, cancellationToken));
+            }
+
+            return failures;
+        }
+
         /// <summary>
         /// Deletes the files of the given emails. Always the filesystem store: after the email
         /// rows are gone there is no storage type left to read, and asking for a file that does

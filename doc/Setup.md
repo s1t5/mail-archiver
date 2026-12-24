@@ -76,6 +76,8 @@ services:
       - RawMessages__FileSystem__ShardDepth=2
       - RawMessages__FileSystem__VerifyChecksumOnRead=true
       - RawMessages__FileSystem__OrphanCleanupStartupDelaySeconds=300
+      - RawMessages__IntegrityCheck__Enabled=false
+      - RawMessages__IntegrityCheck__IntervalHours=168
 
       # BatchRestore Settings
       - BatchRestore__AsyncThreshold=50

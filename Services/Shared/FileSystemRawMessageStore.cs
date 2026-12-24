@@ -140,6 +140,36 @@ namespace MailArchiver.Services.Shared
                 : $"checksum mismatch (recorded {row.Sha256}, file has {actual})";
         }
 
+        public async Task<IReadOnlyList<RawMessageIntegrityFailure>> VerifyBatchAsync(
+            IReadOnlyList<RawMessage> rows, CancellationToken cancellationToken = default)
+        {
+            var failures = new List<RawMessageIntegrityFailure>(rows.Count);
+
+            foreach (var row in rows)
+            {
+                var absolute = ResolvePath(row);
+                if (!File.Exists(absolute))
+                {
+                    failures.Add(new RawMessageIntegrityFailure(
+                        row.ArchivedEmailId, $"file missing at {absolute}"));
+                    continue;
+                }
+
+                var bytes = RawMessageCodec.Decompress(
+                    await File.ReadAllBytesAsync(absolute, cancellationToken), row.Size);
+                var actual = RawMessageCodec.ComputeSha256(bytes);
+
+                if (!string.Equals(actual, row.Sha256, StringComparison.Ordinal))
+                {
+                    failures.Add(new RawMessageIntegrityFailure(
+                        row.ArchivedEmailId,
+                        $"checksum mismatch (recorded {row.Sha256}, file has {actual})"));
+                }
+            }
+
+            return failures;
+        }
+
         /// <summary>
         /// Absolute path of a row's file. Falls back to the path derived from the email id when
         /// the column is empty, which keeps a row readable after a manual database fix-up.
