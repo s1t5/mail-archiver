@@ -1621,7 +1621,7 @@ namespace MailArchiver.Controllers
                 _logger.LogWarning("User {Username} attempted to restore emails to account {AccountId} which they don't have access to", 
                     _authService?.GetCurrentUserDisplayName(HttpContext), model.TargetAccountId);
                 TempData["ErrorMessage"] = "You do not have access to the selected account.";
-                return Redirect(model.ReturnUrl ?? Url.Action("Index") ?? "/");
+                return SafeRedirect(model.ReturnUrl, Url.Action("Index") ?? "/");
             }
 
             // Hole IDs aus Session falls sie nicht im Model sind
@@ -1643,7 +1643,7 @@ namespace MailArchiver.Controllers
                 _logger.LogWarning("User {Username} attempted a batch restore of emails outside their account scope",
                     _authService?.GetCurrentUserDisplayName(HttpContext));
                 TempData["ErrorMessage"] = "You do not have access to any of the selected emails.";
-                return Redirect(model.ReturnUrl ?? Url.Action("Index") ?? "/");
+                return SafeRedirect(model.ReturnUrl, Url.Action("Index") ?? "/");
             }
 
             if (!ModelState.IsValid)
@@ -1787,13 +1787,13 @@ namespace MailArchiver.Controllers
                 HttpContext.Session.Remove("BatchRestoreReturnUrl");
 
                 // Redirect to the return URL if provided, otherwise to the index
-                return Redirect(model.ReturnUrl ?? Url.Action("Index") ?? "/");
+                return SafeRedirect(model.ReturnUrl, Url.Action("Index") ?? "/");
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Exception occurred during batch email restoration");
                 TempData["ErrorMessage"] = $"An error occurred: {ex.Message}";
-                return Redirect(model.ReturnUrl ?? Url.Action("Index") ?? "/");
+                return SafeRedirect(model.ReturnUrl, Url.Action("Index") ?? "/");
             }
         }
 
@@ -2098,7 +2098,7 @@ namespace MailArchiver.Controllers
             if (_batchRestoreService == null)
             {
                 TempData["ErrorMessage"] = "Asynchronous batch restore is not available.";
-                return Redirect(model.ReturnUrl ?? Url.Action("Index") ?? "/");
+                return SafeRedirect(model.ReturnUrl, Url.Action("Index") ?? "/");
             }
 
             // Hole IDs aus Session (sie wurden dort gespeichert um HTTP 400 zu vermeiden)
@@ -2106,7 +2106,7 @@ namespace MailArchiver.Controllers
             if (string.IsNullOrEmpty(idsString))
             {
                 TempData["ErrorMessage"] = "No emails selected for async batch restore.";
-                return Redirect(model.ReturnUrl ?? Url.Action("Index") ?? "/");
+                return SafeRedirect(model.ReturnUrl, Url.Action("Index") ?? "/");
             }
 
             var emailIds = idsString.Split(',').Select(int.Parse).ToList();
@@ -2122,7 +2122,7 @@ namespace MailArchiver.Controllers
                 _logger.LogWarning("User {Username} attempted to restore emails to account {AccountId} which they don't have access to", 
                     _authService?.GetCurrentUserDisplayName(HttpContext), model.TargetAccountId);
                 TempData["ErrorMessage"] = "You do not have access to the selected account.";
-                return Redirect(model.ReturnUrl ?? Url.Action("Index") ?? "/");
+                return SafeRedirect(model.ReturnUrl, Url.Action("Index") ?? "/");
             }
 
             // SECURITY: the session can carry ids that were planted before this action
@@ -2133,7 +2133,7 @@ namespace MailArchiver.Controllers
                 _logger.LogWarning("User {Username} attempted an async batch restore of emails outside their account scope",
                     _authService?.GetCurrentUserDisplayName(HttpContext));
                 TempData["ErrorMessage"] = "You do not have access to any of the selected emails.";
-                return Redirect(model.ReturnUrl ?? Url.Action("Index") ?? "/");
+                return SafeRedirect(model.ReturnUrl, Url.Action("Index") ?? "/");
             }
 
             if (!ModelState.IsValid)
@@ -2203,7 +2203,7 @@ namespace MailArchiver.Controllers
             {
                 _logger.LogError(ex, "Failed to start async batch restore");
                 TempData["ErrorMessage"] = $"Failed to start batch restore: {ex.Message}";
-                return Redirect(model.ReturnUrl ?? Url.Action("Index") ?? "/");
+                return SafeRedirect(model.ReturnUrl, Url.Action("Index") ?? "/");
             }
         }
 

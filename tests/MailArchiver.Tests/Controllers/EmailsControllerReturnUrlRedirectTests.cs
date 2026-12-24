@@ -1,10 +1,12 @@
 using MailArchiver.Controllers;
 using MailArchiver.Models;
+using MailArchiver.Models.ViewModels;
 using MailArchiver.Services;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Routing;
 using Microsoft.AspNetCore.Mvc.ViewFeatures;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Xunit;
@@ -15,11 +17,12 @@ namespace MailArchiver.Tests.Controllers;
 /// Regression cover for the open redirect over returnUrl (hsf_fcf18355678713926267b9a4):
 /// every EmailsController action routes returnUrl through SafeRedirect, which only
 /// redirects to returnUrl when it is a local URL and otherwise falls back to the
-/// action's local fallback URL.
+/// action's local fallback URL. The model-bound ReturnUrl of the restore view models
+/// (hsf_b87b96caec4d84eddc4dcdeb) uses the same boundary.
 /// </summary>
 public class EmailsControllerReturnUrlRedirectTests
 {
-    private static EmailsController CreateController()
+    private static EmailsController CreateController(IAuthenticationService? authService = null)
     {
         var http = new DefaultHttpContext();
 
@@ -33,7 +36,8 @@ public class EmailsControllerReturnUrlRedirectTests
             selectionOptions: Options.Create(new SelectionOptions()),
             viewOptions: Options.Create(new ViewOptions()),
             deletionPolicy: Options.Create(new DeletionPolicyOptions()),
-            localizer: new StubLocalizer());
+            localizer: new StubLocalizer(),
+            authService: authService);
 
         controller.ControllerContext = new ControllerContext { HttpContext = http };
         controller.Url = new StubUrlHelper();
@@ -105,5 +109,66 @@ public class EmailsControllerReturnUrlRedirectTests
 
         var redirect = Assert.IsType<RedirectResult>(result);
         Assert.Equal("/Emails?folder=INBOX", redirect.Url);
+    }
+
+    [Fact]
+    public async Task BatchRestore_ExternalModelReturnUrl_RedirectsToFallbackNotEvil()
+    {
+        // Original attack path (hsf_b87b96caec4d84eddc4dcdeb): a crafted link fills the
+        // hidden ReturnUrl field; the early-return branch must not redirect off-site.
+        var controller = CreateController(new StubAuthenticationService());
+        controller.ControllerContext.HttpContext.RequestServices =
+            new ServiceCollection().BuildServiceProvider();
+
+        var result = await controller.BatchRestore(new BatchRestoreViewModel
+        {
+            ReturnUrl = "https://evil.example"
+        });
+
+        var redirect = Assert.IsType<RedirectResult>(result);
+        Assert.Equal("/Emails", redirect.Url);
+        Assert.DoesNotContain("evil.example", redirect.Url);
+    }
+
+    [Fact]
+    public async Task StartAsyncBatchRestore_ProtocolRelativeModelReturnUrl_RedirectsToFallback()
+    {
+        var controller = CreateController();
+
+        var result = await controller.StartAsyncBatchRestore(new AsyncBatchRestoreViewModel
+        {
+            ReturnUrl = "//evil.example"
+        });
+
+        var redirect = Assert.IsType<RedirectResult>(result);
+        Assert.Equal("/Emails", redirect.Url);
+    }
+
+    [Fact]
+    public async Task StartAsyncBatchRestore_LocalModelReturnUrl_KeepsLocalRedirect()
+    {
+        var controller = CreateController();
+
+        var result = await controller.StartAsyncBatchRestore(new AsyncBatchRestoreViewModel
+        {
+            ReturnUrl = "/Emails?folder=INBOX"
+        });
+
+        var redirect = Assert.IsType<RedirectResult>(result);
+        Assert.Equal("/Emails?folder=INBOX", redirect.Url);
+    }
+
+    /// <summary>Non-admin stub so GetAllowedAccountIdsAsync resolves to an empty list.</summary>
+    private sealed class StubAuthenticationService : IAuthenticationService
+    {
+        public bool ValidateCredentials(string username, string password) => false;
+        public Task StartUserSessionAsync(User user, bool rememberMe = false) => Task.CompletedTask;
+        public Task RefreshSessionAsync(User user) => Task.CompletedTask;
+        public void SignOut(HttpContext context) { }
+        public bool IsAuthenticated(HttpContext context) => true;
+        public string GetCurrentUserDisplayName(HttpContext context) => "tester";
+        public int? GetCurrentUserId(HttpContext context) => 1;
+        public bool IsCurrentUserAdmin(HttpContext context) => false;
+        public bool IsCurrentUserSelfManager(HttpContext context) => false;
     }
 }
