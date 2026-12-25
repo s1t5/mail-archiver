@@ -509,6 +509,7 @@ builder.Services.AddScoped<MailArchiver.Services.Shared.IRawMessageStore,
 builder.Services.AddScoped<MailArchiver.Services.Shared.RawMessageStorageMigrator>();
 builder.Services.AddScoped<MailArchiver.Services.Shared.RawMessageOrphanCollector>();
 builder.Services.AddHostedService<MailArchiver.Services.RawMessageOrphanCleanupService>();
+builder.Services.AddHostedService<MailArchiver.Services.RawMessageIntegrityCheckService>();
 
 // EML import services (refactored from monolithic EmlImportService)
 builder.Services.AddScoped<MailArchiver.Services.Providers.Eml.EmlMailCleaner>();

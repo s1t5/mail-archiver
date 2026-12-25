@@ -76,6 +76,8 @@ services:
       - RawMessages__FileSystem__ShardDepth=2
       - RawMessages__FileSystem__VerifyChecksumOnRead=true
       - RawMessages__FileSystem__OrphanCleanupStartupDelaySeconds=300
+      - RawMessages__IntegrityCheck__Enabled=false
+      - RawMessages__IntegrityCheck__IntervalHours=168
 
       # BatchRestore Settings
       - BatchRestore__AsyncThreshold=50
@@ -336,6 +338,18 @@ complete original is stored as well.
 | `RawMessages__FileSystem__OrphanCleanupIntervalHours` | `24` | How often that sweep runs. |
 | `RawMessages__FileSystem__OrphanCleanupGraceHours` | `24` | Files younger than this are never removed. |
 | `RawMessages__FileSystem__OrphanCleanupStartupDelaySeconds` | `300` | Delay before the first sweep after start, so an import that is still writing is not collected. |
+| `RawMessages__IntegrityCheck__Enabled` | `false` | Run a scheduled integrity pass over every stored original. |
+| `RawMessages__IntegrityCheck__IntervalHours` | `168` | How often a full pass runs. |
+| `RawMessages__IntegrityCheck__BatchSize` | `200` | Messages verified per batch; the checkpoint advances per batch. |
+| `RawMessages__IntegrityCheck__StartupDelaySeconds` | `300` | Delay before the first pass after start. |
+
+With `RawMessages__IntegrityCheck__Enabled` a background pass hashes every stored original
+and compares it with the checksum recorded at archive time, on both storage backends. The
+pass is batched and restart-safe: cursor and counters live in a single state row, so a
+restart resumes where the previous run stopped, and a completed pass starts over after
+`IntervalHours`. Mismatches, missing files and originals that cannot be read or decompressed
+are logged at error level with the email id. A failed pass is retried five minutes later from
+its checkpoint.
 
 !!! warning "Filesystem backend needs a mounted volume"
     With `RawMessages__Storage=filesystem` the message files live outside the database.

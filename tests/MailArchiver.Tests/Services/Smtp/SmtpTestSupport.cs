@@ -131,6 +131,10 @@ internal static class SmtpTestSupport
 
         public Task<string?> VerifyAsync(int emailId) => _inner.VerifyAsync(emailId);
 
+        public Task<RawMessageIntegrityFailure?> VerifyRowAsync(
+            RawMessage row, CancellationToken cancellationToken = default)
+            => _inner.VerifyRowAsync(row, cancellationToken);
+
         public Task DeleteAsync(IReadOnlyCollection<int> emailIds, CancellationToken cancellationToken = default)
             => Task.CompletedTask;
     }

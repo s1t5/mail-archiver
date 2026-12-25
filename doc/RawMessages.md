@@ -215,6 +215,22 @@ The checksum recorded at archive time is what makes verification possible.
   compared. A mismatch refuses the download with HTTP 500.
 - **In the storage migration** every message is verified before it is copied, in both
   directions.
+- **On a schedule** (`RawMessages:IntegrityCheck:Enabled`, off by default) a background
+  pass sweeps the whole archive: every stored original is hashed and compared against the
+  checksum recorded at archive time, on both backends. The pass is batched and
+  restart-safe: the cursor over the message ids and the counters of the pass in flight
+  live in a single state row, so an application restart continues exactly where the
+  previous run stopped, and a completed pass starts over after
+  `IntegrityCheck:IntervalHours`. Every mismatch, every missing file and every original that
+  cannot be read or decompressed is logged at
+  error level with the email id and the reason.
+
+| Setting | Default | Meaning |
+| --- | --- | --- |
+| `RawMessages__IntegrityCheck__Enabled` | `false` | Turn the scheduled sweep on or off |
+| `RawMessages__IntegrityCheck__IntervalHours` | `168` | How often a full pass runs |
+| `RawMessages__IntegrityCheck__BatchSize` | `200` | Rows verified per batch; the checkpoint advances per batch |
+| `RawMessages__IntegrityCheck__StartupDelaySeconds` | `300` | Delay before the first pass, so startup finishes first |
 
 Because the metadata row is in the database and the bytes may be on disk, a checksum
 comparison is the only way to notice that a file was changed outside the application.

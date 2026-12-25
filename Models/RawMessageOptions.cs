@@ -39,6 +39,9 @@ namespace MailArchiver.Models
         /// <summary>Settings of the filesystem backend, used when <see cref="Storage"/> is filesystem.</summary>
         public RawMessageFileSystemOptions FileSystem { get; set; } = new();
 
+        /// <summary>Settings of the periodic integrity check over all stored originals.</summary>
+        public RawMessageIntegrityCheckOptions IntegrityCheck { get; set; } = new();
+
         /// <summary>The normalized backend the archive writes to.</summary>
         public string EffectiveStorage => RawMessageStorage.Normalize(Storage);
 
@@ -94,5 +97,35 @@ namespace MailArchiver.Models
         /// storage migration finish first.
         /// </summary>
         public int OrphanCleanupStartupDelaySeconds { get; set; } = 300;
+    }
+
+    /// <summary>
+    /// Settings of the periodic integrity check ("RawMessages:IntegrityCheck"). Off by
+    /// default: the per-read check already covers every message that is opened, and a full
+    /// pass reads every stored message once, so installations that want a scheduled
+    /// verification of the whole archive switch it on.
+    /// </summary>
+    public class RawMessageIntegrityCheckOptions
+    {
+        /// <summary>Master switch. When false, no integrity pass ever runs.</summary>
+        public bool Enabled { get; set; } = false;
+
+        /// <summary>
+        /// How often a full pass over the archive runs, in hours. The default is one week:
+        /// a pass reads every stored original, so it is a sweep, not a hot path.
+        /// </summary>
+        public int IntervalHours { get; set; } = 168;
+
+        /// <summary>
+        /// Rows verified per batch. The checkpoint advances after every batch, so an
+        /// interrupted pass continues exactly where it stopped.
+        /// </summary>
+        public int BatchSize { get; set; } = 200;
+
+        /// <summary>
+        /// Delay before the first pass, in seconds, so startup and a pending storage
+        /// migration finish first.
+        /// </summary>
+        public int StartupDelaySeconds { get; set; } = 300;
     }
 }
