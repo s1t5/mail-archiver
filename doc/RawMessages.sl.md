@@ -1,103 +1,98 @@
-# 📧 Shranjevanje originalnega sporočila {#original-message-storage}
+# 📧 Shranovanje originalnih sporočil {#original-message-storage}
 
 [← Nazaj na indeks dokumentacije](index.md)
 
 ## 📋 Pregled {#overview}
 
-Arhiv po privzetih nastavitvah shranjuje **razčlenjene dele** e-poštnega sporočila: glave, besedilno in HTML telo ter priloge. Iz teh polj se znova sestavi izvoženo `.eml`.
+Privzeto arhiv ohranja **razdeljene dele** e-pošte: glave, besedilna in HTML telesa ter priloge. Iz teh polj je znova sestavljeno `.eml`.
 
-To je dovolj za branje e-poštnega sporočila, vendar to ni sporočilo **v obliki, v kateri je bilo prejeto**. Prenosni kodiranja, MIME meje in prepogibanje glav se razlikujejo od originala, zato ponovno sestavljeno sporočilo ne potrdi več svoje DKIM podpisa in ga filtri za spam ocenijo drugače.
+To je dovolj za branje e-pošte, vendar sporočilo ni **tisto, ki je bilo prejeto**. Prenosne kodiranja, MIME meje in upogibanje glav se razlikujejo od originala, zato znova sestavljeno sporočilo ne potrjuje več svoje DKIM podpisa in ga spam skenerji ocenjujejo drugače.
 
-Z vklopljenim shranjevanjem originalnega sporočila arhiv poleg razčlenjenih polj shranjuje celotno sporočilo v obliki, v kateri je prišlo. Shranjeni original je tisto, za kar lahko arhiv dokaže, da je bilo dostavljeno.
+Če je shranovanje originalnih sporočil omogočeno, arhiv poleg razdeljenih pol ohrani celotno sporočilo, kot je prišlo. Shranjeno originalno sporočilo je tisto, ki ga lahko arhiv dokaže kot dostavljeno.
 
-| | Le razčlenjena polja | S shranjenim originalom |
+| | Le razdeljeni deli | S shranjenim originalom |
 | --- | --- | --- |
 | Glave, telo, priloge | ✅ | ✅ |
-| Sporočilo z natančnim bajtovnim zapisom | ❌ | ✅ |
+| Bytovno natančno sporočilo | ❌ | ✅ |
 | DKIM podpis se potrdi | ❌ | ✅ |
-| Forenzična uporaba (sodišče, revizija) | omejena | ✅ |
+| Forenzična uporaba (sod, revizija) | omejena | ✅ |
 
-## 🎯 Kje se posluži original {#where-the-original-is-served}
+## 🎯 Kje je original na voljo {#where-the-original-is-served}
 
-Ko je original shranjen, se vrne kjerkoli, kjer se pričakuje celovito sporočilo:
+Ko je original shranjen, se vrne kadar koli, ko se pričakuje celovito sporočilo:
 
-| Kraj | Kaj se zgodi |
+| Kra 끝 | Kaj se zgodi |
 | --- | --- |
-| gumb **Export EML** na strani s podrobnostmi e-pošte | Posluži shranjeni original, če obstaja; če ga ni (pri e-pošti, ki je bila arhivirana brez njega), se uporabi rekonstrukcija. |
-| **Restore to a mailbox** | Dodaja shranjeni original, če obstaja; če ga ni (pri e-pošti, ki je bila arhivirana brez njega), se uporabi rekonstrukcija. |
-| `GET /api/v1/emails/{id}/raw` | Prenos prek REST API, poglejte [REST API guide](API.md#download-original-message). |
-| `get_email_raw` | MCP orodje, poglejte [MCP guide](MCP.md#get_email_raw). |
+| Gumb **Export EML** na strani s podrobnostmi e-pošte | Če obstaja shranjen original, ga posreduje; v drevo se zateknje v rekonstrukcijo za e-poštna sporočila, shranjena brez originala. |
+| **Restore to a mailbox** | Če obstaja shranjen original, ga doda; v drevo se zatekne v rekonstrukcijo za e-poštna sporočila, shranjena brez originala. |
+| `GET /api/v1/emails/{id}/raw` | Prenos prek REST API, poglejte [vodnik REST API](API.md#download-original-message). |
+| `get_email_raw` | Orodje MCP, poglejte [vodnik MCP](MCP.md#get_email_raw). |
 
-Odgovor vam pove, katero obliko ste prejeli, tako da lahko klicatelj brez pregledovanja bajt razlikuje pristojen original od rekonstrukcije:
+Odgovor vam pove, katero obliko ste prejeli, tako da lahko klicatelj razlikuje pravi original od rekonstrukcije brez pregledovanja bajtov:
 
 | Signal | Pomen |
 | --- | --- |
-| `X-Raw-Message-Source: imap` | Natančna kopija z IMAP strežnika (`BODY[]`, kot je bilo dostavljeno). |
-| `X-Raw-Message-Source: graph` | Natančna kopija, ki jo je vrnil Exchange z MIME vsebino. |
-| `X-Raw-Message-Source: eml-file` | Natančna kopija vsebine uvoženega 파일 `.eml`. |
-| `X-Raw-Message-Source: smtp` | Natančna kopija SMTP `DATA` bajt, ki jih je prejel poslušalec [SMTP ingest](SmtpIngest.md). |
-| `X-Raw-Message-Source: serialized` | Parsirano sporočilo, ki je bilo ponovno zapisano. Identično, razen ker so končnice vrst CRLF (uvoz MBox, pridobitev pri IMAP recovery). |
+| `X-Raw-Message-Source: imap` | Natančna kopija z IMAP strežnika (`BODY[]` kot je bila dostavljena). |
+| `X-Raw-Message-Source: graph` | Natančna kopija, MIME vsebina, ki jo je vrnil Exchange. |
+| `X-Raw-Message-Source: eml-file` | Natančna kopija vsebine uvozenega `.eml` datoteke. |
+| `X-Raw-Message-Source: smtp` | Natančna kopija SMTP `DATA` bajtov, ki jih je prejel poslušalec [SMTP ingest](SmtpIngest.md). |
+| `X-Raw-Message-Source: serialized` | Parsirano sporočilo, ponovno zapisano. Identično, razen če so končnice vrstic CRLF (uvoz MBox, pridobitev pri obnavi IMAP). |
 | `X-Raw-Message-Sha256` | SHA-256 shranjenega originala. |
-| `X-Raw-Message-Reconstructed: true` | Original ni shranjen; sporočilo je bilo zgrajeno ponovno. Brez kontrolne vrednosti v glavi. |
-| `X-Raw-Message-Storage` | Backend, iz katerega je bil original prebran (`postgres` ali `filesystem`). |
+| `X-Raw-Message-Reconstructed: true` | Ni shranjenega originala; sporočilo je bilo zgrajeno ponovno. Brez glavičnega podatka o kontrolni sumi. |
+| `X-Raw-Message-Storage` | Nazadnje, iz katerega je bil original prebran (`postgres` ali `filesystem`). |
 
-Tudi ime datoteke to pove: `email-{id}-original-...eml` za shranjen original, `email-{id}-...eml` za rekonstrukcijo.
+Imen datoteke to tudi pove: `email-{id}-original-...eml` za shranjen original, `email-{id}-...eml` za rekonstrukcijo.
 
-Ko shranjen original **ne opravi kontrole checksum**, se izvoz in ponovno vzpostavitev (restore) zavrne z besedilom o napaki. Namesto tega bi vrnitev rekonstrukcije prikrila dejstvo, da je bila arhivirana kopija spremenjena, kar je pravzaprav nekaj, česar arhiv nikoli ne sme storiti.
+Ko shranjen original **ne opravi kontrole sume**, se izvoz in obnova zavrnejo z besedilom o napaki. Vrnitev rekonstrukcije namesto tega bi skrivalo dejstvo, da je arhivirana kopija bila spremenjena, kar je ravno tisto, česar arhiv nikoli ne sme storiti.
 
-Postopek restore prebere shranjeni original in ga doda prek ponudnikjeve klijente, tako da poštanski predal prejme originalne glave in MIME strukturo. Pri IMAP klijent sporočilo ponovno serijalizira, zato natančen pretok bajt preko omrežja ni zagotovljen. Pri Microsoft 365 arhivirane bajte potujejo nespremenjene, ker Graph sprejme sporočilo v MIME obliki. Sama arhivirana kopija nikoli ni spremenjena.
+Ob obnavi se shranjen original prebere in doda prek odjemnika ponudnika, tako da nabiralnik prejme originalne glave in MIME strukturo. Pri IMAP odjemnik sporočilo ponovno serijalizira, zato natančen pretok bajtov na vezi ni zagotovljen. Pri Microsoft 365 se arhivirani bajti prevozijo nespremenjeni, ker Graph sprejme sporočilo v MIME obliki. Sama arhivirana kopija se nikoli ne spreminja.
 
 ## ⚙️ Nastavitve {#settings}
 
-Vse nastavitve se nahajajo v razdelku `RawMessages` ali pa kot okoljske spremenljivke z prefixedom `RawMessages__`.
+Vse nastavitve se nahajajo v razdelku `RawMessages` ali pa kot okoljske spremenljivke z predvojem `RawMessages__`.
 
-| Nastavitev | Z умолчанию | Opis |
+| Nastavitev | Privzeto | Opis |
 | --- | --- | --- |
-| `RawMessages:Enabled` | `false` | Shranite originalno sporočilo vsakega novega arhiviranega e-poštnega sporočila. Sporočila, arhivirana pred vклюitvijo te nastavitve, nimajo originala. |
+| `RawMessages:Enabled` | `false` | Shranite originalno sporočilo vsakega novega arhiviranega e-poštnega sporočila. Sporočila, arhivirana pred vklopitvijo te funkcije, nimajo originala. |
 | `RawMessages:MaxMessageSizeMb` | `50` | Sporočila, večja od te vrednosti, se arhivirajo brez svojega originala. `0` = brez omejitve. |
-| `RawMessages:IncludeGraph` | `true` | Prav tako shranite original za Microsoft 365 (Graph) račune. To zahteva en dodatni Graph zahtev na sporočilo, kar vpliva na omejitev (throttling budget). |
-| `RawMessages:Storage` | `postgres` | Kje se shranijo bajti sporočila: `postgres` (v bazi podatkov) ali `filesystem` (gzip datoteka poleg arhive). Poglejte [Storage backend](#storage-backend). |
-| `RawMessages:FileSystem:BasePath` | `RawMessages` | Naddirektorij, kam se pišejo datoteke sporočil, relativno do korenine vsebine aplikacije. To usmerite na montiran volumen v Dockerju. |
-| `RawMessages:FileSystem:ShardDepth` | `2` | Število dve črkičnimi naddirektorij, na katere je razdeljena ID-ja e-poštnega sporočila. `2` zagotavlja 10.000 direktorijev, `0` je ravn (flat). To ohranja nizko število datotek na direktorij pri velikih arhivih. |
-| `RawMessages:FileSystem:VerifyChecksumOnRead` | `true` | Ponovno izračunaj SHA-256 datoteke ob vsakem prenosu in ga primerjaj s kontrolo (checksum), zabeleženo ob arhiviranju. Če se vrednosti ne ujemajo, prenos ne uspe z napako HTTP 500 namesto serviranja spremenjenih bajtov. |
+| `RawMessages:IncludeGraph` | `true` | Prav tako shranite original za Microsoft 365 (Graph) račune. To zahteva en dodatni Graph zahtevek na sporočilo, kar vpliva na omejitev (throttling budget). |
+| `RawMessages:Storage` | `postgres` | Kje so shranjeni bajti sporočila: `postgres` (v bazi podatkov) ali `filesystem` (gzip datoteka poleg arhive). Poglejte [Storage backend](#storage-backend). |
+| `RawMessages:FileSystem:BasePath` | `RawMessages` | Direktorij, kamor se pišejo datoteke sporočil, v odnosu na korensko območje vsebine aplikacije. To usmerite na montiran volumen v Dockerju. |
+| `RawMessages:FileSystem:ShardDepth` | `2` | Število direktorijskih ravni z dvočustnimi imeni, na katere je razporejeno ID e-poštnega sporočila. `2` zagotavlja 10.000 direktorijev, `0` je razen. To ohranja nizko število datotek na direktorij pri velikih arhivih. |
+| `RawMessages:FileSystem:VerifyChecksumOnRead` | `true` | Ponovno izračunaj SHA-256 datoteke ob vsem prenosu in ga primerjaj s kontrolo sume, zabeleženo ob času arhiviranja. Če se vrednosti ne ujemajo, prenos ne uspe s številko HTTP 500 namesto serviranja spremenjenih bajtov. |
 
 ### Velikost {#sizing}
 
-Shranišče raste približno za velikost vsakega e-poštnega sporočila vključno z njegovimi prilogami, v gzip stisnjeni obliki. Priloge **niso** deduplicirane znotraj shranjenega originala, zato e-poštno sporočilo z veliko prilogo stane to prilogo dvakrat: enkrat v dedupliciranem skladišču prilog in enkrat znotraj originala. Planirajte približno **dveč** večjo bazo podatkov kot pri arhivu brez originalov.
+Shranišče raste približno za velikost vsakega e-poštnega sporočila, vključno z njegovimi prilogami, v obliki gzip stlašnjena. Priloge **niso** deduplicirane znotraj shranjenega originala, zato e-poštno sporočilo z veliko prilogo stane to prilogo dvosedenj: enkrat v deduplicirani shranišču prilog in enkrat znotraj originala. Planirajte približno **dveč** večjo bazo podatkov kot pri arhivu brez originalov.
 
-Omogočanje nastavitve ne popolni obstoječih sporočil. Le nove arhivirana e-poštna sporočila dobijo original.
+Omogočanje nastavitve ne dopolnjuje obstoječih sporočil. Le nova arhivirana e-poštna sporočila dobijo original.
 
-## 💾 Shranjevalni backend {#storage-backend}
+## 💾 Shindlerji za shranjevanje {#storage-backend}
 
-Nastavitev `Storage` določa, kje se nahajajo bajti. **Zapis metadata vedno ostane v
-bazi podatkov**, ne glede na to, kateri backend je konfiguriran, in vsebuje SHA-256, velikost, vir
-zmobilitve in (za datoteke) relativno pot. Ta zapis omogoča arhivu, da dokaže, kaj bi
-shranjeno sporočilo moralo vsebovati.
+Nastavitev `Storage` določa, kje se nahajajo bajti. **Metadata vrstica vedno ostane v
+bazi podatkov**, ne glede na to, kateri shindlerji je konfiguriran, in vsebuje SHA-256, velikost, vir zajema in (za datoteke) relativno pot. Ta vrstica omogoča arhivu, da dokaže, kaj bi posčuvano sporočilo moralo vsebovati.
 
 ### postgres (default) {#postgres-default}
 
-Komprimirano sporočilo se nahaja v stolpcu `Content` v `mail_archiver."RawMessages"`.
-To je vedenje, ki ga je arhiv vedno imel, in ne zahteva dodatnega volumena.
+Stisnjeno sporočilo se nahaja v stolpcu `Content` v `mail_archiver."RawMessages"`.
+To je vedenje, ki ga je arhiv vedno imel, in ne potrebuje dodatnega prostora.
 
-Izberite to, ko je baza podatkov že vaša enota za varnostno kopiranje in želite imeti le
-eno stvar za varnostno kopiranje in obnavljanje.
+Izberite to, če je baza podatkov že vaša enota za varnostno kopiranje in želite imeti en stavež za varnostno kopiranje in obnovo.
 
 ### filesystem {#filesystem}
 
 Sporočilo je zapisano v `{BasePath}/{xx}/{yy}/{id}.eml.gz`, kjer sta `xx`/`yy` izvedena
-iz id-ja e-pošte. Zapis v bazi podatkov ohranja le metadata.
+iz e-poštnega id. Vrstica v bazi podatkov ohranja le metapodatke.
 
-Izberite to, ko je arhiv dovolj velik, da bi originali prevladali nad velikostjo baze podatkov,
-ali ko želite datoteke sporočil shraniti na cenejšem ali ločenem shranjevanju.
+Izberite to, ko je arhiv dovolj velik, da bi originali prevladali nad velikostjo baze podatkov, ali ko želite poslovočilne datoteke položiti na cenejš tr storage ali ločen shindlerji.
 
 !!! danger "Montirajte volumen v Docker"
-    Privzeto `BasePath` (`RawMessages`) se razreši v `/app/RawMessages` **znotraj
-    kontejnerja**. Brez bind mounta ta direktorij pripada primenljivemu sloju (writable layer)
-    kontejnerja, zato vsak ponovno ustvarjen kontejner - vključno s `docker compose down && docker compose
-    up -d`, posodobitvijo slike ali ponovnim zagonom gostitelja z začasnim slojem - odnese vse shranjene
-    originale s seboj, medtem ko zapisi v bazi podatkov preživijo.
+    Privzeti `BasePath` (`RawMessages`) se razširi v `/app/RawMessages` **znotraj
+    kontejnerja**. Brez vezanega montiranja (bind mount) ta katalog pripada zapisljivemu sloju kontejnerja, zato vsak ponovno ustvarjeni kontejner - vključno s `docker compose down && docker compose
+    up -d`, posodobitvijo slike ali ponštartanjem gostitelja z začasnim slojem - odnese ves shranjeni
+    original, medtem ko vrstice v bazi podatkov preživijo.
 
-    Pri uporabi backendov filesystem vedno montirajte direktorij na gostitelja:
+    Vedno montirajte katalog na gostitelja, ko uporabljate shindlerji tip filesystem:
 
     ```yaml
     services:
@@ -106,19 +101,19 @@ ali ko želite datoteke sporočil shraniti na cenejšem ali ločenem shranjevanj
           - ./raw-messages:/app/RawMessages
     ```
 
-    Pot na gostitelju (tukaj `./raw-messages`) je tisto, kar varnostno kopirate. Pot v kontejnerju se mora
-    ujemati s `RawMessages:FileSystem:BasePath` ali pa nastavite `RawMessages:FileSystem:BasePath` na
-    točno to točko montiranja, ki ste jo izbrali. Če premaknete mount, poskrbite, da `BasePath` še vedno
-    kazuje nanj: shranjene vrednosti `StoragePath` so relativne, zato ostanejo razrešljive.
+    Pot do gostitelja (`./raw-messages` tukaj) je tisto, kar varnostno kopirate. Pot v kontejnerju se mora
+    ujemati s `RawMessages:FileSystem:BasePath`, ali pa nastavite `RawMessages:FileSystem:BasePath` na
+    točko montiranja, ki ste jo izbrali. Če premaknete montažo, ohranite `BasePath`, ki na njo kaže:
+    shranjene vrednosti `StoragePath` so relativne, zato se bodo še naprej pravilno razširale.
 
-### Preklop nazaj na druge backende {#switching-backends}
+### Spretiti shindlerje {#switching-backends}
 
-Brandenje sledi shranjenju, zabeleženemu v vsakem zapisu, ne pa konfigurirani nastavitvi. Ko
-spremenite `Storage`, ostanejo sporočila, arhivirana prej, prenosljiva od koderkoli so.
+Brreadenja sledijo shindlerju, zabeleženemu na vsaki vrstici, ne pa konfigurirani nastavitvi. Po
+prostitvi `Storage`, sporočila, arhivirana prej, ostanejo prevozljiva od koli Schre.
 Nastavitev vpliva le na **novo** arhivirano pošto.
 
-Za premikanje že shranjenih podatkov zaženite migracijo shranjevanja. Za celoten pregled
-poglejte [CLI commands](CLI.md#moving-stored-original-messages):
+Za premikanje že shranjenih podatkov zaženite migracijo shindlerja. Za celovit pregled poglejte
+[CLI povesti](CLI.md#moving-stored-original-messages):
 
 ```bash
 # database -> filesystem
@@ -132,73 +127,88 @@ docker compose exec mailarchiver dotnet MailArchiver.dll \
 
 Kaj migracija zagotavlja:
 
-- Vsako sporočilo se pred kopiranjem preveri glede na njegov zabeležen kontrolni zmisl (checksum). Sporočilo,
-  ki ne uspe, ostane tam, kjer je, in je prijavljeno: poškodovan original nikoli ne pride do širjenja in
-  njegova edina preostala kopija nikoli ne biti izbrisana.
-- Datoteka se izbriše šele po tem, ko je transakcija baze podatkov, ki jo je premaknila, potrdila (committed),
-  tako da prekinjen zagon ne lahko izgubi edine kopije.
-- Zagon je lahko nadalčeval. Delo je izbrano s stolpcem `StorageType`, zato z ponovnim zagonom
-  ukazov nadaljuje s tistim, kar še ni bilo obdelano.
-- Izstopna koda je `1`, če katero sporočilo ne uspe, v otherwise je `0`.
+- Vsako sporočilo se pred kopiranjem preveri glede na njegov zabeležen kontrolni zглоž (checksum). Sporočilo,
+  ki ne uspe, ostane tam, kjer je, in je poročeno: poškodovan original nikoli ne zamenja drugega in
+  njegova edina preostala kopija nikoli ne biti izbrisan.
+- Datoteka je izbrisan le po tem, ko je transakcija baze podatkov, ki jo je premaknila, potrdila (committed), tako da
+  prekinjena izvedba ne lahko izbriše edine kopije.
+- Izvedba je lahko nadalčana. Delo je izbrano s stolpcem `StorageType`, zato z ponovnim zagonom
+  ukazov nadaljuje z neobdelanimi podatki.
+- Izhodna koda je `1`, če katero sporočilo ne uspe, v otherwise pa `0`.
 
-Migracija ni zahtevna za delovanje arhiva. Potrebna je le za premikanje obstoječih
-bajt na drugi backend.
+Migracija ni zahtevana za delovanje arhiva. Potrebna je le za premikanje obstoječih
+bajt na drugi shindlerji.
 
-## 🛟 Varnovanje in obnovitev {#backup-and-restore}
+## 🛟 Varnovano kopiranje in obnavljanje {#backup-and-restore}
 
 === "postgres backend"
     Ni nič dodatnega. Originali so del baze podatkov in so zajeti s standardnim
-    izvozom (dump), poglejte [Backup and Restore](BackupRestore.md).
+    izvozem (dump), poglejte [Backup and Restore](BackupRestore.md).
 
 === "filesystem backend"
-    Zaradi varnosti izvezite direktorij `BasePath` **skupaj z** izvozom baze podatkov.
+    Izvozite direktorij `BasePath` **skupaj z** izvozom baze podatkov.
 
-    Obnova baze podatkov brez datotek povzroči, da arhiv vsebuje vrstice, čwartorih,
-    vsebina katerih ni na voljo. Prenos bo v tem primeru vrnil napako HTTP 404 namesto
-    napačnih podatkov, samo e-poštni sporočili pa bodo še vedno berljiva iz svojih razčlenjenih polj.
+    Obnova baze podatkov brez datotek povzroči, da arhiv vsebuje vrstice, čes whose vsebina
+    ni na voljo. Prenos v tem primeru vrne HTTP 404 namesto napačnih podatkov, samo e-poštne
+    spese pa ostanejo čitljive iz svojih razčlenjenih polj.
 
-## 🗑️ Branje e-pošte {#deleting-an-email}
+## 🗑️ Brisanje e-pošte {#deleting-an-email}
 
-Brisanje e-pošte z njenim izvirnikom odstrani vse skupaj: pravila o zadrževanju, ročno pojedinačno in množinsko branje ter brisanje celotnega e-poštnega računa vsi odstranijo datoteko kot del iste operacije. S strežniško komponento `postgres` ni treba početi nič dodatnega, saj bajti potujejo znotraj vrstice, ki jo kaskadno brisanje že odstrani.
+Brisanje e-pošte z njenim izbrisanjem odstrani tudi original: pravila o shranjevanju, ročno pojedinačno in množično brisanje ter brisanje celotnega e-poštnega računa vsi odstranijo datoteko kot del iste operacije. S `postgres` backendom ni treba početi nič dodatnega, saj bajti potujejo znotraj vrstice, ki jo kaskadna operacija že odstrani.
 
-Datoteka je izbrisana **po tem**, ko je vrstica e-pošte potrdjena (committed), nikoli prej. Ta dva koraka ne smeta biti ena transakcija, ker datoteka ni del transakcije baze podatkov, zato mora eden od njima priti drug v redu. Ta vrtenec je varen: brisanje, ki ne uspe ali se prekliče (roll back), na primer pri zaklenjenem zapisu, pusti izvirnik nedotiknjen, nesreča med obema korakoma pa pusti datoteko brez vrstice, ki jo spodnji proces čiščenja (sweep) povrne. Nasprotni vrtenec bi uničil izvirnik e-pošte, ki še vedno obstaja.
+Datoteka je izbrisana **šele po tem**, ko je vrstica e-pošte potrditev (committed), nikoli prej. Ta dve stopnji ne smeta biti ena transakcija, saj datoteka ni del transakcije baze podatkov, zato mora ena od njiju priti druga. Ta vrstno red je varen: brisanje, ki ne uspe ali se prekliče (roll back), na primer pri zaklenjenem zapisu, pusti original neposredno, neuspešno brisanje med obema stopnjama pa pusti datoteko brez vrstice, ki jo spodnji čistilni proces (sweep) povrne. Nasprotni vrstni red bi uničil original e-pošte, ki še vedno obstaja.
 
-**Osamljene datoteke se zberejo.** Vse, kar je ušlo, vključno z datotekami, ki so jih pustila branja pred uvedbo tega čiščenja, odstrani periodično čiščenje `BasePath`, ki primerja vsako datoteko z vrsticami in izbriše tiste, na katere se nobena e-pošta ne nanaša:
+**Osamljene datoteke se zberejo.** Vse, kar je ušlo, vključno s datotekami, ki jih je pustilo brisanje pred uvedbo tega čiščenja, odstrani periodično čiščenje `BasePath`, ki primerja vsako datoteko z vrsticami in odstrani tiste, na katere se nobena e-pošta ne nanaša:
 
 | Nastavitev | Z умолчанию | Pomen |
 | --- | --- | --- |
 | `RawMessages__FileSystem__OrphanCleanupEnabled` | `true` | Vklopi ali izklopi čiščenje |
 | `RawMessages__FileSystem__OrphanCleanupIntervalHours` | `24` | Kako pogosto se izvaja |
-| `RawMessages__FileSystem__OrphanCleanupGraceHours` | `24` | Datotek, mlajših od tega, se nikoli ne dotikne |
-| `RawMessages__FileSystem__OrphanCleanupStartupDelaySeconds` | `300` | Zamika pred prvim zagonom, da se najprej zaključi čakajoča migracija shrambe |
+| `RawMessages__FileSystem__OrphanCleanupGraceHours` | `24` | Datotek, mlajših od tega, se nikoli ne moti |
+| `RawMessages__FileSystem__OrphanCleanupStartupDelaySeconds` | `300` | Zamika pred prvim zagonom, da se najprej zaključi tekoča migracija shranjevanja |
 
-Grace period (obdobje grace) je tisto, kar naredi čiščenje varnim: uvoz zapiše datoteko, preden potrdi vrstico, ki na njo kaže, datoteko, zapisano pred trenutkom, pa ni treba zmotiti z osamljenimi datotekami. Poloviženo `.tmp` datoteke zaradi prekinjenega zapisa se zberejo po istem pravilu. S strežniško komponento `postgres` čiščenje nič ne naredi in celo ne pregleduje direktorija.
+Čas grace period je tisto, kar čiščenje naredi varnim: uvoz zapiše datoteko, preden potrdi vrstico, ki na njo kaže, datoteka, zapisana pred trenutkom, pa ne sme biti zamenjana za osamljeno. Polovično zapisane `.tmp` datoteke zaradi prekinjenega zapisa se zberejo po istem pravilu. S `postgres` backendom čiščenje nič ne naredi in celo ne preišlje direktorija.
 
 ## 🔍 Preverjanje arhive {#verifying-an-archive}
 
-Kontrolna vrednost (checksum), zabeležena ob ustvarjanju arhive, omogoča opravljanje preverjanja.
+Kontrolna vrednost (checksum), zabeležena ob arhiviranju, omogoča preverjanje.
 
-- **Ob prenosu** (`VerifyChecksumOnRead=true`, privzeto) se datoteka izračuna in primerja. Če se vrednosti ne ujemajo, se prenos zavrne z napako HTTP 500.
-- **Pri migraciji shranjevanja** se vsaka sporočilo preveri pred kopiranjem, v obeh smerah.
+- **Ob prenosu** (`VerifyChecksumOnRead=true`, privzeto) se datoteka izračuna (hashed) in
+  primerja. Če se vrednosti ne skladajo, se prenos zavrne z napako HTTP 500.
+- **Pri migraciji shrambe** se vsako sporočilo preveri, preden je kopirano, v obeh
+  smerih.
+- **Po urniku** (`RawMessages:IntegrityCheck:Enabled`, privzeto izključeno) opravi proces v ozadju, ki prečeše celoten arhiv: vsak shranjen original se izračuna in primerja s
+  kontrolno vrednostjo, zabeleženo ob arhiviranju, na obeh sistemskih zmogljivostih (backends). Ta proces je razdeljen na pakete in odporen na ponovni zagon: kazalec nad identifikatorji sporočil (message ids) in štejalniki tekočega procesa
+  so shranjeni v enem vrstici stanja, zato se ponovni zagon aplikacije nadaljuje točno tam,
+  kjer se je prejšnji zagon ustavil, dokončan proces pa se po `IntegrityCheck:IntervalHours` začne znova. Vsako neskladje, vsaka manjkajoča datoteka in vsak original, ki se
+  ne more brati ali dekomprimirati, se zabeleži na
+  stopnji hroščanja (error level) z identifikatorjem e-pošte in razlogom.
 
-Ker se vrstica metapodatkov nahaja v bazi podatkov, bitov pa lahko so na disku, je primerjava kontrolnih vrednosti edini način, da ugotovimo, da je bila datoteka spremenjena zunaj aplikacije.
+| Nastavitev | Privzeto | Pomen |
+| --- | --- | --- |
+| `RawMessages__IntegrityCheck__Enabled` | `false` | Vklopi ali izklopi načrtovano preverjanje |
+| `RawMessages__IntegrityCheck__IntervalHours` | `168` | Kako pogosto se izvede celoten preklop |
+| `RawMessages__IntegrityCheck__BatchSize` | `200` | Vrstice preverjene v paketu; kontrolna točka se premakne po vsakem paketu |
+| `RawMessages__IntegrityCheck__StartupDelaySeconds` | `300` | Zamika pred prvim preklopom, da se najprej dokonča zagon |
 
-## ⚠️ Vesč, ki jo morate vedeti {#things-to-know}
+Ker se vrstica metapodatkov nahaja v bazi podatkov, bajti pa so lahko na disku, je primerjava kontrolnih vrednosti edini način, da ugotovimo, da je bila datoteka spremenjena zunaj aplikacije.
 
-- **Omogočanje ne vključuje preteklih podatkov.** Le poštni arhiv, ki je arhiviran po preklopu, dobi original.
-- **Manjka original, kar se zabeleži kot napaka.** Ko zajem zavrne (v sporočilu zgoraj `MaxMessageSizeMb`, brez uporabnega zajema) ali ko zapis v konfigurirano pomembno shranjevalno enoto (backend) ne uspe, log vsebuje napako z identifikatorjem e-pošte in razlogom. E-pošta ostane v arhivu brez svojega originala; ni samodejnega vključevanja preteklih podatkov in ni ponovnih poskusov.
-- **Stran s podrobnostmi označi manjkajoč original.** S `RawMessages:Enabled` stran s podrobnostmi prikazuje obvestilo nad glavami (headers). Vpraša shranjevalno enoto, zato je označena tudi datoteka v datotečni sistemi, ki je izginila. Seznam e-pošte nima oznake za vsak vrstec; to bi zavzel preveč prostora v stolpcu statusa.
-- **Rekonstrukcija ni sporočilo.** Pri e-pošti brez shranjenega originala vsaka pot prenosu vrne zgrajeno sporočilo in to navede prek `X-Raw-Message-Reconstructed: true`.
-- **Datotečni sistem pomeni dve enoti za varnostno kopiranje.** Bazo podatkov in direktorij s sporočili je treba obnoviti skupaj, sicer vrstci preživijo brez vsebine.
-- **`VerifyChecksumOnRead` porabi CPU.** Vsak prenos velike e-pošte se dekomprimira in hashira. Funkcijo pustite vklopljeno, razen če ste izmerili težavo; to je edina zaščita pred tiho spremembo na disku.
-- **Shranjeni original ni dedupliciran.** Priloga, ki se pojavi v številnih e-poštnih sporočilih, je shranjena enkrat v shrambi prilog, vendar enkrat za vsako e-poštno sporočilo znotraj originala.
-- **Brisanje odstrani tudi original.** E-poštno sporočilo, ki ga izbriše politika zadržanja ali ročno, odvzame tudi svoj shranjeni original, datoteko in vrstec. Nič ne ostane v shranjenih podatkih, če ga arhiv ne navaja več.
+## ⚠️ Vesč, ki jih morate vedeti {#things-to-know}
+
+- **Omogočanje ne povrne preteklih podatkov.** Le pošte, arhivirane po preklopu, se pridobi original.
+- **Manjkajoč original je zabeležen kot napaka.** Ko je zajem zavrnjen (spretno nad `MaxMessageSizeMb`, ni uporabnega zajema) ali ko zapis v konfigurirano kolesničko komponento (backend) ne uspe, log vsebuje napako z identifikatorjem e-pošte in razlogom. E-pošta ostane v arhivu brez svojega originala; ni samodejnega povračila podatkov in ni ponovnih poskusov.
+- **Stran s podrobnostmi označi manjkajoč original.** Z `RawMessages:Enabled` stran s podrobnostmi prikazuje obvestilo nad glavami. Vpraša kolesničko komponento za shranjevanje, zato je označena tudi datoteka v datoteka sistemu, ki je izginila. Seznam e-pošte nima oznake za vsak vrstnik; to bi zahtevalo preveč prostora v stolpcu stanja.
+- **Rekonstrukcija ni sporočilo.** Za e-pošto brez shranjenega originala vsaka pot prenosu vrne ponovno zgrajeno sporočilo in to navede prek `X-Raw-Message-Reconstructed: true`.
+- **Datoteka sistem pomeni dve enoti za varnostno kopiranje.** Bazo podatkov in direktorij s sporočili je treba obnoviti skupaj, sicer vrstniki preživijo brez vsebine.
+- **`VerifyChecksumOnRead` porablja CPU.** Vsak prenos velike e-pošte se dekomprimira in izračuna hash. Naj გადა ostane vklopljeno, razen če ste izmerili težavo; to je edina zaščita pred tiho spremembo na disku.
+- **Shranjeni original ni dedupliciran.** Priloga, ki se pojavi v številnih e-poštnih sporočilih, je v shrambi prilog shranjena enkrat, vendar enkrat za vsako e-poštno sporočilo znotraj originala.
+- **Brisanje odstrani tudi original.** E-pošta, izbrisana zaradi politike zadrževanja ali ročno, odvzame tudi svoj shranjeni original, datoteko in vrstnik. Nič ne ostane v arhivu, če ga arhiv ne navaja več.
 
 ## 🔗 Poglejte tudi {#see-also}
 
-- [CLI Commands](CLI.md#moving-stored-original-messages) - celoten postopek migracije shranjevanja
-- [Setup and Parameters](Setup.md) - vse parametre konfiguracije
-- [REST API](API.md#download-original-message) - `/raw` končališče
+- [CLI Commands](CLI.md#moving-stored-original-messages) - celotna migracija shranjevanja
+- [Setup and Parameters](Setup.md) - vsi konfiguracijski parametri
+- [REST API](API.md#download-original-message) - `/raw` končnica
 - [MCP Server](MCP.md#get_email_raw) - orodje `get_email_raw`
 - [Backup and Restore](BackupRestore.md) - kaj z amounts kopirati
 - [Attachment Deduplication](AttachmentDeduplication.md) - kako so shranjene priloge
