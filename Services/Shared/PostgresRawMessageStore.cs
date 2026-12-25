@@ -74,32 +74,35 @@ namespace MailArchiver.Services.Shared
                 : $"checksum mismatch (recorded {row.Sha256}, row has {actual})";
         }
 
-        public Task<IReadOnlyList<RawMessageIntegrityFailure>> VerifyBatchAsync(
-            IReadOnlyList<RawMessage> rows, CancellationToken cancellationToken = default)
+        public Task<RawMessageIntegrityFailure?> VerifyRowAsync(
+            RawMessage row, CancellationToken cancellationToken = default)
         {
-            var failures = new List<RawMessageIntegrityFailure>(rows.Count);
-
-            foreach (var row in rows)
+            // The router routes by storage type; a filesystem-backed row reaching this store
+            // is not its content to check.
+            if (row.IsFileSystemBacked)
             {
-                // The router partitions by storage type; a filesystem-backed row reaching
-                // this store is not its content to check.
-                if (row.IsFileSystemBacked)
-                {
-                    continue;
-                }
+                return Task.FromResult<RawMessageIntegrityFailure?>(null);
+            }
 
+            string? reason = null;
+            try
+            {
                 var bytes = RawMessageCodec.Decompress(row);
                 var actual = RawMessageCodec.ComputeSha256(bytes);
 
                 if (!string.Equals(actual, row.Sha256, StringComparison.Ordinal))
                 {
-                    failures.Add(new RawMessageIntegrityFailure(
-                        row.ArchivedEmailId,
-                        $"checksum mismatch (recorded {row.Sha256}, row has {actual})"));
+                    reason = $"checksum mismatch (recorded {row.Sha256}, row has {actual})";
                 }
             }
+            catch (Exception ex) when (ex is InvalidDataException or InvalidOperationException)
+            {
+                // Reported, not thrown: content that cannot be decompressed is a damaged
+                // original, and exactly what the check is meant to find.
+                reason = $"stored content cannot be decompressed ({ex.Message})";
+            }
 
-            return Task.FromResult<IReadOnlyList<RawMessageIntegrityFailure>>(failures);
+            return Task.FromResult(reason == null ? null : new RawMessageIntegrityFailure(row.ArchivedEmailId, reason));
         }
 
         /// <summary>

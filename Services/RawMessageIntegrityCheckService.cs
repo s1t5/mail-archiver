@@ -18,14 +18,22 @@ namespace MailArchiver.Services
     /// before the next interval, which makes every run a full sweep of the archive.
     /// </para>
     /// <para>
-    /// Off by default (<c>RawMessages:IntegrityCheck:Enabled</c>). Mismatches and missing
-    /// files are logged at error level with the email id and the reason; the pass summary
-    /// carries the counts.
+    /// Off by default (<c>RawMessages:IntegrityCheck:Enabled</c>). Mismatches, missing files and
+    /// originals that cannot be read or decompressed are logged at error level with the email
+    /// id and the reason; the pass summary carries the counts. A pass that fails as a whole
+    /// keeps its checkpoint and is retried shortly after instead of after the interval.
     /// </para>
     /// </summary>
     public class RawMessageIntegrityCheckService : BackgroundService
     {
         private static readonly TimeSpan DelayBetweenBatches = TimeSpan.FromMilliseconds(200);
+
+        /// <summary>
+        /// Wait before a failed pass is tried again. A failed pass keeps its checkpoint, so
+        /// it can resume right away; waiting for the full interval would turn a transient
+        /// database error into a week without a check.
+        /// </summary>
+        private static readonly TimeSpan RetryDelay = TimeSpan.FromMinutes(5);
 
         private readonly IServiceScopeFactory _scopeFactory;
         private readonly IOptions<RawMessageOptions> _options;
@@ -67,6 +75,7 @@ namespace MailArchiver.Services
 
             while (!stoppingToken.IsCancellationRequested)
             {
+                var failed = false;
                 try
                 {
                     await RunPassAsync(batchSize, stoppingToken);
@@ -77,14 +86,17 @@ namespace MailArchiver.Services
                 }
                 catch (Exception ex)
                 {
+                    failed = true;
                     _logger.LogError(ex,
-                        "Raw message integrity check failed: {Message}. " +
-                        "It resumes from the last checkpoint on the next run.", ex.Message);
+                        "Raw message integrity check failed: {Message}. It resumes from the last " +
+                        "checkpoint in {Minutes} minute(s).", ex.Message, RetryDelay.TotalMinutes);
                 }
 
+                // A failed pass resumes from its checkpoint soon; only a completed pass waits
+                // for the configured interval.
                 try
                 {
-                    await Task.Delay(interval, stoppingToken);
+                    await Task.Delay(failed ? RetryDelay : interval, stoppingToken);
                 }
                 catch (OperationCanceledException)
                 {
@@ -127,14 +139,18 @@ namespace MailArchiver.Services
 
             while (!token.IsCancellationRequested)
             {
-                var rows = await context.RawMessages
+                // Only the ids of the batch are selected here; each row is loaded on its own
+                // below, so the memory of a batch is one message rather than the whole batch
+                // (the Postgres backend keeps the compressed bytes in the row itself).
+                var ids = await context.RawMessages
                     .AsNoTracking()
                     .Where(r => r.ArchivedEmailId > lastProcessed)
                     .OrderBy(r => r.ArchivedEmailId)
+                    .Select(r => r.ArchivedEmailId)
                     .Take(batchSize)
                     .ToListAsync(token);
 
-                if (rows.Count == 0)
+                if (ids.Count == 0)
                 {
                     await SaveStateAsync(context, lastProcessed, verified, mismatches, completed: true, token);
                     _logger.LogInformation(
@@ -143,17 +159,34 @@ namespace MailArchiver.Services
                     return;
                 }
 
-                var failures = await store.VerifyBatchAsync(rows, token);
-                foreach (var failure in failures)
+                var checkedRows = 0;
+                var failures = 0;
+                foreach (var id in ids)
                 {
-                    _logger.LogError(
-                        "Raw message integrity check: email {EmailId}: {Reason}",
-                        failure.EmailId, failure.Reason);
+                    var row = await context.RawMessages
+                        .AsNoTracking()
+                        .FirstOrDefaultAsync(r => r.ArchivedEmailId == id, token);
+
+                    // Deleted between the selection of the ids and now: nothing left to check.
+                    if (row == null)
+                    {
+                        continue;
+                    }
+
+                    checkedRows++;
+                    var failure = await store.VerifyRowAsync(row, token);
+                    if (failure != null)
+                    {
+                        failures++;
+                        _logger.LogError(
+                            "Raw message integrity check: email {EmailId}: {Reason}",
+                            failure.EmailId, failure.Reason);
+                    }
                 }
 
-                lastProcessed = rows[rows.Count - 1].ArchivedEmailId;
-                verified += rows.Count - failures.Count;
-                mismatches += failures.Count;
+                lastProcessed = ids[ids.Count - 1];
+                verified += checkedRows - failures;
+                mismatches += failures;
 
                 // The checkpoint advances with every batch, so a restart in the middle of a
                 // pass re-verifies only what this batch and the ones after it had not covered.
@@ -161,7 +194,7 @@ namespace MailArchiver.Services
                 // and this write must still leave its checkpoint behind.
                 await SaveStateAsync(context, lastProcessed, verified, mismatches, completed: false, CancellationToken.None);
 
-                if (rows.Count < batchSize)
+                if (ids.Count < batchSize)
                 {
                     // The next iteration finds nothing left and completes the pass.
                     continue;

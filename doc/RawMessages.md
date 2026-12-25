@@ -221,7 +221,8 @@ The checksum recorded at archive time is what makes verification possible.
   restart-safe: the cursor over the message ids and the counters of the pass in flight
   live in a single state row, so an application restart continues exactly where the
   previous run stopped, and a completed pass starts over after
-  `IntegrityCheck:IntervalHours`. Every mismatch and every missing file is logged at
+  `IntegrityCheck:IntervalHours`. Every mismatch, every missing file and every original that
+  cannot be read or decompressed is logged at
   error level with the email id and the reason.
 
 | Setting | Default | Meaning |

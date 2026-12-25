@@ -347,7 +347,9 @@ With `RawMessages__IntegrityCheck__Enabled` a background pass hashes every store
 and compares it with the checksum recorded at archive time, on both storage backends. The
 pass is batched and restart-safe: cursor and counters live in a single state row, so a
 restart resumes where the previous run stopped, and a completed pass starts over after
-`IntervalHours`. Mismatches and missing files are logged at error level with the email id.
+`IntervalHours`. Mismatches, missing files and originals that cannot be read or decompressed
+are logged at error level with the email id. A failed pass is retried five minutes later from
+its checkpoint.
 
 !!! warning "Filesystem backend needs a mounted volume"
     With `RawMessages__Storage=filesystem` the message files live outside the database.

@@ -32,7 +32,8 @@ namespace MailArchiver.Services.Shared
 
     /// <summary>
     /// One stored original that failed the integrity check, with the reason in the same
-    /// wording the per-read check produces (checksum mismatch or missing file).
+    /// wording the per-read check produces (checksum mismatch or missing file), or the
+    /// error that kept the content from being read or decompressed at all.
     /// </summary>
     public sealed record RawMessageIntegrityFailure(int EmailId, string Reason);
 
@@ -75,13 +76,15 @@ namespace MailArchiver.Services.Shared
         Task<string?> VerifyAsync(int emailId);
 
         /// <summary>
-        /// Verifies a batch of rows that the caller has already loaded, without re-querying
-        /// them. Returns one failure per row whose content is altered or, on the filesystem
-        /// backend, missing; intact rows produce nothing. The periodic integrity check uses
-        /// this to sweep the archive in batches.
+        /// Verifies one row that the caller has already loaded, without re-querying it.
+        /// Returns a failure when the content is altered or, on the filesystem backend, missing
+        /// or unreadable, and null when the content is intact. Content that cannot be read or
+        /// decompressed is reported as a failure rather than thrown: an exception would abort
+        /// the sweep of the periodic integrity check, which uses this to verify the archive one
+        /// row at a time.
         /// </summary>
-        Task<IReadOnlyList<RawMessageIntegrityFailure>> VerifyBatchAsync(
-            IReadOnlyList<RawMessage> rows, CancellationToken cancellationToken = default);
+        Task<RawMessageIntegrityFailure?> VerifyRowAsync(
+            RawMessage row, CancellationToken cancellationToken = default);
 
         /// <summary>
         /// Removes the stored bytes of emails whose rows are gone. Call this <b>after</b> the

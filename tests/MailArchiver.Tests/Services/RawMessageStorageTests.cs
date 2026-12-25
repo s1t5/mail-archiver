@@ -253,9 +253,9 @@ public class RawMessageStorageTests
 
         public Task<string?> VerifyAsync(int emailId) => _inner.VerifyAsync(emailId);
 
-        public Task<IReadOnlyList<RawMessageIntegrityFailure>> VerifyBatchAsync(
-            IReadOnlyList<RawMessage> rows, CancellationToken cancellationToken = default)
-            => _inner.VerifyBatchAsync(rows, cancellationToken);
+        public Task<RawMessageIntegrityFailure?> VerifyRowAsync(
+            RawMessage row, CancellationToken cancellationToken = default)
+            => _inner.VerifyRowAsync(row, cancellationToken);
 
         public Task DeleteAsync(IReadOnlyCollection<int> emailIds, CancellationToken cancellationToken = default)
             => Task.CompletedTask;

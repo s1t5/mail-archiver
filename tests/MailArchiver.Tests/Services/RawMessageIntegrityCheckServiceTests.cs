@@ -16,11 +16,39 @@ namespace MailArchiver.Tests.Services;
 /// and the reporting of a corrupted or missing original on both storage backends.
 /// </summary>
 [Collection(TestDbFixture.CollectionName)]
-public class RawMessageIntegrityCheckServiceTests
+public class RawMessageIntegrityCheckServiceTests : IAsyncLifetime
 {
     private readonly TestDbFixture _fixture;
 
+    /// <summary>Emails this test seeded; they are removed again when the test is over.</summary>
+    private readonly List<int> _seededEmailIds = new();
+
     public RawMessageIntegrityCheckServiceTests(TestDbFixture fixture) => _fixture = fixture;
+
+    public Task InitializeAsync() => Task.CompletedTask;
+
+    /// <summary>
+    /// Removes the seeded emails, and with them their originals and accounts. They must not
+    /// stay in the shared database: the storage migration test moves every Postgres-backed
+    /// original it finds, so rows left behind here would change its result.
+    /// </summary>
+    public async Task DisposeAsync()
+    {
+        if (_seededEmailIds.Count == 0)
+        {
+            return;
+        }
+
+        await using var context = new MailArchiverDbContext(BuildOptions());
+        var ids = _seededEmailIds.ToList();
+        var accountIds = await context.ArchivedEmails
+            .Where(e => ids.Contains(e.Id))
+            .Select(e => e.MailAccountId)
+            .Distinct()
+            .ToListAsync();
+        await context.ArchivedEmails.Where(e => ids.Contains(e.Id)).ExecuteDeleteAsync();
+        await context.MailAccounts.Where(a => accountIds.Contains(a.Id)).ExecuteDeleteAsync();
+    }
 
     private DbContextOptions<MailArchiverDbContext> BuildOptions()
         => new DbContextOptionsBuilder<MailArchiverDbContext>()
@@ -60,7 +88,7 @@ public class RawMessageIntegrityCheckServiceTests
 
     /// <summary>Seeds one Postgres-backed original per message; returns the email ids in order.</summary>
     private async Task<List<int>> SeedPostgresEmailsAsync(
-        MailArchiverDbContext context, int count, int corruptIndex = -1)
+        MailArchiverDbContext context, int count, int corruptIndex = -1, int undecompressableIndex = -1)
     {
         var account = NewAccount();
         context.MailAccounts.Add(account);
@@ -72,12 +100,17 @@ public class RawMessageIntegrityCheckServiceTests
             var email = NewEmail(account.Id, $"integ-{i}");
             context.ArchivedEmails.Add(email);
             await context.SaveChangesAsync();
+            _seededEmailIds.Add(email.Id);
 
             var bytes = SampleMessage($"m{i}");
             context.RawMessages.Add(new RawMessage
             {
                 ArchivedEmailId = email.Id,
-                Content = RawMessageCodec.Compress(bytes),
+                // Bytes that are not a gzip stream: a damaged original that cannot be
+                // decompressed at all.
+                Content = i == undecompressableIndex
+                    ? new byte[] { 1, 2, 3, 4 }
+                    : RawMessageCodec.Compress(bytes),
                 Sha256 = i == corruptIndex
                     // A checksum that no longer matches the stored bytes.
                     ? new string('0', 64)
@@ -106,6 +139,7 @@ public class RawMessageIntegrityCheckServiceTests
             var email = NewEmail(account.Id, $"fs-integ-{i}");
             context.ArchivedEmails.Add(email);
             await context.SaveChangesAsync();
+            _seededEmailIds.Add(email.Id);
 
             var bytes = SampleMessage($"fs{i}");
             var relative = paths.GetRelativePath(email.Id);
@@ -250,6 +284,24 @@ public class RawMessageIntegrityCheckServiceTests
     }
 
     [Fact]
+    public async Task FullPass_ReportsRowThatCannotBeDecompressed_AndStillCompletes()
+    {
+        await using var context = new MailArchiverDbContext(BuildOptions());
+        await ClearStateAsync(context);
+        var ids = await SeedPostgresEmailsAsync(context, 3, undecompressableIndex: 1);
+
+        var service = BuildService(context, BuildRawOptions());
+        await service.RunPassAsync(2, CancellationToken.None);
+
+        // The damaged row is counted as a failure, and the rows after it are still checked.
+        var state = await ReadStateAsync(context);
+        Assert.True(state.Completed);
+        Assert.Equal(2, state.Verified);
+        Assert.Equal(1, state.Mismatch);
+        Assert.Equal(ids[2], state.LastProcessed);
+    }
+
+    [Fact]
     public async Task InterruptedPass_ResumesFromCheckpoint()
     {
         await using var context = new MailArchiverDbContext(BuildOptions());
@@ -305,8 +357,8 @@ public class RawMessageIntegrityCheckServiceTests
             new FileSystemRawMessageStore(context, Options.Create(options), paths,
                 NullLogger<FileSystemRawMessageStore>.Instance));
 
-        // Cancel right after the first batch, the shape of a restart in the middle of a
-        // pass: the checkpoint must already carry the first batch.
+        // Cancel right after the first row of a batch of one, the shape of a restart in the
+        // middle of a pass: the checkpoint must already carry that row.
         using var cts = new CancellationTokenSource();
         var store = new CancelAfterNStore(router, cts, 1);
         var service = new RawMessageIntegrityCheckService(
@@ -322,7 +374,7 @@ public class RawMessageIntegrityCheckServiceTests
         Assert.Equal(1, state.Verified);
     }
 
-    /// <summary>Store wrapper that cancels the run after the n-th verification batch.</summary>
+    /// <summary>Store wrapper that cancels the run after the n-th verified row.</summary>
     private sealed class CancelAfterNStore : IRawMessageStore
     {
         private readonly IRawMessageStore _inner;
@@ -351,10 +403,10 @@ public class RawMessageIntegrityCheckServiceTests
 
         public Task<string?> VerifyAsync(int emailId) => _inner.VerifyAsync(emailId);
 
-        public async Task<IReadOnlyList<RawMessageIntegrityFailure>> VerifyBatchAsync(
-            IReadOnlyList<RawMessage> rows, CancellationToken cancellationToken = default)
+        public async Task<RawMessageIntegrityFailure?> VerifyRowAsync(
+            RawMessage row, CancellationToken cancellationToken = default)
         {
-            var result = await _inner.VerifyBatchAsync(rows, cancellationToken);
+            var result = await _inner.VerifyRowAsync(row, cancellationToken);
             if (++_calls >= _n)
             {
                 _cts.Cancel();
@@ -385,6 +437,41 @@ public class RawMessageIntegrityCheckServiceTests
                 .Select(r => r.StoragePath)
                 .First()!;
             File.Delete(paths.GetAbsolutePath(missingRelative));
+
+            var options = BuildRawOptions();
+            var service = BuildService(context, options, paths: paths);
+            await service.RunPassAsync(10, CancellationToken.None);
+
+            var state = await ReadStateAsync(context);
+            Assert.True(state.Completed);
+            Assert.Equal(1, state.Verified);
+            Assert.Equal(1, state.Mismatch);
+        }
+        finally
+        {
+            Directory.Delete(basePath, recursive: true);
+        }
+    }
+
+    [Fact]
+    public async Task FileSystemBackend_ReportsFileThatCannotBeDecompressed()
+    {
+        var basePath = Path.Combine(Path.GetTempPath(), "integfs-" + Guid.NewGuid().ToString("N")[..8]);
+        Directory.CreateDirectory(basePath);
+        try
+        {
+            await using var context = new MailArchiverDbContext(BuildOptions());
+            var paths = new RawMessagePathResolver(
+                new RawMessageFileSystemOptions { BasePath = basePath, ShardDepth = 2 }, basePath);
+
+            await ClearStateAsync(context);
+            var ids = await SeedFileSystemEmailsAsync(context, paths, 2, writeFiles: true);
+            var damagedRelative = context.RawMessages
+                .Where(r => r.ArchivedEmailId == ids[1])
+                .Select(r => r.StoragePath)
+                .First()!;
+            // Bytes that are not a gzip stream: overwritten outside the application.
+            await File.WriteAllBytesAsync(paths.GetAbsolutePath(damagedRelative), new byte[] { 1, 2, 3, 4 });
 
             var options = BuildRawOptions();
             var service = BuildService(context, options, paths: paths);

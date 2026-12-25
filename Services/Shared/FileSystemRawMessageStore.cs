@@ -140,34 +140,34 @@ namespace MailArchiver.Services.Shared
                 : $"checksum mismatch (recorded {row.Sha256}, file has {actual})";
         }
 
-        public async Task<IReadOnlyList<RawMessageIntegrityFailure>> VerifyBatchAsync(
-            IReadOnlyList<RawMessage> rows, CancellationToken cancellationToken = default)
+        public async Task<RawMessageIntegrityFailure?> VerifyRowAsync(
+            RawMessage row, CancellationToken cancellationToken = default)
         {
-            var failures = new List<RawMessageIntegrityFailure>(rows.Count);
-
-            foreach (var row in rows)
+            string? reason;
+            try
             {
                 var absolute = ResolvePath(row);
                 if (!File.Exists(absolute))
                 {
-                    failures.Add(new RawMessageIntegrityFailure(
-                        row.ArchivedEmailId, $"file missing at {absolute}"));
-                    continue;
+                    return new RawMessageIntegrityFailure(row.ArchivedEmailId, $"file missing at {absolute}");
                 }
 
                 var bytes = RawMessageCodec.Decompress(
                     await File.ReadAllBytesAsync(absolute, cancellationToken), row.Size);
                 var actual = RawMessageCodec.ComputeSha256(bytes);
 
-                if (!string.Equals(actual, row.Sha256, StringComparison.Ordinal))
-                {
-                    failures.Add(new RawMessageIntegrityFailure(
-                        row.ArchivedEmailId,
-                        $"checksum mismatch (recorded {row.Sha256}, file has {actual})"));
-                }
+                reason = string.Equals(actual, row.Sha256, StringComparison.Ordinal)
+                    ? null
+                    : $"checksum mismatch (recorded {row.Sha256}, file has {actual})";
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException)
+            {
+                // Reported, not thrown: a file that cannot be read or decompressed is a damaged
+                // original, and exactly what the check is meant to find.
+                reason = $"file cannot be read or decompressed ({ex.Message})";
             }
 
-            return failures;
+            return reason == null ? null : new RawMessageIntegrityFailure(row.ArchivedEmailId, reason);
         }
 
         /// <summary>
