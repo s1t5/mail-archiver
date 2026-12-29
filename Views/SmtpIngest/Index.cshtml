@@ -1,0 +1,253 @@
+@model MailArchiver.ViewModels.SmtpIngestIndexViewModel
+@inject Microsoft.Extensions.Localization.IStringLocalizer<MailArchiver.SharedResource> L
+@{
+    ViewData["Title"] = L["SmtpIngest"];
+    string KindLabel(MailArchiver.Models.SmtpMappingKind kind) => kind switch
+    {
+        MailArchiver.Models.SmtpMappingKind.Account => L["SmtpIngestKindAccount"],
+        MailArchiver.Models.SmtpMappingKind.AutoProvision => L["SmtpIngestKindAutoProvision"],
+        MailArchiver.Models.SmtpMappingKind.HeaderRouting => L["SmtpIngestKindHeaderRouting"],
+        _ => kind.ToString()
+    };
+    string ResultLabel(MailArchiver.Models.SmtpDeliveryResult result) => result switch
+    {
+        MailArchiver.Models.SmtpDeliveryResult.Stored => L["SmtpIngestResultStored"],
+        MailArchiver.Models.SmtpDeliveryResult.Duplicate => L["SmtpIngestResultDuplicate"],
+        MailArchiver.Models.SmtpDeliveryResult.Unmapped => L["SmtpIngestResultUnmapped"],
+        MailArchiver.Models.SmtpDeliveryResult.Failed => L["SmtpIngestResultFailed"],
+        _ => result.ToString()
+    };
+}
+<div class="container">
+    <h1>@L["SmtpIngest"]</h1>
+    <p>@L["SmtpIngestIntro"]</p>
+
+    @if (TempData["SuccessMessage"] is string success)
+    {
+        <div class="alert alert-success" role="status"><i class="bi bi-check-circle"></i> @success</div>
+    }
+    @if (TempData["ErrorMessage"] is string error)
+    {
+        <div class="alert alert-danger" role="alert"><i class="bi bi-exclamation-triangle"></i> @error</div>
+    }
+
+    @if (!Model.Enabled)
+    {
+        <div class="alert alert-info" role="status">
+            <i class="bi bi-info-circle"></i> @L["SmtpIngestDisabledHint"]
+        </div>
+    }
+
+    <div class="card mb-4">
+        <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <span><i class="bi bi-activity me-1"></i>@L["SmtpIngestStatus"]</span>
+            @if (Model.Status.IsRunning)
+            {
+                <span class="badge bg-success">@L["SmtpIngestRunning"]</span>
+            }
+            else
+            {
+                <span class="badge bg-secondary">@L["SmtpIngestStopped"]</span>
+            }
+        </div>
+        <div class="card-body">
+            <div class="mb-3">
+                <span class="text-muted">@L["SmtpIngestEndpoints"]:</span>
+                @if (Model.Endpoints.Count == 0)
+                {
+                    <span>-</span>
+                }
+                else
+                {
+                    @foreach (var endpoint in Model.Endpoints)
+                    {
+                        <span class="badge bg-light text-dark border me-1">@endpoint.Address:@endpoint.Port</span>
+                    }
+                }
+            </div>
+            <div class="mb-3">
+                <span class="text-muted">@L["SmtpIngestLastReceived"]:</span>
+                @if (Model.Status.LastReceivedAt.HasValue)
+                {
+                    <span class="utc-timestamp" data-utc-time="@Model.Status.LastReceivedAt.Value.ToString("yyyy-MM-ddTHH:mm:ss")">@Model.Status.LastReceivedAt.Value.ToString("g")</span>
+                }
+                else
+                {
+                    <span>-</span>
+                }
+            </div>
+            <div class="row g-3">
+                <div class="col-6 col-md-2">
+                    <div class="border rounded p-2 text-center">
+                        <div class="fs-4">@Model.Status.Accepted</div>
+                        <div class="small text-muted">@L["SmtpIngestAccepted"]</div>
+                    </div>
+                </div>
+                <div class="col-6 col-md-2">
+                    <div class="border rounded p-2 text-center">
+                        <div class="fs-4">@Model.Status.Stored</div>
+                        <div class="small text-muted">@L["SmtpIngestStored"]</div>
+                    </div>
+                </div>
+                <div class="col-6 col-md-2">
+                    <div class="border rounded p-2 text-center">
+                        <div class="fs-4">@Model.Status.Duplicate</div>
+                        <div class="small text-muted">@L["SmtpIngestDuplicate"]</div>
+                    </div>
+                </div>
+                <div class="col-6 col-md-2">
+                    <div class="border rounded p-2 text-center">
+                        <div class="fs-4">@Model.Status.Unmapped</div>
+                        <div class="small text-muted">@L["SmtpIngestUnmapped"]</div>
+                    </div>
+                </div>
+                <div class="col-6 col-md-2">
+                    <div class="border rounded p-2 text-center">
+                        <div class="fs-4">@Model.Status.Failed</div>
+                        <div class="small text-muted">@L["SmtpIngestFailed"]</div>
+                    </div>
+                </div>
+            </div>
+            @if (!string.IsNullOrEmpty(Model.Status.LastError))
+            {
+                <div class="alert alert-warning mt-3 mb-0" role="status">
+                    <i class="bi bi-exclamation-triangle me-1"></i>@L["SmtpIngestLastError"]:
+                    @Model.Status.LastError
+                    @if (Model.Status.LastErrorAt.HasValue)
+                    {
+                        <span class="text-muted">(<span class="utc-timestamp" data-utc-time="@Model.Status.LastErrorAt.Value.ToString("yyyy-MM-ddTHH:mm:ss")">@Model.Status.LastErrorAt.Value.ToString("g")</span>)</span>
+                    }
+                </div>
+            }
+        </div>
+    </div>
+
+    <div class="card mb-4">
+        <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <span><i class="bi bi-diagram-3 me-1"></i>@L["SmtpIngestMappings"]</span>
+            <a asp-action="Create" class="btn btn-primary btn-sm"><i class="bi bi-plus-lg me-1"></i>@L["SmtpIngestAddMapping"]</a>
+        </div>
+        <div class="card-body">
+            @if (Model.Mappings.Count == 0)
+            {
+                <div class="alert alert-info mb-0" role="status">@L["SmtpIngestNoMappings"]</div>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table table-sm align-middle mb-0">
+                        <thead>
+                            <tr>
+                                <th>@L["SmtpIngestPattern"]</th>
+                                <th>@L["SmtpIngestKind"]</th>
+                                <th>@L["SmtpIngestTarget"]</th>
+                                <th>@L["SmtpIngestEnabled"]</th>
+                                <th class="text-end">@L["SmtpIngestActions"]</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var mapping in Model.Mappings)
+                            {
+                                <tr>
+                                    <td><code>@mapping.Pattern</code></td>
+                                    <td>@KindLabel(mapping.Kind)</td>
+                                    <td>
+                                        @if (mapping.MailAccountId is int accountId && Model.AccountNames.TryGetValue(accountId, out var accountName))
+                                        {
+                                            <span>@accountName</span>
+                                        }
+                                        @if (mapping.OwnerUserId is int ownerId && Model.OwnerNames.TryGetValue(ownerId, out var ownerName))
+                                        {
+                                            <span class="text-muted d-block small">@L["SmtpIngestOwner"]: @ownerName</span>
+                                        }
+                                        @if (mapping.MailAccountId == null && mapping.OwnerUserId == null)
+                                        {
+                                            <span>-</span>
+                                        }
+                                    </td>
+                                    <td>
+                                        @if (mapping.IsEnabled)
+                                        {
+                                            <span class="badge bg-success">@L["SmtpIngestEnabled"]</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-secondary">@L["SmtpIngestDisabled"]</span>
+                                        }
+                                    </td>
+                                    <td class="text-end">
+                                        <span class="d-inline-flex gap-1">
+                                            <a asp-action="Edit" asp-route-id="@mapping.Id" class="btn btn-sm btn-outline-secondary"><i class="bi bi-pencil" aria-hidden="true"></i><span class="ms-1">@L["Edit"]</span></a>
+                                            <form asp-action="Delete" asp-route-id="@mapping.Id" method="post" class="d-inline"
+                                                  onsubmit="return confirm('@L["SmtpIngestDeleteConfirm"]');">
+                                                <button type="submit" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash" aria-hidden="true"></i><span class="ms-1">@L["Delete"]</span></button>
+                                            </form>
+                                        </span>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header"><i class="bi bi-clock-history me-1"></i>@L["SmtpIngestDeliveries"]</div>
+        <div class="card-body">
+            @if (Model.Deliveries.Count == 0)
+            {
+                <div class="alert alert-info mb-0" role="status">@L["SmtpIngestNoDeliveries"]</div>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table table-sm align-middle mb-0">
+                        <thead>
+                            <tr>
+                                <th>@L["SmtpIngestTime"]</th>
+                                <th>@L["SmtpIngestFrom"]</th>
+                                <th>@L["SmtpIngestTo"]</th>
+                                <th>@L["SmtpIngestResult"]</th>
+                                <th>@L["SmtpIngestAccount"]</th>
+                                <th>@L["SmtpIngestDetail"]</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var delivery in Model.Deliveries)
+                            {
+                                var badge = delivery.Result switch
+                                {
+                                    MailArchiver.Models.SmtpDeliveryResult.Stored => "bg-success",
+                                    MailArchiver.Models.SmtpDeliveryResult.Duplicate => "bg-secondary",
+                                    MailArchiver.Models.SmtpDeliveryResult.Unmapped => "bg-warning text-dark",
+                                    _ => "bg-danger"
+                                };
+                                <tr>
+                                    <td>
+                                        <span class="utc-timestamp" data-utc-time="@delivery.ReceivedAt.ToString("yyyy-MM-ddTHH:mm:ss")">@delivery.ReceivedAt.ToString("g")</span>
+                                    </td>
+                                    <td>@(delivery.EnvelopeFrom ?? "-")</td>
+                                    <td>@delivery.EnvelopeTo</td>
+                                    <td><span class="badge @badge">@ResultLabel(delivery.Result)</span></td>
+                                    <td>
+                                        @if (delivery.MailAccountId is int deliveryAccountId && Model.AccountNames.TryGetValue(deliveryAccountId, out var deliveryAccountName))
+                                        {
+                                            <span>@deliveryAccountName</span>
+                                        }
+                                        else
+                                        {
+                                            <span>-</span>
+                                        }
+                                    </td>
+                                    <td class="small text-muted">@delivery.Detail</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    </div>
+</div>

@@ -41,6 +41,9 @@ namespace MailArchiver.Models
         public DateTime? Completed { get; set; }
         public string? ErrorMessage { get; set; }
         public string UserId { get; set; } = "System";
+
+        /// <summary>Optional reason the user gave for this deletion; copied to every access log entry.</summary>
+        public string? DeletionReason { get; set; }
         public bool IsCompleted => Status == EmailDeletionJobStatus.Completed || 
                                    Status == EmailDeletionJobStatus.Failed || 
                                    Status == EmailDeletionJobStatus.Cancelled;

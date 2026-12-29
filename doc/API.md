@@ -42,6 +42,7 @@ deletes data.
   - [Stats](#stats)
   - [Health](#health)
   - [Metrics](#metrics)
+  - [Access logs](#access-logs)
 - [Data types](#data-types)
 - [Access logging](#access-logging)
 - [OpenAPI and Swagger UI](#openapi-and-swagger-ui)
@@ -493,6 +494,56 @@ Returns Prometheus text exposition format. Requires an admin API key and
 `Metrics:Enabled=true`; otherwise the endpoint returns 404. The metric names, labels and
 alert examples are in **[Health and Metrics](Monitoring.md)**.
 
+### Access logs
+
+```
+GET /api/v1/logs
+```
+
+Returns the same access log entries the Logs page shows, newest first. Requires an
+**admin API key**; a valid non-admin key gets `403`. Reading the log does not write
+an access log entry itself.
+
+| Query parameter | Type | Description |
+| --- | --- | --- |
+| `from` | date | Earliest log date (inclusive), `YYYY-MM-DD` (UTC). |
+| `to` | date | Latest log date (inclusive), `YYYY-MM-DD` (UTC, includes the whole day). |
+| `username` | string | Only entries of this exact username. |
+| `type` | string | Only entries of this access log type, e.g. `Deletion`, `Search`, `Login`. An unknown value returns `400`. |
+| `page` | int | 1-based page number (default `1`). |
+| `pageSize` | int | Results per page (default `Api:DefaultPageSize`, clamped to `Api:MaxPageSize`). |
+
+Returns a [paged envelope](#pagination) of [`AccessLogDto`](#accesslogdto).
+
+```bash
+curl -H "Authorization: Bearer $KEY" \
+  "https://host/api/v1/logs?type=Deletion&from=2026-12-01&to=2026-12-18&pageSize=50"
+```
+
+```json
+{
+  "items": [
+    {
+      "id": 4711,
+      "timestamp": "2026-12-18T09:15:00",
+      "username": "alice",
+      "type": "Deletion",
+      "emailId": 9876,
+      "emailSubject": "Invoice #4711",
+      "emailFrom": "billing@vendor.com",
+      "searchParameters": null,
+      "mailAccountId": 1,
+      "mailAccountName": "Archive",
+      "deletionReason": "DSGVO-Löschantrag"
+    }
+  ],
+  "page": 1,
+  "pageSize": 50,
+  "totalItems": 1,
+  "totalPages": 1
+}
+```
+
 ## Data types
 
 ### MailAccountDto
@@ -559,6 +610,22 @@ All of [`EmailSummaryDto`](#emailsummarydto) plus:
 Attachment bytes are obtained from the [download endpoint](#download-attachment),
 not from this DTO.
 
+### AccessLogDto
+
+| Field | Type | Notes |
+| --- | --- | --- |
+| `id` | int | |
+| `timestamp` | datetime | UTC |
+| `username` | string | User the action is attributed to |
+| `type` | string | Access log type, e.g. `Login`, `Search`, `Deletion` |
+| `emailId` | int? | Referenced email, when the action concerns one |
+| `emailSubject` | string? | Subject at the time of the action |
+| `emailFrom` | string? | Sender at the time of the action |
+| `searchParameters` | string? | Search summary or filter description |
+| `mailAccountId` | int? | Referenced mailbox |
+| `mailAccountName` | string? | Resolved mailbox name; `null` when the account was deleted |
+| `deletionReason` | string? | Reason the user gave for a manual deletion; `null` when none was required or given |
+
 ## Access logging
 
 Every data access through the API is recorded in the same access log used by the
@@ -571,6 +638,8 @@ web UI (visible under **Logs**), attributed to the key's owning user:
 | Download attachment | `Download` |
 | Download message (.eml) | `Download` |
 | Download original message | `Download` |
+
+Reading the access log itself through [`GET /api/v1/logs`](#access-logs) is not recorded, so reading the audit trail does not change it.
 
 ## OpenAPI and Swagger UI
 

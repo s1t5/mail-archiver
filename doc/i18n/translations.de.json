@@ -3,8 +3,8 @@
     "de": {
       "API.md": {
         "model": "google/gemma-4-26b-a4b-it",
-        "source_sha256": "0d351d3cb4210e67c0aeb1ac689daacfa16f6ffb9367bd5c696dc9ef88087801",
-        "translated_at": "2026-11-17T18:33:31Z"
+        "source_sha256": "dc9e8135bf1bead3fd1cdc5216f66f563b543a94cebe974cbf05e918f03265e2",
+        "translated_at": "2026-12-18T10:43:24Z"
       },
       "AZURE_APP_REGISTRATION_M365.md": {
         "model": "google/gemma-4-26b-a4b-it",
@@ -83,8 +83,8 @@
       },
       "Import-EML-MBox.md": {
         "model": "google/gemma-4-26b-a4b-it",
-        "source_sha256": "8bbadc6a7f6024169dd85bf4cb53c614c7692163f6a67562424ff395e99720ca",
-        "translated_at": "2026-11-10T14:53:30Z"
+        "source_sha256": "c46f8586b0fb66bbfac97fc0eaeb19838611bb88c18a0200d60534389f89bb51",
+        "translated_at": "2026-11-30T20:05:58Z"
       },
       "LocalTestEnvironment.md": {
         "model": "google/gemma-4-26b-a4b-it",
@@ -98,8 +98,8 @@
       },
       "Logs.md": {
         "model": "google/gemma-4-26b-a4b-it",
-        "source_sha256": "59ff91b291e73d2ec55bfa96292cf5b9a72131c638b5b33fdd4116b9e9881a51",
-        "translated_at": "2026-11-10T14:54:03Z"
+        "source_sha256": "eefee5402750d0429f604048d7fec5c0eb35b80b38fb518f1722a702c205e3bc",
+        "translated_at": "2026-12-18T10:43:34Z"
       },
       "M365TenantImport.md": {
         "model": "google/gemma-4-26b-a4b-it",
@@ -138,8 +138,8 @@
       },
       "Offload.md": {
         "model": "google/gemma-4-26b-a4b-it",
-        "source_sha256": "e850d6283b25604c571b78094610353329c5770746a1960389c3b67bb5ff6aa4",
-        "translated_at": "2026-11-10T14:59:00Z"
+        "source_sha256": "db07fc5766bd6188e03e69e4b8793e8211b4feb45799697c207b28413c9f92cd",
+        "translated_at": "2026-11-30T20:06:50Z"
       },
       "PostgreSQLUpgrade.md": {
         "model": "google/gemma-4-26b-a4b-it",
@@ -153,8 +153,8 @@
       },
       "RawMessages.md": {
         "model": "google/gemma-4-26b-a4b-it",
-        "source_sha256": "c4d470d36b781424731746486af0e68e523d1c1ec1004dbb626dbb72d9f80474",
-        "translated_at": "2026-11-25T08:53:08Z"
+        "source_sha256": "fd6ca2e2258ace01a2a2a7f50a2cb51f5eaeac1de21e633fb51653ea065840d7",
+        "translated_at": "2026-12-25T10:59:30Z"
       },
       "RetentionPolicies.md": {
         "model": "google/gemma-4-26b-a4b-it",
@@ -173,13 +173,18 @@
       },
       "Setup.md": {
         "model": "google/gemma-4-26b-a4b-it",
-        "source_sha256": "522e7a0f5c25613098a6d3a4d64df752a3af2430f69d99aeda721ce72d6f4cf5",
-        "translated_at": "2026-11-26T14:10:01Z"
+        "source_sha256": "92d5c63a664902b855155cb52544135e2ecc5c9ba170d6f2a8275897f8abbe28",
+        "translated_at": "2026-12-25T11:00:21Z"
+      },
+      "SmtpIngest.md": {
+        "model": "google/gemma-4-26b-a4b-it",
+        "source_sha256": "257a0ed2ad9dbc2086eb95168fe68c11f99becca075259b58c5bfe21835658c6",
+        "translated_at": "2026-12-21T20:43:57Z"
       },
       "Synchronization.md": {
         "model": "google/gemma-4-26b-a4b-it",
-        "source_sha256": "d05e5fa875d29b73a50fb7e37e0e6c88a0324946537c0fac55e63bcb07de24e9",
-        "translated_at": "2026-11-10T15:04:19Z"
+        "source_sha256": "2bc3df81df651382987416a9cdb0a512f324db7738110f0dc02b7bd2e08ce8d6",
+        "translated_at": "2026-11-30T20:07:33Z"
       },
       "TwoFactor.md": {
         "model": "google/gemma-4-26b-a4b-it",
@@ -198,8 +203,8 @@
       },
       "index.md": {
         "model": "google/gemma-4-26b-a4b-it",
-        "source_sha256": "d62404936ffa672b99dbf10bbef12b6bc0298c486b67cdb4f3efa980cdce7282",
-        "translated_at": "2026-11-23T13:45:09Z"
+        "source_sha256": "ad501da35c001e97e0c9ce2d0ae7a878077f53015abac729314fb93f99a98c39",
+        "translated_at": "2026-12-21T20:44:06Z"
       }
     }
   },

@@ -10,5 +10,11 @@ namespace MailArchiver.Auth.Helpers
         public const string UserId = "UserId";
         public const string SecurityStamp = "SecurityStamp";
         public const string RememberMe = "RememberMe";
+
+        /// <summary>
+        /// Carries <c>true</c> while the signed-in account still uses the bootstrap password
+        /// from <c>Authentication:Password</c>. Read by the PasswordChangeRequired filter.
+        /// </summary>
+        public const string MustChangePassword = "MustChangePassword";
     }
 }

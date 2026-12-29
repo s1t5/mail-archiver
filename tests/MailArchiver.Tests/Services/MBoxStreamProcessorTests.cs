@@ -65,7 +65,7 @@ public class MBoxStreamProcessorTests
             var job = new MBoxImportJob { FilePath = path, TargetFolder = "INBOX" };
             var subjects = new List<string>();
             await processor.ProcessMBoxFile(job, BuildAccount(1), CancellationToken.None,
-                (msg, folder) => { subjects.Add(msg.Subject); return Task.FromResult(ImportResult.CreateSuccess()); });
+                (msg, folder) => { subjects.Add(msg.Subject ?? string.Empty); return Task.FromResult(ImportResult.CreateSuccess()); });
             Assert.Equal(3, subjects.Count);
             Assert.Equal(3, job.SuccessCount);
         }
@@ -135,7 +135,7 @@ public class MBoxStreamProcessorTests
             var job = new MBoxImportJob { FilePath = path, TargetFolder = "INBOX" };
             var subjects = new List<string>();
             await processor.ProcessMBoxFile(job, BuildAccount(1), CancellationToken.None,
-                (msg, folder) => { subjects.Add(msg.Subject); return Task.FromResult(ImportResult.CreateSuccess()); });
+                (msg, folder) => { subjects.Add(msg.Subject ?? string.Empty); return Task.FromResult(ImportResult.CreateSuccess()); });
             // At least one good email processed; malformed skipped.
             Assert.True(job.ProcessedEmails >= 1);
             Assert.True(job.SkippedMalformedCount >= 0); // MimeKit may parse garbage as a message

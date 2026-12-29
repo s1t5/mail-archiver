@@ -99,7 +99,7 @@ namespace MailArchiver.Tests.Services
 
             Assert.Equal(StoredSubject(subject), MailMatchKey.NormalizeSubject(subject));
             // And the raw value would not have matched the column.
-            Assert.NotEqual(StoredSubject(subject), subject);
+            Assert.NotEqual(subject, StoredSubject(subject));
         }
 
         [Fact]

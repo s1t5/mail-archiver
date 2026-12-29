@@ -114,9 +114,39 @@ namespace MailArchiver.Services.Providers.Imap
             var recoveredEmails = 0;
             var providerPlaceholderEmails = 0;
             var deletedEmails = 0;
-            var totalBytesDownloaded = 0L;
             var wasRateLimited = false;
             var timedOut = false;
+
+            // Shared by the folder loop and the retention phase: a cancel or timeout during
+            // retention must end the run the same way, otherwise LastSync advances while the
+            // retention pass never finished.
+            async Task HandleSyncCancelledAsync()
+            {
+                _logger.LogInformation("Sync job {JobId} for account {AccountName} has been cancelled", jobId, account.Name);
+                if (jobId != null)
+                {
+                    _syncJobService.CompleteJob(jobId, false, "Job was cancelled");
+                }
+            }
+
+            async Task HandleSyncTimeoutAsync()
+            {
+                _logger.LogWarning("Sync for account {AccountName} stopped at the configured sync timeout. " +
+                    "Preserving checkpoints for resume. LastSync will NOT be updated. " +
+                    "Processed: {Processed}, New: {New}, Failed: {Failed}, " +
+                    "Recovered: {Recovered}, Provider placeholders: {ProviderPlaceholders}, " +
+                    "Failed folders: {FailedFolders}, Missing folders: {MissingFolders}",
+                    account.Name, processedEmails, newEmails, failedEmails,
+                    recoveredEmails, providerPlaceholderEmails, failedFolders, missingFolders);
+
+                await client.DisconnectAsync(true);
+
+                if (jobId != null)
+                {
+                    _syncJobService.CompleteJobTimedOut(jobId,
+                        $"Sync timeout reached. Processed: {processedEmails}, New: {newEmails}. Sync will resume on the next run.");
+                }
+            }
 
             try
             {
@@ -144,11 +174,7 @@ namespace MailArchiver.Services.Providers.Imap
 
                     if (stopReason == SyncStopReason.Cancelled)
                     {
-                        _logger.LogInformation("Sync job {JobId} for account {AccountName} has been cancelled", jobId, account.Name);
-                        if (jobId != null)
-                        {
-                            _syncJobService.CompleteJob(jobId, false, "Job was cancelled");
-                        }
+                        await HandleSyncCancelledAsync();
                         return;
                     }
 
@@ -192,12 +218,7 @@ namespace MailArchiver.Services.Providers.Imap
                         // (it would advance LastSync and drop the checkpoints the resume needs).
                         if (folderResult.StopReason == SyncStopReason.Cancelled)
                         {
-                            _logger.LogInformation("Sync job {JobId} for account {AccountName} has been cancelled",
-                                jobId, account.Name);
-                            if (jobId != null)
-                            {
-                                _syncJobService.CompleteJob(jobId, false, "Job was cancelled");
-                            }
+                            await HandleSyncCancelledAsync();
                             return;
                         }
 
@@ -255,30 +276,13 @@ namespace MailArchiver.Services.Providers.Imap
                     // passes: running those would defeat the point of bounding the runtime. The
                     // checkpoints stay in place and LastSync is left alone, so the next scheduled
                     // run resumes where this one stopped.
-                    // Same counters as the completion line below. Without Failed the one number
-                    // that matters here is missing: a chunk that ended with failures is a chunk
-                    // whose resume watermark stopped moving, and that is not visible anywhere else.
-                    _logger.LogWarning("Sync for account {AccountName} stopped at the configured sync timeout. " +
-                        "Preserving checkpoints for resume. LastSync will NOT be updated. " +
-                        "Processed: {Processed}, New: {New}, Failed: {Failed}, " +
-                        "Recovered: {Recovered}, Provider placeholders: {ProviderPlaceholders}, " +
-                        "Failed folders: {FailedFolders}, Missing folders: {MissingFolders}",
-                        account.Name, processedEmails, newEmails, failedEmails,
-                        recoveredEmails, providerPlaceholderEmails, failedFolders, missingFolders);
-
-                    await client.DisconnectAsync(true);
-
-                    if (jobId != null)
-                    {
-                        _syncJobService.CompleteJobTimedOut(jobId,
-                            $"Sync timeout reached. Processed: {processedEmails}, New: {newEmails}. Sync will resume on the next run.");
-                    }
+                    await HandleSyncTimeoutAsync();
                     return;
                 }
 
                 if (account.DeleteAfterDays.HasValue && account.DeleteAfterDays.Value > 0)
                 {
-                    deletedEmails = await DeleteOldEmailsAsync(account, client, jobId);
+                    deletedEmails = await DeleteOldEmailsAsync(account, client, jobId, cancellationToken);
 
                     if (jobId != null)
                     {
@@ -286,6 +290,25 @@ namespace MailArchiver.Services.Providers.Imap
                         {
                             job.DeletedEmails = deletedEmails;
                         });
+                    }
+
+                    // The retention pass runs inside the same timeout budget as the folder
+                    // sync. Without this check the timeout only bounded the sync and the
+                    // retention could keep running for hours.
+                    var retentionStopReason = SyncInterruption.Evaluate(
+                        jobId != null ? _syncJobService.GetJob(jobId)?.Status : null,
+                        cancellationToken.IsCancellationRequested);
+
+                    if (retentionStopReason == SyncStopReason.Cancelled)
+                    {
+                        await HandleSyncCancelledAsync();
+                        return;
+                    }
+
+                    if (retentionStopReason == SyncStopReason.TimedOut)
+                    {
+                        await HandleSyncTimeoutAsync();
+                        return;
                     }
                 }
 
@@ -1386,10 +1409,18 @@ namespace MailArchiver.Services.Providers.Imap
         }
 
         /// <summary>
+        /// One message whose archive state is still to be checked. The batch query needs the
+        /// match only; the IDs are kept for the debug log so a skipped message can still be
+        /// identified without one log line per message at information level.
+        /// </summary>
+        private sealed record PendingRetentionCheck(
+            UniqueId Uid, MessageIdMatch Match, string DisplayMessageId, string RawMessageId);
+
+        /// <summary>
         /// Deletes old emails from the IMAP mailbox based on the account's retention policy.
         /// Only deletes emails that are already archived locally.
         /// </summary>
-        private async Task<int> DeleteOldEmailsAsync(MailAccount account, ImapClient client, string? jobId = null)
+        private async Task<int> DeleteOldEmailsAsync(MailAccount account, ImapClient client, string? jobId = null, CancellationToken cancellationToken = default)
         {
             if (!account.DeleteAfterDays.HasValue || account.DeleteAfterDays.Value <= 0)
             {
@@ -1397,7 +1428,22 @@ namespace MailArchiver.Services.Providers.Imap
             }
 
             var deletedCount = 0;
+            var skippedNotArchivedTotal = 0;
             var cutoffDate = DateTime.UtcNow.AddDays(-account.DeleteAfterDays.Value);
+
+            bool ShouldStopRetention()
+            {
+                var stopReason = SyncInterruption.Evaluate(
+                    jobId != null ? _syncJobService.GetJob(jobId)?.Status : null,
+                    cancellationToken.IsCancellationRequested);
+
+                if (stopReason == SyncStopReason.None)
+                    return false;
+
+                _logger.LogWarning("Retention for account {AccountName} stopped ({Reason}). {Deleted} email(s) deleted so far. The next run continues.",
+                    account.Name, stopReason, deletedCount);
+                return true;
+            }
 
             _logger.LogInformation("Starting deletion of emails older than {Days} days (before {CutoffDate}) for account {AccountName}",
                 account.DeleteAfterDays.Value, cutoffDate, account.Name);
@@ -1408,6 +1454,9 @@ namespace MailArchiver.Services.Providers.Imap
 
                 foreach (var folder in allFolders)
                 {
+                    if (ShouldStopRetention())
+                        return deletedCount;
+
                     if (folder == null || string.IsNullOrEmpty(folder.FullName) ||
                         folder.Attributes.HasFlag(FolderAttributes.NonExistent) ||
                         folder.Attributes.HasFlag(FolderAttributes.NoSelect))
@@ -1459,14 +1508,19 @@ namespace MailArchiver.Services.Providers.Imap
 
                         var batchSize = _batchOptions.BatchSize;
                         var folderRefusedCount = 0;
+                        var skippedNotArchivedCount = 0;
 
                         for (int i = 0; i < uids.Count; i += batchSize)
                         {
+                            if (ShouldStopRetention())
+                                return deletedCount;
+
                             var batch = uids.Skip(i).Take(batchSize).ToList();
 
                             var messageSummaries = await folder.FetchAsync(batch, MessageSummaryItems.UniqueId | MessageSummaryItems.Headers | MessageSummaryItems.InternalDate | MessageSummaryItems.Envelope);
 
                             var uidsToDelete = new List<UniqueId>();
+                            var pendingChecks = new List<PendingRetentionCheck>();
 
                             foreach (var summary in messageSummaries)
                             {
@@ -1503,7 +1557,7 @@ namespace MailArchiver.Services.Providers.Imap
 
                                 var rawMessageId = summary.Envelope?.MessageId;
                                 if (string.IsNullOrEmpty(rawMessageId))
-                                    rawMessageId = summary.Headers["Message-ID"];
+                                    rawMessageId = summary.Headers?["Message-ID"] ?? string.Empty;
 
                                 _logger.LogDebug("Raw Message-ID from IMAP: {RawMessageId}", rawMessageId ?? "NULL");
 
@@ -1537,19 +1591,45 @@ namespace MailArchiver.Services.Providers.Imap
                                         rawMessageId, normalizedMessageId);
                                 }
 
-                                var isArchived = await _context.ArchivedEmails
-                                    .AnyAsync(e => e.MailAccountId == account.Id && candidateMessageIds.Contains(e.MessageId));
+                                // Subject and date must match too, otherwise a mail with a
+                                // reused Message-ID is deleted without being archived (#622).
+                                var envelopeDate = summary.Envelope?.Date;
+                                var archivedMatch = new MessageIdMatch(
+                                    candidateMessageIds,
+                                    isHeaderMessageId: !string.IsNullOrEmpty(rawMessageId),
+                                    summary.Envelope?.Subject,
+                                    envelopeDate.HasValue ? _dateTimeHelper.ConvertToDisplayTimeZone(envelopeDate.Value) : null);
 
-                                if (isArchived)
+                                pendingChecks.Add(new PendingRetentionCheck(
+                                    summary.UniqueId,
+                                    archivedMatch,
+                                    candidateMessageIds[0],
+                                    rawMessageId ?? "NULL"));
+                            }
+
+                            // One query for the whole batch instead of one per message. The
+                            // per-message form scanned the account's archive for every mail,
+                            // which turned a large folder into hours of retention work.
+                            var archivedIndexes = await DeletionGate.GetArchivedMatchIndexesAsync(
+                                _context.ArchivedEmails,
+                                account.Id,
+                                pendingChecks.Select(p => p.Match).ToList(),
+                                cancellationToken);
+
+                            for (var index = 0; index < pendingChecks.Count; index++)
+                            {
+                                var entry = pendingChecks[index];
+                                if (archivedIndexes.Contains(index))
                                 {
-                                    uidsToDelete.Add(summary.UniqueId);
+                                    uidsToDelete.Add(entry.Uid);
                                     _logger.LogDebug("Marking email with Message-ID {MessageId} for deletion from folder {FolderName}",
-                                        candidateMessageIds[0], folder.FullName);
+                                        entry.DisplayMessageId, folder.FullName);
                                 }
                                 else
                                 {
-                                    _logger.LogInformation("Skipping deletion of email with Message-ID {MessageId} (raw: {RawMessageId}) from folder {FolderName} (not archived). Account ID: {AccountId}",
-                                        candidateMessageIds[0], rawMessageId ?? "NULL", folder.FullName, account.Id);
+                                    skippedNotArchivedCount++;
+                                    _logger.LogDebug("Skipping deletion of email with Message-ID {MessageId} (raw: {RawMessageId}) from folder {FolderName} (not archived). Account ID: {AccountId}",
+                                        entry.DisplayMessageId, entry.RawMessageId, folder.FullName, account.Id);
                                 }
                             }
 
@@ -1597,16 +1677,19 @@ namespace MailArchiver.Services.Providers.Imap
                                     }
                                 }
                             }
-                            else
-                            {
-                                _logger.LogInformation("No archived emails to delete in current batch from folder {FolderName} for account {AccountName}",
-                                    folder.FullName, account.Name);
-                            }
+                            // The per-folder summary below replaces the per-batch line.
 
                             if (i + batchSize < uids.Count && _batchOptions.PauseBetweenBatchesMs > 0)
                             {
                                 await Task.Delay(_batchOptions.PauseBetweenBatchesMs);
                             }
+                        }
+
+                        if (skippedNotArchivedCount > 0)
+                        {
+                            skippedNotArchivedTotal += skippedNotArchivedCount;
+                            _logger.LogInformation("{Count} email(s) in folder {FolderName} were not deleted because they are not archived. Account ID: {AccountId}",
+                                skippedNotArchivedCount, folder.FullName, account.Id);
                         }
 
                         if (folderRefusedCount > 0)
@@ -1628,8 +1711,8 @@ namespace MailArchiver.Services.Providers.Imap
                     account.Name, ex.Message);
             }
 
-            _logger.LogInformation("Completed deletion process for account {AccountName}. Deleted {Count} emails",
-                account.Name, deletedCount);
+            _logger.LogInformation("Completed deletion process for account {AccountName}. Deleted {Count} emails, skipped {Skipped} not-archived emails",
+                account.Name, deletedCount, skippedNotArchivedTotal);
 
             if (deletedCount > 0)
             {

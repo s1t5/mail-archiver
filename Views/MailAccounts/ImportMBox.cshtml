@@ -57,17 +57,13 @@
 
                     <div class="col-md-6 mb-3">
                         <label asp-for="TargetFolder" class="form-label">@Localizer["TargetFolder"]</label>
-                        <!-- Dropdown für IMAP/M365 Konten -->
-                        <select asp-for="TargetFolder" class="form-select" id="folderSelect">
-                            <option value="">@Localizer["PlaceholderSelectAccountFirst"]</option>
-                            <option value="INBOX">INBOX</option>
-                        </select>
-                        <!-- Freitextfeld für IMPORT-Konten (mit Autovervollständigung) -->
-                        <input type="text" asp-for="TargetFolder" class="form-control" id="folderInput" 
-                               placeholder="@Localizer["EnterFolderName"]" list="folderList" style="display: none;" />
+                        <!-- Freitextfeld mit Autovervollständigung für alle Account-Typen:
+                             vorhandenen Ordner wählen oder neuen Namen tippen. -->
+                        <input type="text" asp-for="TargetFolder" class="form-control" id="folderInput"
+                               placeholder="@Localizer["EnterFolderName"]" list="folderList" autocomplete="off" />
                         <datalist id="folderList"></datalist>
                         <div class="form-text" id="folderHelpText">
-                            @Localizer["PlaceholderSelectAccountFirst"]
+                            @Localizer["EnterFolderNameOrSelect"]
                         </div>
                         <span asp-validation-for="TargetFolder" class="text-danger"></span>
                     </div>
@@ -118,19 +114,8 @@
     }
     <script>
         $(document).ready(function () {
-            // AccountProviders dictionary from server
-            const accountProviders = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.AccountProviders));
-            
-            // Provider type constant for IMPORT
-            const PROVIDER_IMPORT = 2; // ProviderType.IMPORT enum value
-            
             // Localized strings (properly JavaScript-encoded)
             const loc = {
-                placeholderSelectAccountFirst: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["PlaceholderSelectAccountFirst"].Value)),
-                placeholderSelectFolder: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["PlaceholderSelectFolder"].Value)),
-                loadingFolders: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["LoadingFolders"].Value)),
-                errorLoadingFolders: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["ErrorLoadingFolders"].Value)),
-                enterFolderNameOrSelect: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["EnterFolderNameOrSelect"].Value)),
                 fileSizeExceedsMax: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(string.Format(Localizer["FileSizeExceedsMax"], Model.MaxFileSizeFormatted))),
                 startingImport: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["StartingImport"].Value)),
                 uploadInProgress: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["UploadInProgress"].Value))
@@ -176,98 +161,44 @@
             $('#accountSelect').change(function () {
                 const accountId = parseInt($(this).val());
                 updateSubmitButton();
-                
+
                 if (accountId) {
-                    // Check if this is an IMPORT account
-                    const isImportAccount = accountProviders[accountId] === PROVIDER_IMPORT;
-                    
-                    if (isImportAccount) {
-                        // IMPORT account: Show text input with autocomplete
-                        $('#folderSelect').hide().prop('disabled', true);
-                        $('#folderInput').show().prop('disabled', false);
-                        $('#folderHelpText').text(loc.enterFolderNameOrSelect);
-                        
-                        // Load existing folders for autocomplete
-                        $.ajax({
-                            url: '@Url.Action("GetFolders", "MailAccounts")',
-                            data: { accountId: accountId },
-                            type: 'GET',
-                            dataType: 'json',
-                            success: function (data) {
-                                let options = '';
-                                $.each(data, function (index, folderName) {
-                                    options += '<option value="' + folderName + '">';
-                                });
-                                $('#folderList').html(options);
-                                
-                                // Pre-fill with INBOX if empty
-                                if (!$('#folderInput').val()) {
-                                    $('#folderInput').val('INBOX');
-                                }
-                                updateSubmitButton();
-                            },
-                            error: function () {
-                                // On error, just keep INBOX as default
-                                $('#folderList').html('<option value="INBOX">');
-                                if (!$('#folderInput').val()) {
-                                    $('#folderInput').val('INBOX');
-                                }
-                                updateSubmitButton();
+                    // Load existing folders as autocomplete suggestions. The field stays
+                    // free-text, so a folder that does not exist yet can simply be typed.
+                    $.ajax({
+                        url: '@Url.Action("GetFolders", "MailAccounts")',
+                        data: { accountId: accountId },
+                        type: 'GET',
+                        dataType: 'json',
+                        success: function (data) {
+                            let options = '';
+                            $.each(data, function (index, folderName) {
+                                options += '<option value="' + folderName + '">';
+                            });
+                            $('#folderList').html(options);
+
+                            // Pre-fill with INBOX if empty
+                            if (!$('#folderInput').val()) {
+                                $('#folderInput').val('INBOX');
                             }
-                        });
-                    } else {
-                        // IMAP/M365 account: Show dropdown
-                        $('#folderInput').hide().prop('disabled', true);
-                        $('#folderSelect').show().prop('disabled', false);
-                        $('#folderHelpText').text(loc.placeholderSelectAccountFirst);
-                        $('#folderSelect').html('<option>' + loc.loadingFolders + '</option>');
-                        
-                        $.ajax({
-                            url: '@Url.Action("GetFolders", "MailAccounts")',
-                            data: { accountId: accountId },
-                            type: 'GET',
-                            dataType: 'json',
-                            success: function (data) {
-                                let options = '<option value="">' + loc.placeholderSelectFolder + '</option>';
-                                let inboxFound = false;
-                                
-                                $.each(data, function (index, folderName) {
-                                    options += '<option value="' + folderName + '">' + folderName + '</option>';
-                                    if (folderName.toUpperCase() === 'INBOX') {
-                                        inboxFound = true;
-                                    }
-                                });
-                                
-                                $('#folderSelect').html(options);
-                                
-                                if (inboxFound) {
-                                    $("#folderSelect option").filter(function () {
-                                        return this.value.toUpperCase() === 'INBOX';
-                                    }).prop('selected', true);
-                                }
-                                
-                                updateSubmitButton();
-                            },
-                            error: function () {
-                                $('#folderSelect').html('<option value="">' + loc.errorLoadingFolders + '</option><option value="INBOX">INBOX</option>');
+                            updateSubmitButton();
+                        },
+                        error: function () {
+                            // On error, just keep INBOX as default
+                            $('#folderList').html('<option value="INBOX">');
+                            if (!$('#folderInput').val()) {
+                                $('#folderInput').val('INBOX');
                             }
-                        });
-                    }
+                            updateSubmitButton();
+                        }
+                    });
                 } else {
-                    // No account selected - reset both inputs
-                    $('#folderSelect').html('<option value="">' + loc.placeholderSelectAccountFirst + '</option>');
-                    $('#folderInput').val('').hide();
-                    $('#folderSelect').show();
-                    $('#folderHelpText').text(loc.placeholderSelectAccountFirst);
+                    // No account selected - clear the suggestions
+                    $('#folderList').empty();
                 }
             });
 
-            // Folder selection change handler
-            $('#folderSelect').change(function() {
-                updateSubmitButton();
-            });
-
-            // Folder input change handler (for IMPORT accounts)
+            // Folder input change handler
             $('#folderInput').on('input', function() {
                 updateSubmitButton();
             });
@@ -275,12 +206,9 @@
             function updateSubmitButton() {
                 const hasFile = $('#mboxFileInput')[0].files.length > 0;
                 const hasAccount = $('#accountSelect').val() !== '';
-                
-                // Check which input is visible and get folder value
-                const isImportAccount = $('#folderInput').is(':visible');
-                const folderValue = isImportAccount ? $('#folderInput').val() : $('#folderSelect').val();
+                const folderValue = $('#folderInput').val();
                 const hasFolder = folderValue && folderValue.trim() !== '';
-                
+
                 $('#submitBtn').prop('disabled', !(hasFile && hasAccount && hasFolder));
             }
 
@@ -293,11 +221,6 @@
 
             // Form submission handler with progress indication
             $('#mboxImportForm').on('submit', function(e) {
-                // Sync folder input to hidden field for IMPORT accounts
-                if ($('#folderInput').is(':visible')) {
-                    $('#folderSelect').val($('#folderInput').val());
-                }
-                
                 const submitBtn = $('#submitBtn');
                 submitBtn.html('<i class="bi bi-hourglass-split me-2"></i>' + loc.startingImport);
                 submitBtn.prop('disabled', true);

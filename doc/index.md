@@ -132,6 +132,15 @@ Set it up once, keep every message, and find it again years later.
 
     [:octicons-arrow-right-24: Read](Import-EML-MBox.md)
 
+-   :material-inbox:{ .lg .middle } __SMTP ingest__
+
+    ---
+
+    Let an upstream MTA push mail to a built-in SMTP listener and map recipients
+    to existing or auto-provisioned accounts.
+
+    [:octicons-arrow-right-24: Read](SmtpIngest.md)
+
 -   :material-timer-sand:{ .lg .middle } __Rate limit handling__
 
     ---

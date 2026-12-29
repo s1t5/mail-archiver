@@ -27,6 +27,8 @@ namespace MailArchiver.Data
         public DbSet<ApiKey> ApiKeys { get; set; }
         public DbSet<AuditExportJob> AuditExportJobs { get; set; }
         public DbSet<DashboardStatsCache> DashboardStatsCaches { get; set; }
+        public DbSet<SmtpRecipientMapping> SmtpRecipientMappings { get; set; }
+        public DbSet<SmtpDelivery> SmtpDeliveries { get; set; }
 
         /// <summary>
         /// Used by design-time and unit tests that construct the context without a configured
@@ -331,6 +333,11 @@ namespace MailArchiver.Data
             var credentialConverter = new ValueConverter<string?, string?>(
                 value => credentialProtector.Protect(value),
                 value => credentialProtector.Unprotect(value));
+            // MailcowInstance.ApiKey is a required string, so it needs a converter whose
+            // model type is non-nullable as well.
+            var requiredCredentialConverter = new ValueConverter<string, string>(
+                value => credentialProtector.Protect(value)!,
+                value => credentialProtector.Unprotect(value)!);
             var credentialComparer = new ValueComparer<string?>(
                 (left, right) => left == right,
                 value => value == null ? 0 : value.GetHashCode(),
@@ -338,7 +345,7 @@ namespace MailArchiver.Data
 
             var mailAccountBuilder = modelBuilder.Entity<MailAccount>();
             modelBuilder.Entity<MailcowInstance>().HasIndex(x => x.ApiUrl).IsUnique();
-            modelBuilder.Entity<MailcowInstance>().Property(x => x.ApiKey).HasConversion(credentialConverter);
+            modelBuilder.Entity<MailcowInstance>().Property(x => x.ApiKey).HasConversion(requiredCredentialConverter);
             modelBuilder.Entity<MailcowMailbox>().HasIndex(x => new { x.InstanceId, x.EmailAddress }).IsUnique();
             modelBuilder.Entity<MailcowMailbox>().HasOne(x => x.Instance).WithMany()
                 .HasForeignKey(x => x.InstanceId).OnDelete(DeleteBehavior.Restrict);
@@ -374,6 +381,11 @@ namespace MailArchiver.Data
                 
             modelBuilder.Entity<AccessLog>()
                 .Property(a => a.SearchParameters)
+                .HasColumnType("text")
+                .IsRequired(false);
+
+            modelBuilder.Entity<AccessLog>()
+                .Property(a => a.DeletionReason)
                 .HasColumnType("text")
                 .IsRequired(false);
                 
@@ -683,6 +695,44 @@ namespace MailArchiver.Data
             modelBuilder.Entity<AuditExportJob>()
                 .HasIndex(j => j.Status)
                 .HasDatabaseName("IX_AuditExportJobs_Status");
+
+            // SMTP ingest recipient mappings and delivery log
+            modelBuilder.Entity<SmtpRecipientMapping>()
+                .Property(m => m.Kind)
+                .HasConversion<string>()
+                .HasMaxLength(20);
+
+            modelBuilder.Entity<SmtpRecipientMapping>()
+                .HasIndex(m => m.Pattern)
+                .IsUnique()
+                .HasDatabaseName("IX_SmtpRecipientMappings_Pattern");
+
+            modelBuilder.Entity<SmtpRecipientMapping>()
+                .HasOne(m => m.MailAccount)
+                .WithMany()
+                .HasForeignKey(m => m.MailAccountId)
+                .OnDelete(DeleteBehavior.SetNull);
+
+            modelBuilder.Entity<SmtpRecipientMapping>()
+                .HasOne(m => m.OwnerUser)
+                .WithMany()
+                .HasForeignKey(m => m.OwnerUserId)
+                .OnDelete(DeleteBehavior.SetNull);
+
+            modelBuilder.Entity<SmtpDelivery>()
+                .Property(d => d.Result)
+                .HasConversion<string>()
+                .HasMaxLength(20);
+
+            modelBuilder.Entity<SmtpDelivery>()
+                .HasIndex(d => d.ReceivedAt)
+                .HasDatabaseName("IX_SmtpDeliveries_ReceivedAt");
+
+            modelBuilder.Entity<SmtpDelivery>()
+                .HasOne<MailAccount>()
+                .WithMany()
+                .HasForeignKey(d => d.MailAccountId)
+                .OnDelete(DeleteBehavior.SetNull);
         }
     }
 }

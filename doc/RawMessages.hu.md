@@ -1,92 +1,97 @@
-# 📧 Eredeti üzenetek tárolása {#original-message-storage}
+# 📧 Original Message Storage {#original-message-storage}
 
 [← Vissza a dokumentáció indexéhez](index.md)
 
-## 📋 Áttekintés {#overview}
+## 📋 Overview {#overview}
 
-Alapértelmezés szerint az archívum az e-mail **értelmezett részeit** tárolja: fejléceket, szöveges és HTML testadatokat, valamint csatolmányokat. Egy exportált `.eml` ebből a mezőkből épül fel újra.
+Alapértelmezés szerint az archívum az e-mail **解析ített részeit** tárolja: fejléceket, szöveges és HTML törzsszövegeket, valamint csatolmányokat. Egy exportált `.eml` ezekből a mezőkből épül fel újra.
 
-Ez elegendő egy e-mail elolvasásához, de nem teszi lehetővé az üzenet pontos visszaállítását **így, ahogy megérkezett**. A továbbítási kódolások (transfer encodings), a MIME határértékek (MIME boundaries) és a fejlécösszeomlás (header folding) eltérnek az eredetitől, így az újraépített üzenet már nem igazolja a DKIM aláírását, a spamszűrők pedig másképpen értékelik.
+Ez elegendő egy e-mail elolvasásához, de nem jelenti a **fogadott** üzenetet. Az átviteli kódolások (transfer encodings), a MIME határértékek (boundaries) és a fejléc-összehajtások (header folding) eltérhetnek az eredetitől, így az újraépített üzenet már nem igazolja a DKIM aláírását, a spamszűrők pedig másképp értékelik.
 
-Az eredeti üzenetek tárolása esetén az archívum az egész üzenetet is megőrzi a megérkezés pillanatában, az értelmezett mezők mellett. A tárolt eredeti üzenet az, amit az archívum bizonyítani tud, hogy átfutott.
+Ha az eredeti üzenet tárolása engedélyezve van, az archívum a teljes üzenetet megőrzi úgy, ahogy az megérkezett, a解析ített mezők mellett. A tárolt eredeti üzenet az, amit az archívum bizonyítani tud, hogy ténylegesen kézbesítve érkezett.
 
-| | Csak értelmezett mezők | Eredeti üzenet tárolásával |
+| | Csak解析ített mezők | Eredeti üzenet tárolásával |
 | --- | --- | --- |
-| Fejléc, test, csatolmányok | ✅ | ✅ |
-| Pontos byte-szintű üzenet | ❌ | ✅ |
-| DKIM aláírás ellenőrzése | ❌ | ✅ |
-| Nyomozati célú felhasználás (bíróság, audit) | korlátozott | ✅ |
+| Fejléc, törzsszöveg, csatolmányok | ✅ | ✅ |
+| Byte-exact üzenet | ❌ | ✅ |
+| DKIM aláírás igazolható | ❌ | ✅ |
+| Forensikai célú használat (bíróság, audit) | korlátozott | ✅ |
 
 ## 🎯 Hol érhető el az eredeti üzenet {#where-the-original-is-served}
 
-Tárolás után az eredeti üzenet minden olyan helyen visszatér, ahol teljes üzenetre van szükség:
+Tárolás után az eredeti üzenet minden olyan helyen visszatérül, ahol teljes üzenet várható:
 
 | Hely | Mi történik |
 | --- | --- |
-| **Export EML** gomb az e-mail részletein | Az eredeti üzenetet szolgálja ki, ha az létezik; ha nem, visszavált a rekonstrukcióra az olyan e-mailek esetén, amelyeknél nem tároltunk eredetit. |
-| **Restore to a mailbox** | Az eredeti üzenetet illeszti hozzá, ha az létezik; ha nem, visszavált a rekonstrukcióra az olyan e-mailek esetén, amelyeknél nem tároltunk eredetit. |
+| **Export EML** gomb az e-mail részleteな oldalán | Ha van tárolt eredeti üzenet, azt szolgálja ki, különben visszamenőleg az rekonstrukciót használja az olyan archivált e-maileknél, amelyeknél nincs eredeti üzenet. |
+| **Restore to a mailbox** | Ha van tárolt eredeti üzenet, azt illeszti hozzá, különben visszamenőleg a rekonstrukciót használja az olyan archivált e-maileknél, amelyeknél nincs eredeti üzenet. |
 | `GET /api/v1/emails/{id}/raw` | REST API letöltés, lásd a [REST API guide](API.md#download-original-message) dokumentációt. |
-| `get_email_raw` | MCP tool, lásd a [MCP guide](MCP.md#get_email_raw) dokumentációt. |
+| `get_email_raw` | MCP eszköz, lásd a [MCP guide](MCP.md#get_email_raw) dokumentációt. |
 
-A válasz jelzi, melyik formátumot kaptad, így a hívó a byte-ok vizsgálata nélkül is meg tudja különböztetni a valódi eredetit a rekonstruált üzenettől:
+A válasz jelzi, milyen formát kaptál meg, így a hívó a byte-ok vizsgálata nélkül is megkülönbítheti az igazi eredetit a rekonstruált üzenettől:
 
 | Jel (Signal) | Jelentés |
 | --- | --- |
-| `X-Raw-Message-Source: imap` | Pontos másolat az IMAP szerverről (`BODY[]` úgy, ahogy érkezett). |
+| `X-Raw-Message-Source: imap` | Pontos másolat az IMAP szerverről (`BODY[]` úgy, ahogy megérkezett). |
 | `X-Raw-Message-Source: graph` | Pontos másolat, a MIME tartalom, amit az Exchange visszaküldött. |
 | `X-Raw-Message-Source: eml-file` | Pontos másolat, az importált `.eml` fájl tartalma. |
-| `X-Raw-Message-Source: serialized` | Felértékelt (parsed) üzenet, amelyből újra felépítették a formátumot. Azonos, kivéve, hogy a sorvégek CRLF-ek (MBox import, IMAP recovery fetch). |
-| `X-Raw-Message-Sha256` | A tárolt eredeti üzenet SHA-256 összegét jelzi. |
-| `X-Raw-Message-Reconstructed: true` | Nincs tárolt eredeti; az üzenet újraépült. Nincs ellenőrző összeg (checksum) fejléc. |
-| `X-Raw-Message-Storage` | A backend, ahonnan az eredeti üzenetet beolvasta (`postgres` vagy `filesystem`). |
+| `X-Raw-Message-Source: smtp` | Pontos másolat az SMTP `DATA` byte-okból, amelyeket a [SMTP ingest](SmtpIngest.md) futó tartomány fogadott fel. |
+| `X-Raw-Message-Source: serialized` | Parsolt üzenet, amelyből újra kiírták. Azonos, kivéve, hogy a sorvégek CRLF-ek (MBox import, IMAP recovery fetch). |
+| `X-Raw-Message-Sha256` | A tárolt eredeti üzenet SHA-256 értéke. |
+| `X-Raw-Message-Reconstructed: true` | Nincs tárolt eredeti üzenet; az üzenetet újraépítették. Nincs ellenőrző összeg (checksum) fejléc. |
+| `X-Raw-Message-Storage` | Backend, amiből az eredeti üzenetet beolvasta (`postgres` vagy `filesystem`). |
 
-A fájlnév is azt mondja: `email-{id}-original-...eml` a tárolt eredeti üzenethez, `email-{id}-...eml` a rekonstrukcióhoz.
+A fájlnév is jelzi ezt: `email-{id}-original-...eml` a tárolt eredeti üzenethez, `email-{id}-...eml` a rekonstrukcióhoz.
 
-Ha a tárolt eredeti üzenet **ellenőrző összegének (checksum) nem felel meg**, az exportálás és a visszaállítás (restore) hibaüzenettel elutasításra kerül. Ha a rekonstruált üzenetet adná vissza helyette, az elfedné azt, hogy az archivált példány módosítva lett volna, ami éppen az, amit egy archívumnak soha nem szabad tennie.
+Ha a tárolt eredeti üzeset **nem felel meg az ellenőrző összegnek (checksum failure)**, az exportálást és a visszaállítást hibaüzenettel visszautasítják. Ha a rekonstruált üzenetet adnák vissza helyette, az elfedné azt, hogy a leltári másolat módosult, ami pontosan olyan, amit egy archiválásnak soha nem szabad tennie.
 
-A visszaállítás (restore) beolvassa a tárolt eredetit, és a szolgáltató kliなján keresztül illeszti hozzá, így a mailbox kapja meg az eredeti fejléceket és a MIME szerkezetet. IMAP esetén a kliens az üzenetet újra serializálja, így a hálózat feletti pontos byte-áramlás nem garantált. Microsoft 365 esetén az archivált byte-ok változatlanul továbbjutnak, mivel a Graph elfogadja az üzenetet MIME formátumban. Magát az archivált példányt soha nem módosítjuk.
+A visszaállítás beolvassa a tárolt eredeti üzenetet, majd a szolgáltató kliense keresztül illeszti hozzá, így a posta látça (mailbox) megkapja az eredeti fejléceket és a MIME struktúrát. IMAP esetén a kliens az üzenetet újra serializálja, így a hálózat feletti pontos byte-folyamat nem garantált. Microsoft 365 esetén az archivált byte-ok változatlanul travels, mivel a Graph elfogadja az üzenetet MIME formátumban. Magát a leltári másolatot soha nem módosítjuk.
 
 ## ⚙️ Beállítások {#settings}
 
-Minden beállítás a `RawMessages` szekcióban található, vagy környezeti változóként, a `RawMessages__` prefixszel ellátva.
+Minden beállítás a `RawMessages` szekcióban vagy környezeti változóként található meg a `RawMessages__` előtaggal.
 
 | Beállítás | Alapértelmezett | Leírás |
 | --- | --- | --- |
-| `RawMessages:Enabled` | `false` | Minden új módon archivált e-mail eredeti üzenetét tárolja. Azon e-maileknek, amelyeket a beállítás engedélyezése előtt archiváltak, nincs eredeti üzenetük. |
-| `RawMessages:MaxMessageSizeMb` | `50` | E nagyobb üzenetek az eredeti üzenet nélkül kerülnek archiválásba. `0` = nincs limit. |
-| `RawMessages:IncludeGraph` | `true` | Microsoft 365 (Graph) fiókok esetén is tárolja az eredeti üzenetet. Ez üzenetenként egy plusz Graph kérést igényel, ami a korlátozási (throttling) keretbe számít. |
-| `RawMessages:Storage` | `postgres` | Ahol az üzenetбайtokat tárolja: `postgres` (az adatbázisban) vagy `filesystem` (gzip fájl az archiv mellett). Lásd: [Storage backend](#storage-backend). |
-| `RawMessages:FileSystem:BasePath` | `RawMessages` | Az az irányítószáll, ahová az üzenetfájlokat írja, az alkalmazás tartalomgyökeréhez (content root) viszonyítva. A Dockerben ezt egy felszerelt (mounted) volument指áljon rá. |
-| `RawMessages:FileSystem:ShardDepth` | `2` | A két karakterből álló dizendirectory szintek száma, amelyre az e-mail azonosító kiterjed. A `2` 10 000 dizendirectory-t ad, a `0` pedig sík (flat) szerkezetet. Ez alacsonyon tartja a dizendirectory-onkénti fájlszámot a nagy archivok esetén. |
-| `RawMessages:FileSystem:VerifyChecksumOnRead` | `true` | Minden letöltéskor újra számolja a fájl SHA-256 értékét, és összevetíti az archiváláskor rögzített ellenőrző összeggel (checksum). Az egyezés hiány esetén a letöltés HTTP 500 hibával megszakad, ahelyett, hogy módosított byteokat szolgáltatna. |
+| `RawMessages:Enabled` | `false` | Minden új archivált e-mail eredeti üzenetét tárolja. Azon e-maileknek, amelyek az bekapcsolás előtt kerültek archiválásra, nincs eredeti üzenetük. |
+| `RawMessages:MaxMessageSizeMb` | `50` | Az ennél nagyobb üzenetek az eredeti üzenet nélkül kerülnek archiválásra. `0` = nincs limit. |
+| `RawMessages:IncludeGraph` | `true` | Microsoft 365 (Graph) fiókok esetén is tárolja az eredetit. Ez minden üzenetnél egy további Graph kérést igényel, amely a korlátozási (throttling) keretbe számít. |
+| `RawMessages:Storage` | `postgres` | Ahely, ahol az üzenet byte-jai tárolásra kerülnek: `postgres` (az adatbázisban) vagy `filesystem` (gzip fájl az archiv mellett). Lásd: [Storage backend](#storage-backend). |
+| `RawMessages:FileSystem:BasePath` | `RawMessages` | Az az elérési út, ahová az üzenetfájlokat írják, a alkalmazás tartalom gyökerehez (content root) viszonyítva. Ezt egy Dockerben csatlakoztatott (mounted) volumentől irányítsa. |
+| `RawMessages:FileSystem:ShardDepth` | `2` | A két karakterből álló mappaszintek száma, amelyre az e-mail id el van osztva. A `2` 10 000 mappát ad, a `0` pedig sík szerkezettel rendelkezik. Ez alacsony marad a mappánkénti fájlszámot a nagy archivok esetén. |
+| `RawMessages:FileSystem:VerifyChecksumOnRead` | `true` | Minden letöltéskor újrakalkulálja a fájl SHA-256 értékét, és összehasonlítja az archiváláskor rögzített ellenőrző összeggel (checksum). Az egyezés hiánya HTTP 500-as hibával szakítja meg a letöltést a módosított byte-ok szerverről történő továbbítása helyett. |
 
 ### Méretezés {#sizing}
 
-A tároló mérete körülbelül az egyes e-mailek méretének megfelel, a csatolt fájlok (gzip-komprimálva) együtt számítva. A csatolt fájlokat a tárolt eredeti üzeneten belül **nem** végződik deduplikáció, így egy nagy csatolt fájllal rendelkező e-mail kétszer kerül szükségessé: egyszer a deduplikált csatolt fájl tárolóban, egyszer pedig az eredeti üzeneten belül. A tervezésnél körülbelül **kétszeresére** számítsuk az eredeti üzenetek nélküli archiválás adatbázis méretét.
+A tárolás mérete körülbelül az egyes levelek méretének demultiplikálva (gy压缩 - gzip) megfelelő mérete mellett nő, a csatolásokkal együtt. A csatolások **nem** kerülnek deduplikálásra a tárolt eredeti üzeneten belül, így egy nagy csatolással rendelkező e-mail kétszer költséget visel egy csatolásért: egyszer a deduplikált csatolás-tárolóban, egyszer pedig az eredeti üzeneten belül. A tervezésnél körülbelül a **kétszeresének** kell számítani az olyan archiv adatbázis méretének, amely nem tartalmaz eredeti üzeneteket.
 
-A beállítás engedélyezése nem tölti visszafelé a meglévő e-maileket. Csak az új módon archivált e-mailek kapnak eredeti üzenetet.
+A beállítás engedélyezése nem tölti vissza a meglévő leveleket. Csak az új, archivált e-mailekhez készül el az eredeti üzenet.
 
-## 💾 Tárolási háttérের (Storage backend) {#storage-backend}
+## 💾 Tárolási háttér {#storage-backend}
 
-A `Storage` beállítás határozza meg, hol élnek a byteok. A **metadata sor mindig az adatbázisban marad**, függetlenül attól, hogy mely háttérrendszert konfigurált, és tartalmazza a SHA-256 értékét, a méretet, a felvételi forrást és (fájlok esetén) a relatív útvonalat. Ez a sor teszi lehetővé az archívum számára, hogy bizonyítsa, mit kell tartalmaznia egy tárolt üzenetnek.
+A `Storage` beállítás határozza meg, hogy a bytek hol élnek. A **metadata sor mindig az
+adatbázisban marad**, függetlenül attól, hogy mely háttér van konfigurálva, és tartalmazza a SHA-256 értéket, a méрtet, a felvételi forrást és (fájlok esetén) a relatív utat. Ez a sor teszi lehetővé a bhith, hogy a tárolt üzenet tartalma igazolható legyen.
 
 ### postgres (alapértelmezett) {#postgres-default}
 
 A tömörített üzenet a `mail_archiver."RawMessages"` `Content` oszlopában található.
-Ez az a viselkedés, amely az archívumról mindig isთვის jellemzett, és nem igényel extra tárhelyet.
+Ez az a viselkedés, amely az archiválásról mindig is ismert, és nem igényel extra tárhelyet.
 
-Ezt akkor válaszd, ha az adatbázis már a mentési egységed, és szeretnél egyetlen dolgot menteni és visszaállítani.
+Ezt akkor válaszd, ha az adatbázis már a mentési egységed, és egyetlen dolgot akarsz menteni és visszaállítani.
 
 ### filesystem {#filesystem}
 
-Az üzenet a `{BasePath}/{xx}/{yy}/{id}.eml.gz` helyre kerül írásra, ahol a `xx`/`yy` az e-mail azonosítóból származik. Az adatbázis sor csak a metaadatokat őrzi.
+Az üzenet a `{BasePath}/{xx}/{yy}/{id}.eml.gz` helyre kerül, ahol a `xx`/`yy` az e-mail azonosítóból származik.
+Az adatbázis sor csak a metadatokat őrzi.
 
-Ezt akkor válaszd, ha az archívum olyan nagy, hogy az eredeti fájlok dominálnák az adatbázis méretét, vagy ha a message fájlokat olcsóbb vagy külön tárolóra szeretnéd helyezni.
+Ezt akkor válaszd, ha az archiválás elég nagy ahhoz, hogy az eredeti fájlok dominálják az adatbázis méretét, vagy ha a üzenetfájlokat olcsóbb vagy külön tárolóra szeretnéd helyezni.
 
-!!! danger "Volume csatolása Dockerben"
-    A gyári `BasePath` (`RawMessages`) a konténer **belül** a `/app/RawMessages` helyre oldódik ki. Bind mount nélkül ez a dizájni a konténer írható rétegéhez tartozik, így minden újra létrehozott konténer – beleértve a `docker compose down && docker compose up -d` parancsot, egy image frissítést vagy egy ideiglenes réteggel rendelkező host újraindítást – magával viszi az összes tárolt eredetit, miközben az adatbázis sorok túlélnek.
+!!! danger "Volume mountolása Dockerben"
+    A gyelmezetes `BasePath` (`RawMessages`) a konténer **belsejében** a `/app/RawMessages` helyre oldódik ki.
+    A bind mount nélkül ez a directory a konténer írható rétegéhez tartozik, így minden újrakreált konténer - beleértve a `docker compose down && docker compose
+    up -d` parancsot, egy kép frissítést, vagy egy host újraindítást egy ideiglenes réteggel - elviszi magával minden tárolt eredeti fájlt, miközben az adatbázis sorok megmaradnak.
 
-    Mindig csatold a dizájnt a hosthoz, ha a filesystem háttérrendszert használod:
+    Mindig mountold a directory-t a hostra, ha a filesystem háttért를 használod:
 
     ```yaml
     services:
@@ -95,13 +100,15 @@ Ezt akkor válaszd, ha az archívum olyan nagy, hogy az eredeti fájlok dominál
           - ./raw-messages:/app/RawMessages
     ```
 
-    A host útvonalat (itt `./raw-messages`) kell mentened. A konténer útvonalnak meg kell egyeznie a `RawMessages:FileSystem:BasePath` értékkel, vagy állítsd be a `RawMessages:FileSystem:BasePath` értéket a választott csatolási pontra. Ha mozgatod a csatolást, a `BasePath` értéket úgy hagyd, hogy arra mutasson: a tárolt `StoragePath` értékek relatívak, így továbbra is feloldhatóak.
+    A host útvonalat (itt `./raw-messages`) kell mentened. A konténer útvonalnak meg kell egyeznie a `RawMessages:FileSystem:BasePath` értékkel, vagy állítsd a `RawMessages:FileSystem:BasePath` értéket a választott
+    mount pontra. Ha mozgatod a mountot, ügyelj rá, hogy a `BasePath` továbbra is erre mutasson: a tárolt `StoragePath` értékek relatívak, így továbbra is oldódni fognak ki.
 
-### Háttérrendszer váltása {#switching-backends}
+### Háttér mód váltása {#switching-backends}
 
-Az olvasási műveletek a soronként rögzített tárolási helyet követik, nem pedig a konfigurált beállítást. Miután megváltoztattad a `Storage` értékét, a korábban archivált üzenetek továbbra is letölthetők maradnak attól a helyről, ahol vannak. A beállítás csak az **új** archivált levelekre hatással van.
+Az olvasási műveletek a minden egyes sorban rögzített tárolás szerint működnek, nem pedig a konfigurált beállítás szerint. Miután megváltoztattad a `Storage` értéket, a korábban archivált üzenetek továbbra is letölthetőek maradnak onnan, ahol vannak. A beállítás csak az **új** archivált levelekre vonatkozik.
 
-Ahhoz, hogy a már tárolt elemeket átmozgasd, futtasd a tárolási migrációt. A teljes referenciáért lásd a [CLI parancsokat](CLI.md#moving-stored-original-messages):
+A már tárolt adatok mozgatásához futtasd a tárolási migrációt. Nézd meg a
+[CLI parancsokat](CLI.md#moving-stored-original-messages) a teljes referenciához:
 
 ```bash
 # database -> filesystem
@@ -113,68 +120,77 @@ docker compose exec mailarchiver dotnet MailArchiver.dll \
   --migrate-raw-storage --from filesystem --to postgres
 ```
 
-Mit garantál a migráció:
+Amit a migráció garantál:
 
-- Minden üzenetet ellenőriznek a rögzített ellenőrzőérték (checksum) alapján a másolás előtt. Ha egy üzenet hibás, ott marad, ahol van, és jelentik: egy sérült eredeti fájlt soha nem terjesztnek tovább, és az egyetlen fennmaradó példányát sem törlik törlésre.
-- Egy fájlt csak akkor törölnek, ha az átmozogást végző adatbázis tranzakció sikeresen lezárult (committed), így egy megszakadt futás nem veszítheti el az egyetlen példányt.
-- A futás újraindítható. A munka a `StorageType` oszlop alapján történik kiválasztása, így a parancs újraindításával a még feldolgozatlan elemekkel folytatódik.
-- A kilépési kód `1`, ha bármely üzenet hibás volt, ellenkező esetben `0`.
+- Minden üzenetet ellenőriznek a rögzített ellenőrzősumмен (checksum) a másolás előtt. Egy üzenet, amely hibás, a helyén marad és jelentésre kerül: egy sérült eredeti fájl soha nem lesz továbbított, és az egyetlen fennmaradó példánya sem kerül törlésre.
+- A fájl csak akkor kerül törlésre, miután a mozgatást elvégző adatbázis tranzakció lefutott (commit), így egy megszakadt futás nem okozhat elvesztést aetlen példány esetén.
+- A folyamat megszüntethető és folytatható. A munka a `StorageType` oszlop alapján történik, így a parancs újraindítása a még feldolgozatlan elekkel folytatja.
+- A kilépési kód `1`, ha bármely üzenet elhasadt, különben `0`.
 
-A migráció nem feltétele az archívum működésének. Csak akkor szükséges, ha a meglévő byteokat át szeretnéd mozgatni a másik háttérrendszerhez.
+A migráció nem szükséges a bhith működéséhez. Csak akkor szükséges, ha a meglévő byte-okat a másik háttérbe kell mozgatni.
 
 ## 🛟 Mentés és visszaállítás {#backup-and-restore}
 
 === "postgres backend"
-    Nincs plusz teendő. Az eredetiek aຖານის részét képezik, és a normál
-    dump lefedíti őket, lásd [Backup and Restore](BackupRestore.md).
+    Nincs extra teendő. Az eredetiek az adatbázis részét képezik, és a normál
+    mentés (dump) részét képezik, lásd: [Backup and Restore](BackupRestore.md).
 
 === "filesystem backend"
-    A `BasePath` könyvtárat a database dump-al **együtt** mentse vissza.
+    Mentse el a `BasePath` könyvtárat **egy साथ** az adatbázis mentésével.
 
-    A fájlok nélküli adatbázis-visszaállítás olyan sorokat hagy az archívumban,
-    melyek tartalma nem érhető el. A letöltés ilyenkor HTTP 404 választ ad a helyes
-    helyett, a maguk az e-mailek pedig továbbra is olvashatóak a parsoolt mezőikből.
+    Az adatbázis visszaállítása a fájlok nélkül olyan sorokat hagy az archivumban,
+    amelyek tartalma nem érhető el. A letöltés ilyenkor HTTP 404 hibát ad vissza a helyes
+    helyett adott hibás tartalom helyett, az e-mailek pedig maguk továbbra is olvashatók
+    a parsoolt (elemzett) mezőikből.
 
 ## 🗑️ Egy e-mail törlése {#deleting-an-email}
 
-Egy e-mail törlésével az eredeti fájl is eltávolításra kerül: a megőrzési szabályok (retention rules), a manuális egyedi és tömeges törlés, valamint egy teljes e-mail fiók törlése mind ugyanazon az operáció részeként távolítják el a fájlt. A `postgres` backend esetén nincs extra teendő, mert a byte-ok azon az oldalon belül utaznak, amelyet a kaskádás törlés már maga is eltávolít.
+Egy e-mail törlésével az eredeti fájl is eltávolításra kerül: a megőrzési szabályok, a manuális egyedi vagy tömeges törlés, valamint egy teljes e-mail fiók törlése egyేgy folyamat részeként távolítja el a fájlt. A `postgres` backend használatával nincs további teendő, mivel a bájtok azon soron belül mozognak, amelyet a cascade már törölt.
 
-A fájlt akkor töröljük, ha az e-mail sor már commitálódott, soha előtte. A két lépés nem lehet egyetlen tranzakció, mivel a fájl nem része az adatbázis-tranzakciónak, így az egyiknek másodiknak kell történnie. Ez a sorrend a biztonságos: egy törlés, amely elbukik vagy visszavon (rollback), például egy zárolt rekord esetén, az eredeti fájlt érintetlenül hagyja, алapvetően a két lépés közötti összeomlás (crash) pedig egy olyan fájlt hagy sor nélkül, amelyet az alábbi módszer (sweep) visszaszed. Az ellenkező sorrend egy olyan e-mail eredeti fájlját semmisítené meg, amely még létezik.
+A fájl az e-mail sor **commit** után kerül törlésre, soha előtte. A két lépés nem lehet egyetlen tranzakció, mivel a fájl nem része az adatbázis-tranzakciónak, ezért az egyiküknek a másodiknak kell lennie. Ez a sorrend a biztonságos: egy olyan törlés, amely elbukik vagy rollbackt vált ki (például egy zárolt rekord miatt), az eredetit érintetlenül hagyja, a két lépés közötti összeomlás pedig egy sor nélküli fájlt hagy maga után, amelyet az alábbi sweep visszaszerz. Az ellenkező sorrend egy olyan e-mail eredetijét zerstörtaná, amely még létezik.
 
-**Az elárulási (orphaned) fájlok összegyűjtésre kerülnek.** Minden, ami átment a szűrésen – beleértve azokat a fájlokat is, amelyeket a korábbi törlések hagytak hátra, még azelőtt, hogy ez a tisztítás létezett volna –, a `BasePath` periódikus sweepje által eltávolításra kerül, amely minden fájlt összehasonlít az sorokkal, és törli azokat, amelyekhez már nincs e-mail hivatkozás:
+**Az árva fájlok összegyűjtésre kerülnek.** Bármi, ami „lecsúszott”, beleértve a korábbi tisztázási folyamatok előtt létrehozott törlésekből maradt fájlokat is, eltávolításra kerül a `BasePath` periodikus sweepje által, amely minden fájlt összevet a sorokkal, és törli azokat, amelyekre már semmilyen e-mail nem hivatkozik:
 
 | Beállítás | Alapértelmezett | Jelentés |
 | --- | --- | --- |
-| `RawMessages__FileSystem__OrphanCleanupEnabled` | `true` | A sweep be- vagy kikapcsolása |
+| `RawMessages__FileSystem__OrphanCleanupEnabled` | `true` | Engedi vagy kikapcsolja a sweep funkciót |
 | `RawMessages__FileSystem__OrphanCleanupIntervalHours` | `24` | Milyen gyakran fut le |
-| `RawMessages__FileSystem__OrphanCleanupGraceHours` | `24` | Ekkelnél fiatalabb fájlokhoz soha nem nyúlunk |
-| `RawMessages__FileSystem__OrphanCleanupStartupDelaySeconds` | `300` | Késleltetés az első futás előtt, hogy egy függőben lévő tároló-migráció először lezáruljon |
+| `RawMessages__FileSystem__OrphanCleanupGraceHours` | `24` | Ebbennél fiatalabb fájlok soha nem érintettek |
+| `RawMessages__FileSystem__OrphanCleanupStartupDelaySeconds` | `300` | Késleltetés az első futás előtt, hogy a folyamatban lévő tárolási migráció először befejeződjön |
 
-A kegyelmes időszak (grace period) teszi a sweepet biztonságossá: egy importálás egy fájlt ír le, mielőtt commitálná azt a sort, amely rá mutat, és egy pillanatok ago leírt fájlt nem szabad árulási fájlnak tekinteni. A megszakadt írás során félreírt `.tmp` fájlok is ugyanazon szabály szerint kerülnek összegyűjtésre. A `postgres` backend esetén a sweep semmit nem tesz, és az irányítótér (directory) átjárására sem teszi.
+A kegyles időszak (grace period) teszi biztonságossá a sweepet: egy importálás fájlt ír le, mielőtt commitálná a rá mutató sort, és egy pillanatok geleden írt fájlt nem szabad árvaságként azonosítani. A megszakolt írás során félreírt `.tmp` fájlok is ugyanazon szabály alapján kerülnek összegyűjtésre. A `postgres` backend esetén a sweep semmit nem tesz, és még a directory-t sem járja végig.
 
-## 🔍 Egy archívum ellenőrzése {#verifying-an-archive}
+## 🔍 Egy archivum ellenőrzése {#verifying-an-archive}
 
-Az archíváláskor rögzített ellenőrző összeg (checksum) teszi lehetővé az ellenőrzést.
+Az archiváláskor rögzített ellenőrzősum (checksum) teszi lehetővé az ellenőrzést.
 
-- **Letöltéskor** (`VerifyChecksumOnRead=true`, az alapértelmezett) a fájl hash-eltetése történik, majd összeссörlíti. A nem egyezés HTTP 500 hibaillesztéssel utasítja el a letöltést.
-- **Tároló migráció során** minden üzenetet ellenőrizünk, mielőtt másolnánk, mindkét irányban.
+- **Letöltéskor** (`VerifyChecksumOnRead=true`, az alapértelmezett) a fájlt hash-eltük és összevetjük. A nem egyezés HTTP 500 hibaillesztéssel elutasítja a letöltést.
+- **A tároló migráció során** minden üzenetet ellenőrizünk a másolás előtt, mindkét irányban.
+- **Ütemezve** (`RawMessages:IntegrityCheck:Enabled`, alapértelmezés szerint kikapcsolva) egy háttérfolyamat végigjárja az egész archivumot: minden tárolt eredeti üzenetet hash-elnek és összevetnek az archiváláskor rögzített ellenőrzősummal mindkét backend felől. A folyamat batch-alapú és újraindítás után is biztonságos: az üzenet-id-kursor és a folyamatban lévő pass számlálói egyetlen állapotsorban élnek, így az alkalmazás újraindításakor pontosan ott folytatódik, ahol az előző futás megállt, a befejezett pass pedig `IntegrityCheck:IntervalHours` után elölről kezdi. Minden eltérést, minden hiányzó fájlt és minden olyan eredeti üzenetet, amely nem olvasható vagy nem dekomprimálható, hibaszintű (error level) naplólogolás tartalmaz az e-mail id-vel és a hiba okával.
 
-Mivel a metaadat sor az adatbázisban található, a byte-ok pedig a lemezön lehetnek, az ellenőrző összeg összehasonlítása az egyetlen módja annak, hogy észrevegyük, ha egy fájlt az alkalmazáson kívül módosítottak.
+| Beállítás | Alapértelmezett | Jelentés |
+| --- | --- | --- |
+| `RawMessages__IntegrityCheck__Enabled` | `false` | Az ütemezett áttekintés be- vagy kikapcsolása |
+| `RawMessages__IntegrityCheck__IntervalHours` | `168` | Milyen gyakran futjon le egy teljes pass |
+| `RawMessages__IntegrityCheck__BatchSize` | `200` | Batch başına ellenőrzött sorok; a checkpoint batch-enként halad előre |
+| `RawMessages__IntegrityCheck__StartupDelaySeconds` | `300` | Késleltetés az első pass előtt, hogy először befejeződjön az indítás |
 
-## ⚠️ Tudni való dolgok {#things-to-know}
+Mivel a metaadat-sor az adatbázisban található, a byte-ok pedig a lemezön, az ellenőrzősum-összehasonlítás az egyetlen módja annak, hogy észrevegyük, ha egy fájlt az alkalmazmason kívül módosítottak.
 
-- **A bekapcsolás nem tölti vissza a régit (backfill).** Csak a váltás után archivált levelek kapnak eredeti példányt.
-- **A hiányzó eredeti példány hibaként kerül naplózásra.** Amikor a mentés elutasítódik (a fenti üzenet `MaxMessageSizeMb`, nem használható mentés esetén) vagy a mentés a konfigurált backend felé sikertelen, a napló egy hibát tartalmaz az e-mail azonosítóval és a magyarázattal. Az e-mail az archivumban marad az eredeti példány nélkül; nincs automatikus visszatöltés és nincs újradísztítás (retry).
-- **A részletoldal jelzi a hiányzó eredeti példányt.** `RawMessages:Enabled` esetén a részletoldal egy figyelmeztetést jelenít meg a fejléc felett. Megkérdezi a tároló backendet, így egy eltűnt fájlrendszeri fájl is jelzett lesz. Az e-mail lista nem tartalmaz soronkénti jelzést; ez túl veelná a státusz oszlopban.
-- **A rekonstrukció nem maga az üzenet.** Azok az e-mailek, amelyek nem tárolnak eredeti példányt, minden letöltési út egy újraépített üzenetet ad vissza, és ezt `X-Raw-Message-Reconstructed: true` keresztül jelzi.
-- **A fájlrendszer két mentési egységet jelent.** Az adatbázis és az üzenet répertoire két egészen együtt kell visszaállítani, különben a sorok megmaradnak a tartalmuk nélkül.
-- **A `VerifyChecksumOnRead` CPU-t igényel.** Minden nagy üzenet letöltésekor dekompresszió történik és hashelés выполняется. Ne kapcsolja ki, hacsak nem mérhető problémát tapasztal; ez az egyetlen védelem a lemezről történő néma módosítások ellen.
-- **A tárolt eredeti példány nem de-duplikált.** Egy csatolmány, amely sok e-mailben szerepel, egyszer kerül tárolásra a csatolmány-tárolóban, de minden egyes e-mail esetében egyszer szerepel az eredeti példányon belül.
-- **A törlés az eredeti példányt is eltávolítja.** Egy e-mail, amelyet az élettartam (retention) vagy kézzel töröltek, magával viszi a tárolt eredeti példányt is, fájl és sor szinten is. Semmi sem marad meg, amit az archivumnak már nem felsorol.
+## ⚠️ Tudniandóak {#things-to-know}
 
-## 🔗 See also {#see-also}
+- **Az engedélyezés nem tölti vissza a régi adatokat.** Csak a váltás után archivált leveleknél lesz elérhető az eredeti változat.
+- **A hiányzó eredeti üzenetet hiba esetén logolják.** Ha a rögzítés elutasításra kerül (a fenti üzenet `MaxMessageSizeMb`, nincs használható rögzítés), vagy a konfigurált backendre történő írás sikertelen, a log tartalmaz egy hibát az e-mail azonosítóval és a hiba okával együtt. Az e-mail az archivumban marad az eredeti változat nélkül; nincs automatikus visszatöltés és nincs újradáta.
+- **A részletlap jelzi a hiányzó eredetit.** `RawMessages:Enabled` esetén a részletlap a fejléc felett egy figyelmeztetést jelenít meg. Kérdezi a tároló backendet, így egy eltűnt fájlrendszeri fájl is jelzésként jelenik meg. Az e-mail listában nincs soronkénti jelzés; ez túl sok helyet foglalna a státuszkoszlopban.
+- **A rekonstruált üzenet nem az eredeti üzenet.** Azoknál az e-maileknél, amelyeknél nincs tárolt eredeti változat, minden letöltési útvonal egy újból felépített üzenetet ad vissza, és ezt `X-Raw-Message-Reconstructed: true` keresztül tájékoztatja a felhasználót.
+- **A fájlrendszer két mentési egységet jelent.** Az adatbázis és az üzenet-mappát együtt kell visszaállítani, külön otherwise a sorok fennmaradnak a tartalom nélkül.
+- **A `VerifyChecksumOnRead` CPU-t emészt.** Minden nagy üzenet letöltésekor dekompresszió és hashelés történik. Ne kapcsolja ki, hacan még nem mérhető problémát; ez az egyetlen védelem a lemezről történő néma módosítások ellen.
+- **A tárolt eredeti változatot nem de-duplikálják.** Egy melléklet, amely sok e-mailben szerepel, egyszer kerül tárolásra a melléklet-tárolóban, de minden egyes e-mail esetében egyszer szerepel az eredeti üzeneten belül.
+- **A törlés az eredetit is eltávolítja.** Az archiválás szabályai vagy kézi törlés esetén törölt e-mail minden tárolt eredetit is magával visz, fájl és sor szinten is. Semmi sem marad meg, amit az archivum már nem sorol fel.
 
-- [CLI Commands](CLI.md#moving-stored-original-messages) - a teljes tároló migráció
+## 🔗 Lásd tovább {#see-also}
+
+- [CLI Commands](CLI.md#moving-stored-original-messages) - a teljes tárolási migráció
 - [Setup and Parameters](Setup.md) - összes konfigurációs paraméter
 - [REST API](API.md#download-original-message) - a `/raw` endpoint
 - [MCP Server](MCP.md#get_email_raw) - a `get_email_raw` eszköz

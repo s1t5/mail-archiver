@@ -35,8 +35,8 @@ public class MailContentHelperStoredAddressTests
         Subject = "Address recovery",
         From = from ?? string.Empty,
         To = to ?? string.Empty,
-        Cc = cc,
-        Bcc = bcc,
+        Cc = cc ?? string.Empty,
+        Bcc = bcc ?? string.Empty,
         SentDate = new DateTime(2026, 10, 30, 9, 0, 0, DateTimeKind.Unspecified),
         ReceivedDate = new DateTime(2026, 10, 30, 9, 0, 1, DateTimeKind.Utc),
     };
@@ -124,7 +124,7 @@ public class MailContentHelperStoredAddressTests
         var restorer = CreateRestorer();
         var email = EmailWithAddresses(from: X500Dn, to: "recipient@example.com");
 
-        var message = await restorer.CreateMimeMessageFromArchivedEmailAsync(email, "target");
+        var message = (await restorer.CreateMimeMessageFromArchivedEmailAsync(email, "target"))!;
 
         Assert.NotNull(message);
         // No invented sender: the message must not claim sender@example.com.
@@ -139,7 +139,7 @@ public class MailContentHelperStoredAddressTests
         var restorer = CreateRestorer();
         var email = EmailWithAddresses(from: "sender@example.com", to: X500Dn, cc: X500Dn, bcc: X500Dn);
 
-        var message = await restorer.CreateMimeMessageFromArchivedEmailAsync(email, "target");
+        var message = (await restorer.CreateMimeMessageFromArchivedEmailAsync(email, "target"))!;
 
         Assert.NotNull(message);
         Assert.Equal("sender@example.com", Assert.Single(message.From.Mailboxes).Address);
@@ -155,7 +155,7 @@ public class MailContentHelperStoredAddressTests
         var restorer = CreateRestorer();
         var email = EmailWithAddresses(from: X500Dn, to: "recipient@example.com");
 
-        var message = await restorer.CreateMimeMessageFromArchivedEmailAsync(email, "target");
+        var message = (await restorer.CreateMimeMessageFromArchivedEmailAsync(email, "target"))!;
 
         // The export writes the message to a stream and it must still be loadable afterwards;
         // a header value that cannot be serialized would break the export just as the exception did.

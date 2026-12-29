@@ -58,7 +58,7 @@ public class ImapMailRestorerRestoreSourceTests
         store.Setup(s => s.ReadAsync(42))
             .ReturnsAsync(new RawMessageContent(bytes, "checksum", "imap", "postgres"));
 
-        var message = await CreateRestorer(store.Object).CreateRestoreMessageAsync(CreateEmail(42), "target");
+        var message = (await CreateRestorer(store.Object).CreateRestoreMessageAsync(CreateEmail(42), "target"))!;
 
         Assert.Equal("Original subject", message.Subject);
         Assert.Equal("original-header-value", message.Headers["X-Original-Header"]);
@@ -72,7 +72,7 @@ public class ImapMailRestorerRestoreSourceTests
         var store = new Mock<IRawMessageStore>();
         store.Setup(s => s.ReadAsync(42)).ReturnsAsync((RawMessageContent?)null);
 
-        var message = await CreateRestorer(store.Object).CreateRestoreMessageAsync(CreateEmail(42), "target");
+        var message = (await CreateRestorer(store.Object).CreateRestoreMessageAsync(CreateEmail(42), "target"))!;
 
         Assert.Equal("Rebuilt subject", message.Subject);
         Assert.Null(message.Headers["X-Original-Header"]);
@@ -82,7 +82,7 @@ public class ImapMailRestorerRestoreSourceTests
     [Fact]
     public async Task CreateRestoreMessage_WithoutRawMessageStore_RebuildsFromArchivedFields()
     {
-        var message = await CreateRestorer(null).CreateRestoreMessageAsync(CreateEmail(42), "target");
+        var message = (await CreateRestorer(null).CreateRestoreMessageAsync(CreateEmail(42), "target"))!;
 
         Assert.Equal("Rebuilt subject", message.Subject);
     }

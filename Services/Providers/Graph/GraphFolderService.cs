@@ -117,7 +117,7 @@ namespace MailArchiver.Services.Providers.Graph
                         _logger.LogDebug("Getting child folders for: '{FolderName}' (Expected children: {ChildCount})",
                             folder.DisplayName, folder.ChildFolderCount);
 
-                        var childFolders = await GetChildFoldersAsync(graphClient, userPrincipalName, folder.Id);
+                        var childFolders = await GetChildFoldersAsync(graphClient, userPrincipalName, folder.Id ?? throw new InvalidOperationException("Graph folder has no id."));
                         folders.AddRange(childFolders);
 
                         _logger.LogDebug("Added {ChildFolderCount} child folders for '{FolderName}'",
@@ -199,7 +199,7 @@ namespace MailArchiver.Services.Providers.Graph
                         _logger.LogDebug("Getting grandchild folders for: '{FolderName}' (Expected children: {ChildCount})",
                             folder.DisplayName, folder.ChildFolderCount);
 
-                        var grandChildFolders = await GetChildFoldersAsync(graphClient, userPrincipalName, folder.Id);
+                        var grandChildFolders = await GetChildFoldersAsync(graphClient, userPrincipalName, folder.Id ?? throw new InvalidOperationException("Graph folder has no id."));
                         childFolders.AddRange(grandChildFolders);
 
                         _logger.LogDebug("Added {GrandChildFolderCount} grandchild folders for '{FolderName}'",

@@ -59,6 +59,12 @@ namespace MailArchiver.Services.Shared
             return row == null ? null : await WriterFor(row).VerifyAsync(emailId);
         }
 
+        public Task<RawMessageIntegrityFailure?> VerifyRowAsync(
+            RawMessage row, CancellationToken cancellationToken = default)
+            // The row is checked by the backend that holds its bytes, so a mixed archive
+            // (mid-migration) is verified correctly row by row.
+            => WriterFor(row).VerifyRowAsync(row, cancellationToken);
+
         /// <summary>
         /// Deletes the files of the given emails. Always the filesystem store: after the email
         /// rows are gone there is no storage type left to read, and asking for a file that does

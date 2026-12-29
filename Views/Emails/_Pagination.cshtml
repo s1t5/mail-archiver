@@ -10,7 +10,7 @@
     var totalPages = Math.Max(1, Model.TotalPages);
     var currentPage = Math.Min(Math.Max(1, Model.PageNumber), totalPages);
 
-    var routeValues = new Dictionary<string, string>
+    var routeValues = new Dictionary<string, object?>
     {
         ["SearchTerm"] = Model.SearchTerm ?? string.Empty,
         ["FromDate"] = Model.FromDate?.ToString("yyyy-MM-dd") ?? string.Empty,
@@ -119,7 +119,7 @@
             </ul>
         </nav>
         <form method="get" asp-action="Index" class="pagination-jump">
-            @foreach (var value in routeValues.Where(v => !string.IsNullOrEmpty(v.Value)))
+            @foreach (var value in routeValues.Where(v => !string.IsNullOrEmpty(v.Value?.ToString())))
             {
                 <input type="hidden" name="@value.Key" value="@value.Value" />
             }

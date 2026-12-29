@@ -365,6 +365,15 @@ body {
   background-color: var(--table-hover-bg, #f5f5f5) !important;
 }
 
+/* Ist das Kebab-Menü einer Zeile offen, muss ihre Aktionsspalte über den
+   sticky-Zellen der Zeilen darunter gezeichnet werden. Das fixed
+   positionierte Menü steckt im Stapelkontext der Zelle (z-index: 1) und würde
+   sonst von den später im DOM gezeichneten sticky-Zellen der Folgezeilen
+   verdeckt. Die Klasse setzt site.js per show.bs.dropdown. */
+.table-responsive-dropdown table tbody tr td.dropdown-cell-open {
+  z-index: 3;
+}
+
 /* Verhindert, dass breite Tabellen den Container aus der Seite schieben */
 .card-dropdown-overflow,
 .table-responsive-dropdown {

@@ -82,11 +82,15 @@ namespace MailArchiver.Services
                     if (batchIds.Count == 0)
                         break;
 
-                    // Batch UPDATE via raw SQL with IN-list.
+                    // Batch UPDATE via raw SQL with IN-list. The list contains only integer
+                    // IDs read from the database and the boolean is a literal, so nothing here
+                    // is user input; the local variable keeps the raw-SQL API from treating
+                    // the interpolation as such.
                     var idList = string.Join(",", batchIds);
+                    var batchUpdateSql = $@"UPDATE mail_archiver.""ArchivedEmails"" SET ""IsLocked"" = {targetLiteral}
+                           WHERE ""Id"" IN ({idList});";
                     var rowsAffected = await context.Database.ExecuteSqlRawAsync(
-                        $@"UPDATE mail_archiver.""ArchivedEmails"" SET ""IsLocked"" = {targetLiteral}
-                           WHERE ""Id"" IN ({idList});",
+                        batchUpdateSql,
                         stoppingToken);
 
                     totalUpdated += rowsAffected;

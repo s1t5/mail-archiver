@@ -76,6 +76,8 @@ services:
       - RawMessages__FileSystem__ShardDepth=2
       - RawMessages__FileSystem__VerifyChecksumOnRead=true
       - RawMessages__FileSystem__OrphanCleanupStartupDelaySeconds=300
+      - RawMessages__IntegrityCheck__Enabled=false
+      - RawMessages__IntegrityCheck__IntervalHours=168
 
       # BatchRestore Settings
       - BatchRestore__AsyncThreshold=50
@@ -135,6 +137,7 @@ services:
 
       # Deletion Policy Settings (Optional - controls whether email deletion is allowed)
       - DeletionPolicy__DeletionAllowed=true
+      - DeletionPolicy__RequireReason=false
 
       # TimeZone Settings
       - TimeZone__DisplayTimeZoneId=Etc/UCT
@@ -335,6 +338,18 @@ complete original is stored as well.
 | `RawMessages__FileSystem__OrphanCleanupIntervalHours` | `24` | How often that sweep runs. |
 | `RawMessages__FileSystem__OrphanCleanupGraceHours` | `24` | Files younger than this are never removed. |
 | `RawMessages__FileSystem__OrphanCleanupStartupDelaySeconds` | `300` | Delay before the first sweep after start, so an import that is still writing is not collected. |
+| `RawMessages__IntegrityCheck__Enabled` | `false` | Run a scheduled integrity pass over every stored original. |
+| `RawMessages__IntegrityCheck__IntervalHours` | `168` | How often a full pass runs. |
+| `RawMessages__IntegrityCheck__BatchSize` | `200` | Messages verified per batch; the checkpoint advances per batch. |
+| `RawMessages__IntegrityCheck__StartupDelaySeconds` | `300` | Delay before the first pass after start. |
+
+With `RawMessages__IntegrityCheck__Enabled` a background pass hashes every stored original
+and compares it with the checksum recorded at archive time, on both storage backends. The
+pass is batched and restart-safe: cursor and counters live in a single state row, so a
+restart resumes where the previous run stopped, and a completed pass starts over after
+`IntervalHours`. Mismatches, missing files and originals that cannot be read or decompressed
+are logged at error level with the email id. A failed pass is retried five minutes later from
+its checkpoint.
 
 !!! warning "Filesystem backend needs a mounted volume"
     With `RawMessages__Storage=filesystem` the message files live outside the database.
@@ -446,6 +461,18 @@ Both folder settings ship empty on purpose: rewriting or dropping folders withou
   - Multiple paths can be configured for different import sources.
   - See [CLI commands](CLI.md) for detailed usage instructions.
 
+### 📬 SMTP Ingest Settings
+The optional SMTP listener accepts mail pushed by an upstream MTA and archives it into mapped accounts. It is disabled by default and never sends mail. See the [SMTP Ingest guide](SmtpIngest.md) for mapping rules, the Mailcow journaling walkthrough and TLS.
+- `SmtpIngest__Enabled`: Turns the listener on (default `false`).
+- `SmtpIngest__Endpoints__0__Address`, `SmtpIngest__Endpoints__0__Port`, etc.: Listening sockets. Repeat the block for more than one endpoint. Default address `127.0.0.1`, default port `2525`.
+- `SmtpIngest__Endpoints__0__ImplicitTls`: `true` expects TLS from the first byte (SMTPS); `false` with a certificate offers STARTTLS (default `false`).
+- `SmtpIngest__Endpoints__0__CertificatePath`, `SmtpIngest__Endpoints__0__CertificatePassword`: PFX/PKCS#12 certificate and its password. Without a certificate the port is plain text.
+- `SmtpIngest__MaxMessageSizeMb`: Largest accepted message in MB (default `100`).
+- `SmtpIngest__DefaultFolder`: Folder name stored on the archived email (default `INBOX`).
+- `SmtpIngest__AcceptUnknownRecipients`: `true` accepts an unmapped recipient and drops the message with a `250` response after DATA; `false` rejects it at RCPT with `550` (default `true`).
+- `SmtpIngest__RequireAuthentication`, `SmtpIngest__Username`, `SmtpIngest__Password`: Require AUTH with a single configured credential (default `false`). Every endpoint needs a certificate (`CertificatePath`): `AUTH` is only offered over TLS, and without a certificate every message is rejected with `530`. See [Authentication needs TLS](SmtpIngest.md#authentication-needs-tls).
+- `SmtpIngest__DeliveryLogRetentionDays`: Age in days at which rows in the delivery log are removed by database maintenance (default `30`, `0` keeps them).
+
 ### 📄 CSV Import Settings
 - `CsvImport__MaxRows`: Maximum number of CSV rows (mailboxes) processed in a single bulk import. Default is `5000`. Increase this value for large deployments; lower it to limit the impact of a single import run on database load.
 - `CsvImport__MaxFileSizeBytes`: Maximum allowed size (in bytes) of the uploaded CSV file. Default is `10000000` (10 MB). Adjust this value to match your upload limits if needed.
@@ -470,6 +497,7 @@ Settings for the audit data export page (admin only, reachable from the Logs pag
   - The current policy state is logged to the AccessLogs table on every startup (visible on the Logs page as "Deletion Policy" entries) for auditability.
   - Local retention deletion is exempt: emails that fall under a configured retention period are still deleted (they are unlocked immediately before deletion within the retention process).
 - `DeletionPolicy__MaxBulkDeleteEmails`: Upper bound for one filter-based bulk deletion (*Delete all matches*). Default is `100000`. A filter that matches more emails is rejected with a message asking to narrow it; the job never silently truncates. Emails locked by the retention policy are skipped and reported in the job status, not unlocked. The job re-checks this limit and `DeletionPolicy__DeletionAllowed` when it starts, so a job queued before a policy change stops instead of running with the old setting.
+- `DeletionPolicy__RequireReason`: When `true`, every manual email deletion (single delete, delete selected, delete all matches) requires a non-empty reason of at most 500 characters. The trimmed reason is stored on the deletion's access log entry (`AccessLogs.DeletionReason`), shown on the Logs page and returned by the admin REST API. Default is `false`, which keeps the existing deletion flow unchanged.
 - **Immutability protection:** When `IsLocked = true`, the database compliance trigger (`prevent_locked_email_changes`) blocks ANY modification to the email row — all columns are protected, not just a fixed field list. The only exempt columns are `IsLocked` itself (so that unlocking for retention deletion and startup policy application remains possible) and `FolderName` (so that IMAP sync can update the folder when an email is moved server-side). The protection is column-agnostic (JSONB-based comparison) and automatically covers future schema additions.
 
 ### 🕐 TimeZone Settings

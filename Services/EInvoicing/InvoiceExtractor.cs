@@ -243,7 +243,11 @@ public static class InvoiceExtractor
 
             // Alle Hinweise
             foreach (var c in Nodes(line, "ram:AssociatedDocumentLineDocument/ram:IncludedNote/ram:Content", n))
-                li.Notes.Add(c.InnerText?.Trim());
+            {
+                var note = c.InnerText?.Trim();
+                if (!string.IsNullOrEmpty(note))
+                    li.Notes.Add(note);
+            }
             li.Note = li.Notes.Count > 0 ? li.Notes[0] : null;
 
             // BT-128 Objektreferenz / BT-133 Buchungsreferenz der Position
@@ -309,7 +313,7 @@ public static class InvoiceExtractor
         }
     }
 
-    private static ExtractedParty ExtractCiiParty(XmlDocument doc, XmlNamespaceManager n, string partyPath, string deliveryPrefix = null)
+    private static ExtractedParty? ExtractCiiParty(XmlDocument doc, XmlNamespaceManager n, string? partyPath, string? deliveryPrefix = null)
     {
         string path = deliveryPrefix != null
             ? "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/" + deliveryPrefix
@@ -558,7 +562,11 @@ public static class InvoiceExtractor
             li.PriceDiscount = ublLineDiscount ?? li.PriceDiscount;
 
             foreach (var noteEl in Nodes(line, "cbc:Note", n))
-                li.Notes.Add(noteEl.InnerText?.Trim());
+            {
+                var note = noteEl.InnerText?.Trim();
+                if (!string.IsNullOrEmpty(note))
+                    li.Notes.Add(note);
+            }
             li.Note = li.Notes.Count > 0 ? li.Notes[0] : null;
 
             // BT-128 / BT-133
@@ -603,7 +611,7 @@ public static class InvoiceExtractor
         return inv;
     }
 
-    private static ExtractedParty ExtractUblParty(XmlDocument doc, XmlNamespaceManager n, string path)
+    private static ExtractedParty? ExtractUblParty(XmlDocument doc, XmlNamespaceManager n, string path)
     {
         var p = doc.SelectSingleNode(path, n) as XmlElement;
         if (p == null) return null;
@@ -629,7 +637,7 @@ public static class InvoiceExtractor
             TradingName = Val(p, "cac:PartyName/cbc:Name", n),
             VatId = Val(p, "cac:PartyTaxScheme/cbc:CompanyID[../cbc:TaxScheme/cbc:ID='VAT']", n)
                     ?? vatIdent?.InnerText?.Trim()
-                    ?? (legalIsVat ? legalCompany.InnerText.Trim() : null)
+                    ?? (legalIsVat ? legalCompany?.InnerText?.Trim() : null)
                     ?? Val(p, "cac:PartyTaxScheme/cbc:CompanyID", n),
             TaxNumber = Val(p, "cac:PartyTaxScheme/cbc:CompanyID[../cbc:TaxScheme/cbc:ID!='VAT']", n),
             // Eine CompanyID mit schemeID VA/VAT ist die USt-IdNr., keine
@@ -653,7 +661,7 @@ public static class InvoiceExtractor
         };
     }
 
-    private static ExtractedParty ExtractUblShipTo(XmlDocument doc, XmlNamespaceManager n, string root)
+    private static ExtractedParty? ExtractUblShipTo(XmlDocument doc, XmlNamespaceManager n, string root)
     {
         // BG-13: cac:Delivery — Party bevorzugt, sonst Location-Adresse
         var party = ExtractUblParty(doc, n, root + "/cac:Delivery/cac:DeliveryParty");
@@ -696,19 +704,19 @@ public static class InvoiceExtractor
     private static decimal? DiscountFrom(decimal? gross, decimal? net)
         => gross.HasValue && net.HasValue && gross > net ? gross - net : null;
 
-    private static string Val(XmlNode el, string path, XmlNamespaceManager n)
+    private static string? Val(XmlNode? el, string path, XmlNamespaceManager n)
         => el?.SelectSingleNode(path, n)?.InnerText?.Trim();
 
     private static decimal? Dec(XmlDocument doc, string path, XmlNamespaceManager n)
         => DecEl(doc.SelectSingleNode(path, n) as XmlElement, ".", n);
 
-    private static decimal? DecEl(XmlElement el, string path, XmlNamespaceManager n)
+    private static decimal? DecEl(XmlElement? el, string path, XmlNamespaceManager n)
     {
         var v = Val(el, path, n);
         return decimal.TryParse(v, NumberStyles.Number, CultureInfo.InvariantCulture, out var d) ? d : null;
     }
 
-    private static string NormalizeDate(string s)
+    private static string? NormalizeDate(string? s)
     {
         if (string.IsNullOrEmpty(s)) return null;
         // CII: 20160404 → 2016-04-04 ; UBL: bereits ISO
@@ -717,7 +725,7 @@ public static class InvoiceExtractor
             : s;
     }
 
-    private static string PaymentMeansText(string code) => code switch
+    private static string? PaymentMeansText(string? code) => code switch
     {
         "30" => "Überweisung",
         "42" => "Zahlung an Bankkonto",
@@ -730,7 +738,7 @@ public static class InvoiceExtractor
         _ => null
     };
 
-    private static string TypeCodeText(string code) => code switch
+    private static string? TypeCodeText(string? code) => code switch
     {
         "380" => "Rechnung",
         "381" => "Gutschrift",

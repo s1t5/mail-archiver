@@ -168,4 +168,23 @@ public class AccessLogServiceTests
         }
         finally { await scope.RollbackAsync(); }
     }
+
+    [Fact]
+    public async Task LogAccessAsync_PersistsDeletionReason()
+    {
+        var username = $"testuser-{Guid.NewGuid():N}";
+        await using var scope = await _fixture.CreateTransactionalContextAsync();
+        var ctx = scope.Context;
+        try
+        {
+            var svc = new AccessLogService(ctx);
+            await svc.LogAccessAsync(username, AccessLogType.Deletion,
+                emailId: 7, deletionReason: "DSGVO-Löschantrag");
+
+            var logs = await svc.GetLogsForUserAsync(username, limit: 10);
+            Assert.Single(logs);
+            Assert.Equal("DSGVO-Löschantrag", logs[0].DeletionReason);
+        }
+        finally { await scope.RollbackAsync(); }
+    }
 }

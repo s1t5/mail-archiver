@@ -1,8 +1,8 @@
-# 📧 Dokumentacja Mail Archiver {#mail-archiver-documentation}
+# 📧 Mail Archiver Documentation {#mail-archiver-documentation}
 
 <div class="docs-lead" markdown>
-**Samodzielne hostowanie archiwizacji poczty e-mail — archiwizuj, przeszukuj i eksportuj pocztę z dowolnego dostawcy.**
-Skonfiguruj raz, przechowuj każdą wiadomość i odnajduj ją ponownie po latach.
+**Samodzielne hostowanie archiwizacji e-mail — archiwizuj, przeszukuj i eksportuj pocztę od dowolnego dostawcy.**
+Skonfiguruj raz, zachowaj każdą wiadomość i znajdź ją ponownie po latach.
 </div>
 
 <div class="grid cards" markdown>
@@ -11,7 +11,7 @@ Skonfiguruj raz, przechowuj każdą wiadomość i odnajduj ją ponownie po latac
 
     ---
 
-    Zainstaluj Mail Archiver za pomocą Docker Compose i połącz swoją pierwszą Skrzynkę pocztową.
+    Zainstaluj Mail Archiver za pomocą Docker Compose i połącz swoją pierwszą skrzynkę pocztową.
 
     [:octicons-arrow-right-24: Konfiguracja i parametry](Setup.md)
 
@@ -19,7 +19,7 @@ Skonfiguruj raz, przechowuj każdą wiadomość i odnajduj ją ponownie po latac
 
     ---
 
-    Wyszukiwanie pełnotekstowe we wszystkich Kontach, z filtrami, sortowaniem i działaniami masowymi.
+    Wyszukiwanie pełnotekstowe we wszystkich kontach, z filtrami, sortowaniem i działaniami masowymi.
 
     [:octicons-arrow-right-24: Wyszukiwanie poczty](Search.md)
 
@@ -27,11 +27,11 @@ Skonfiguruj raz, przechowuj każdą wiadomość i odnajduj ją ponownie po latac
 
     ---
 
-    Odczytuj swoje Archiwum za pomocą skryptów i agentów AI — klucze API w trybie tylko do odczytu, o ograniczonym zakresie.
+    Odczytuj swoje Archiwum za pomocą skryptów i agentów AI — klucze API tylko do odczytu, o ograniczonym zakresie.
 
     [:octicons-arrow-right-24: REST API](API.md) · [:octicons-arrow-right-24: MCP server](MCP.md)
 
--   :material-shield-lock:{ .lg .middle } __Zabezpiecz je__
+-   :material-shield-lock:{ .lg .middle } __Zabezpieczanie__
 
     ---
 
@@ -81,7 +81,7 @@ Skonfiguruj raz, przechowuj każdą wiadomość i odnajduj ją ponownie po latac
 
     ---
 
-    Wykonaj Kopię zapasową bazy danych i ją przywróć — w tym konfiguracje Proxmox.
+    Wykonaj kopię zapasową bazy danych i ją przywróć — w tym konfiguracje Proxmox.
 
     [:octicons-arrow-right-24: Czytaj](BackupRestore.md)
 
@@ -89,21 +89,21 @@ Skonfiguruj raz, przechowuj każdą wiadomość i odnajduj ją ponownie po latac
 
     ---
 
-    Uruchom tymczasową instancję lokalnie przed dotknięciem środowiska produkcyjnego.
+    Uruchom tymczasową instancję lokalnie przed dotknięciem produkcji.
 
     [:octicons-arrow-right-24: Czytaj](LocalTestEnvironment.md)
 
 </div>
 
-## 📥 Pobieranie poczty {#getting-mail-in}
+## 📥 Importowanie poczty {#getting-mail-in}
 
 <div class="grid cards" markdown>
 
--   :material-account-plus:{ .lg .middle } __Import Konta__
+-   :material-account-plus:{ .lg .middle } __Import konta__
 
     ---
 
-    Dodaj wiele Kont jednocześnie z pliku CSV.
+    Dodaj wiele kont jednocześnie z pliku CSV.
 
     [:octicons-arrow-right-24: Czytaj](Account-Import.md)
 
@@ -111,7 +111,7 @@ Skonfiguruj raz, przechowuj każdą wiadomość i odnajduj ją ponownie po latac
 
     ---
 
-    Szybka vs pełna Synchronizacja, punkty kontrolne i to, co dzieje się, gdy Synchronizacja się nie powiedzie.
+    Szybka vs. pełna Synchronizacja, punkty kontrolne i to, co dzieje się, gdy Synchronizacja zawiedzie.
 
     [:octicons-arrow-right-24: Czytaj](Synchronization.md)
 
@@ -123,19 +123,27 @@ Skonfiguruj raz, przechowuj każdą wiadomość i odnajduj ją ponownie po latac
 
     [:octicons-arrow-right-24: Czytaj](CLI.md)
 
--   :material-upload:{ .lg .middle } __Import przez przeglądarkę (EML / MBox)__
+-   :material-upload:{ .lg .middle } __Import przez WWW (EML / MBox)__
 
     ---
 
-    Prześlij plik MBox lub ZIP z plikami EML przez przeglądarkę.
+    Prześlij plik MBox lub plik ZIP z plikami EML przez przeglądarkę.
 
     [:octicons-arrow-right-24: Czytaj](Import-EML-MBox.md)
+
+-   :material-inbox:{ .lg .middle } __SMTP ingest__
+
+    ---
+
+    Pozwól nadrzędnemu MTA przesyłać pocztę do wbudowanego nasłuchiwacza SMTP i mapuj odbiorców na istniejące lub automatycznie utworzone Konta.
+
+    [:octicons-arrow-right-24: Czytaj](SmtpIngest.md)
 
 -   :material-timer-sand:{ .lg .middle } __Obsługa limitów prędkości__
 
     ---
 
-    Śledzenie przepustowości i to, jak wstrzymane procesy Synchronizacji wznawiają się automatycznie.
+    Monitorowanie przepustowości i to, jak wstrzymane Synchronizacje wznawiają się automatycznie.
 
     [:octicons-arrow-right-24: Czytaj](RateLimitHandling.md)
 
@@ -157,19 +165,19 @@ Skonfiguruj raz, przechowuj każdą wiadomość i odnajduj ją ponownie po latac
 
     ---
 
-Obserwuj Synchronizacje, importy, Przywracanie i eksporty — oraz bezpiecznie je anuluj.
+    Monitoruj Synchronizacje, importy, Przywracanie i eksporty — i bezpiecznie je anuluj.
 
     [:octicons-arrow-right-24: Czytaj](BackgroundJobs.md)
 
--   :material-swap-horizontal:{ .lg .middle } __Migracja Skrzynki pocztowej__
+-   :material-swap-horizontal:{ .lg .middle } __Migracja skrzynki pocztowej__
 
     ---
 
-    Kopiuj pocztę między Skrzynkami pocztowymi, zachowując strukturę Folderów.
+    Kopiuj pocztę między skrzynkami pocztowymi, zachowując strukturę Folderów.
 
     [:octicons-arrow-right-24: Czytaj](MailboxMigration.md)
 
--   :material-download:{ .lg .middle } __Eksport Konta (EML / MBox)__
+-   :material-download:{ .lg .middle } __Eksport konta (EML / MBox)__
 
     ---
 
@@ -181,7 +189,7 @@ Obserwuj Synchronizacje, importy, Przywracanie i eksporty — oraz bezpiecznie j
 
     ---
 
-    Przechowuj wiadomość w formie otrzymanej, aby DKIM nadal weryfikował, a eksporty były identyczne co do bajtu.
+    Zachowaj wiadomość w formie otrzymanej, aby DKIM nadal weryfikował, a eksporty były identyczne bajt po bajcie.
 
     [:octicons-arrow-right-24: Czytaj](RawMessages.md)
 
@@ -201,25 +209,25 @@ Obserwuj Synchronizacje, importy, Przywracanie i eksporty — oraz bezpiecznie j
 
     [:octicons-arrow-right-24: Czytaj](EInvoicing.md)
 
--   :material-calendar-arrow-right:{ .lg .middle } __Przenoszenie oparte na oknie dat__
+-   :material-calendar-arrow-right:{ .lg .middle } __Przenoszenie okienkowe dat__
 
     ---
 
-    Przenoś starszą pocztę do innego Konta, okno po oknie.
+    Przenosź starszą pocztę do innego Konta, okno po oknie.
 
     [:octicons-arrow-right-24: Czytaj](Offload.md)
 
--   :material-harddisk:{ .lg .middle } __Przechowywanie na każde Konto__
+-   :material-harddisk:{ .lg .middle } __Przechowywanie na konto__
 
     ---
 
-    Sprawdź, ile miejsca zajmuje każda Skrzynka pocztowa.
+    Zobacz, ile miejsca zajmuje każda Skrzynka pocztowa.
 
     [:octicons-arrow-right-24: Czytaj](AccountStorage.md)
 
 </div>
 
-## 🔐 Administracja i Bezpieczeństwo {#administration-security}
+## 🔐 Administracja i bezpieczeństwo {#administration-security}
 
 <div class="grid cards" markdown>
 
@@ -255,7 +263,7 @@ Obserwuj Synchronizacje, importy, Przywracanie i eksporty — oraz bezpiecznie j
 
     [:octicons-arrow-right-24: Czytaj](Logs.md)
 
--   :material-file-export:{ .lg .middle } __Eksport danych audytowych__
+-   :material-file-export:{ .lg .middle } __Eksport danych audytu__
 
     ---
 
@@ -263,7 +271,7 @@ Obserwuj Synchronizacje, importy, Przywracanie i eksporty — oraz bezpiecznie j
 
     [:octicons-arrow-right-24: Czytaj](AuditExport.md)
 
--   :material-lifebuoy:{ .lg .middle } __Awaryjne odzyskiwanie Konta__
+-   :material-lifebuoy:{ .lg .middle } __Awaryjne odzyskiwanie konta__
 
     ---
 
@@ -281,7 +289,7 @@ Obserwuj Synchronizacje, importy, Przywracanie i eksporty — oraz bezpiecznie j
 
 </div>
 
-## ☁️ Przewodniki po dostawcach {#provider-guides}
+## ☁️ Przewodniki dostawców {#provider-guides}
 
 <div class="grid cards" markdown>
 
@@ -293,11 +301,11 @@ Obserwuj Synchronizacje, importy, Przywracanie i eksporty — oraz bezpiecznie j
 
     [:octicons-arrow-right-24: Czytaj](AZURE_APP_REGISTRATION_M365.md)
 
--   :material-domain:{ .lg .middle } __Import Skrzynki pocztowej dzierżawcy M365__
+-   :material-domain:{ .lg .middle } __Import Skrzynka pocztowa z dzierżawy M365__
 
     ---
 
-    Importuj masowo każdą Skrzynkę pocztową dzierżawcy z jednego formularza.
+    Masowy import każdej Skrzynka pocztowa z dzierżawy za pomocą jednego formularza.
 
     [:octicons-arrow-right-24: Czytaj](M365TenantImport.md)
 
@@ -305,7 +313,7 @@ Obserwuj Synchronizacje, importy, Przywracanie i eksporty — oraz bezpiecznie j
 
     ---
 
-    Wybieraj Skrzynki pocztowe centralnie i przydzielaj dedykowane hasła aplikacji IMAP.
+    Wybieraj Skrzynki pocztowe centralnie i generuj dedykowane hasła aplikacji IMAP.
 
     [:octicons-arrow-right-24: Czytaj](Mailcow.md)
 
@@ -313,11 +321,11 @@ Obserwuj Synchronizacje, importy, Przywracanie i eksporty — oraz bezpiecznie j
 
     ---
 
-    Outlook.com, Hotmail i M365 Family za pomocą przepływu kodu urządzenia.
+    Outlook.com, Hotmail i M365 Family przez przepływ kodu urządzenia.
 
     [:octicons-arrow-right-24: Czytaj](MSA_Outlook_Setup.md)
 
--   :material-google:{ .lg .middle } __Dobre praktyki Gmail__
+-   :material-google:{ .lg .middle } __Najlepsze praktyki Gmail__
 
     ---
 
@@ -343,7 +351,7 @@ Obserwuj Synchronizacje, importy, Przywracanie i eksporty — oraz bezpiecznie j
 
     ---
 
-    Dostęp tylko do odczytu do Archiwum z kluczami API o ograniczonym zakresie dla każdego użytkownika.
+    Dostęp tylko do odczytu do Archiwum z ograniczonymi kluczami API na użytkownika.
 
     [:octicons-arrow-right-24: Czytaj](API.md)
 
@@ -365,7 +373,7 @@ Obserwuj Synchronizacje, importy, Przywracanie i eksporty — oraz bezpiecznie j
 
     ---
 
-    Zmiana języka interfejsu i sposób dodawania tłumaczenia.
+    Zmieniaj język interfejsu i dowiedz się, jak dodać tłumaczenie.
 
     [:octicons-arrow-right-24: Czytaj](Localization.md)
 
@@ -373,19 +381,19 @@ Obserwuj Synchronizacje, importy, Przywracanie i eksporty — oraz bezpiecznie j
 
     ---
 
-    Odczytuj logi kontenerów i zmieniaj poziom logowania.
+    Czytaj logi kontenerów i zmieniaj poziom logowania.
 
     [:octicons-arrow-right-24: Czytaj](DockerComposeLogs.md)
 
--   :material-heart-pulse:{ .lg . middle } __Stan i metryki__
+-   :material-heart-pulse:{ .lg .middle } __Zdrowie i metryki__
 
     ---
 
-    Monitoruj liveness, readiness oraz metryki Archiwum z Prometheus lub innego systemu monitorowania.
+    Monitoruj liveness, readiness i metryki Archiwum z Prometheus lub innego systemu monitorowania.
 
     [:octicons-arrow-right-24: Czytaj](Monitoring.md)
 
--   :material-tag:{ .lg . middle } __Wersje rozwojowe__
+-   :material-tag:{ .lg .middle } __Wersje rozwojowe__
 
     ---
 
@@ -398,7 +406,7 @@ Obserwuj Synchronizacje, importy, Przywracanie i eksporty — oraz bezpiecznie j
 ---
 
 <div class="docs-footer-note" markdown>
-:material-pencil: **Ta dokumentacja jest stale rozbudowywana.**
+:material-pencil: **Ta dokumentacja jest stale rozszerzana.**
 Jeśli zauważysz błąd lub masz sugestię, prosimy
 [otwórz zgłoszenie](https://github.com/s1t5/mail-archiver/issues) lub prześlij pull request.
 </div>

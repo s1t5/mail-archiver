@@ -178,7 +178,7 @@ public class GraphMailRestorerMimeTests : IDisposable
 
         public ISerializationWriterFactory SerializationWriterFactory { get; } =
             new Microsoft.Kiota.Serialization.Json.JsonSerializationWriterFactory();
-        public string BaseUrl { get; set; } = "https://graph.microsoft.com/v1.0";
+        public string? BaseUrl { get; set; } = "https://graph.microsoft.com/v1.0";
 
         public void EnableBackingStore(IBackingStoreFactory backingStoreFactory) { }
 

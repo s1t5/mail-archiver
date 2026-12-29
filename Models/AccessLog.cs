@@ -7,7 +7,7 @@ namespace MailArchiver.Models
         public int Id { get; set; }
         
         [Required]
-        public string Username { get; set; }
+        public string Username { get; set; } = string.Empty;
         
         [Required]
         public AccessLogType Type { get; set; }
@@ -29,6 +29,9 @@ namespace MailArchiver.Models
         
         // Optional email account for account-specific actions
         public int? MailAccountId { get; set; }
+
+        // Optional reason the user gave for a manual email deletion
+        public string? DeletionReason { get; set; }
     }
     
     public enum AccessLogType

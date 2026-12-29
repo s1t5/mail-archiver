@@ -203,9 +203,10 @@ namespace MailArchiver.Services
                         // When both are null (the default) no automatic full sync runs — only the
                         // manual resync button and AlwaysForceFullSync remain.
                         var performFullSync = false;
+                        int? effectiveFullSyncIntervalHours = null;
                         if (!alwaysForceFullSync)
                         {
-                            int? effectiveFullSyncIntervalHours = account.FullSyncIntervalHours ?? defaultFullSyncIntervalHours;
+                            effectiveFullSyncIntervalHours = account.FullSyncIntervalHours ?? defaultFullSyncIntervalHours;
                             if (effectiveFullSyncIntervalHours.HasValue)
                             {
                                 var fullIntervalHours = effectiveFullSyncIntervalHours.Value;
@@ -226,7 +227,7 @@ namespace MailArchiver.Services
                         {
                             _logger.LogInformation(
                                 "Scheduling automatic full sync for account {AccountName} (effective FullSyncIntervalHours={Hours})",
-                                account.Name, (account.FullSyncIntervalHours ?? defaultFullSyncIntervalHours).Value);
+                                account.Name, effectiveFullSyncIntervalHours.GetValueOrDefault());
                         }
 
                         // The in-flight entry is the guard against starting an account twice, so it

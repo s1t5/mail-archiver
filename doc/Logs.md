@@ -54,6 +54,7 @@ The logged actions are categorized into the following types:
 ### Deletion
 - **Description**: Logs deletion operations on emails or other resources
 - **Details**: Username, timestamp, affected resource
+- **Deletion reason**: With `DeletionPolicy:RequireReason=true` every manual deletion requires a reason, which is shown below the entry and stored in the access log
 - **Compliance Note**: Deletion operations are logged for compliance auditing purposes
 
 ## 🔍 Filter Options
@@ -79,6 +80,16 @@ For mobile devices, logs are displayed in card format.
 
 - **Non-admin users**: Can only view their own logs
 - **Admin users**: Can view logs for all users and filter by user
+
+## 🔌 REST API
+
+Administrators can read the same entries through the REST API with an admin API key:
+
+```
+GET /api/v1/logs
+```
+
+The endpoint supports the same filters as the page (`from`, `to`, `username`, `type`) plus pagination, and returns the deletion reason as `deletionReason`. See the [REST API](API.md#access-logs) documentation for details.
 
 ## 📤 Audit Data Export
 

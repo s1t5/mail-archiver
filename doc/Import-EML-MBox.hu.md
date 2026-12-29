@@ -1,47 +1,47 @@
-# 📥 Levél szerinti levél beimportálása a Web UI-ban (EML / MBox) {#importing-mail-in-the-web-ui-eml-mbox}
+# 📥 Importálás Web UI-n (EML / MBox) {#importing-mail-in-the-web-ui-eml-mbox}
 
 [← Vissza a dokumentáció indexéhez](index.md)
 
 ## 📋 Áttekintés {#overview}
 
-A [parancssori felület](CLI.md) és a [CSV fiók importálás](Account-Import.md) mellett a Mail Archiver képes meglévő levél archivumok **webes felületen keresztül** is importálni. Két feltöltési űrlap áll rendelkezésre:
+A [parancssori felület](CLI.md) és a [CSV fiók importálás](Account-Import.md) mellett a Mail Archiver **a webes felületen keresztül** is képes meglévő levelezési archívumok importálására. Két feltöltési űrlap áll rendelkezésre:
 
 | Űrlap | Elfogadott fájl | Eredmény |
 |------|---------------|--------|
-| **Import MBox** | `.mbox`, `.mbx` | A fájl minden üzenete **egyetlen**, Ön által választott mappába kerül beimportálásra |
-| **Import EML** | `.zip`, amely tartalmaz `.eml` fájlokat | A **ZIP fájlon belüli mappastruktúra** határozza meg, hogy az egyes üzenetek hová kerülnek |
+| **Import MBox** | `.mbox`, `.mbx` | A fájl minden üzenete **egy** általad választott mappába kerül importálásra |
+| **Import EML** | `.zip`, amely tartalmaz `.eml` fájlokat | A **ZIP-en belüli mappastruktúra** határozza meg, hogy melyik üzenet melyik mappába kerül |
 
-Mindkét űrlap egy meglévő Mail Archiver fiókba archiválja az üzeneteket, mindkét folyamat **háttérfolyamatként** fut, és mindkét folyamat **automatikusan kihagyja a duplikáltakat** — a ugyanaz fájl kétszeres feltöltése nem létrehoz második példányt.
+Mindkét űrlap archiválja az üzeneteket egy meglévő Mail Archiver fiókba, mindkét folyamat **háttérfolyamatként** fut, és mindkettő **automatikusan kihagyja a duplikált elemeket** — azonos fájl kétszer történő importálása nem hoz létre második példányt.
 
-> 💡 **Tipp**: Ha az archivum már fájlként van a szerveren, a [CLI](CLI.md) használata javasolt. Ez elkerüli a böngészős feltöltést, és jobb választás több gigabájtos archivumok esetén.
+> 💡 **Tipp**: Ha az archívum már fájlként található a szerveren, inkább a [CLI](CLI.md) használatát javasoljuk. Ez elkerüli a böngészős feltöltést, és jobb választás több gigabájtos archívumok esetén.
 
-## 🧭 Elérhetőség {#access}
+## 🧭Hozzáférés {#access}
 
-1. Nyissa meg a **Mail Accounts** részt a főmenüben.
-2. Használja a fiókok felett található **Import** legördülő menüt, és válassza az **Import MBox** vagy az **Import EML** lehetőséget.
+1. Nyisd meg a **Mail Accounts** menüt a főmenüben.
+2. Használd a fiókok feletti **Import** legördülő menüt, és válaszd az **Import MBox** vagy az **Import EML** opciót.
 
-Az űrlapok **adminisztorok** (összes fiók esetén) és **önkezelők** (az ő nevükre másolt fiókok esetén) számára érhetőekek el; lássee [User Management](UserManagement.md#-user-account-permissions). Csak a **kijelölt (enabled)** fiókok jelenhetnek meg import célként — a kikapcsolt (disabled) fiókot nem lehet kiválasztani.
+Az űrlapok **adminisztrátorok** (minden fiókhoz) és **önkezelő felhasználók** (azkozt a saját fiókjaikhoz) számára elérhetőek; lásd a [User Management](UserManagement.md#-user-account-permissions) részt. Csak a **felaktivált** fiókok jelennek meg import célként — a deaktivált fiókot nem lehet kiválasztani.
 
 ## 📨 Import MBox {#import-mbox}
 
-Az MBox a legtöbb e-mail kliens által használt formátum az exportált mappákhoz, valamint a `mbox` stílusú mentésekhez.
+Az MBox a legtöbb e-mail kliens által használt formátum a letöltött mappákhoz, valamint a `mbox` stílusú mentések esetén.
 
-| Mez | Jelentés |
+| Mező | Jelentése |
 |-------|---------|
 | **MBox File** | A feltöltendő `.mbox` / `.mbx` fájl |
-| **Target Account** | A Mail Archiver fiók, amely receives az üzeneteket |
-| **Target Folder** | A mappa, amelybe az üzenetek kerülnek. Válasszon egyet a fiók meglévő mappalista feltárából, vagy írjon egy új nevet — a még nem létező mappát a folyamat során **automatikusan létrehozzuk**. Alapértelmezés szerint: `INBOX`. |
+| **Target Account** | A Mail Archiver fiók, amely接收 az üzeneteket |
+| **Target Folder** | A mappa, amelybe az üzenetek kerülnek. Válassz egyet a fiók meglévő mappalistajából, vagy írj be egy új nevet — az még nem létező mappát az import során **automatikusan létrehozzuk**. Alapértelmezett értéke: `INBOX`. |
 
-A fájl összes üzenete ebbe a single célmappába kerül beimportálásra. Maga az MBox fájl nem hordoz mappainformációt, így az eredeti postafiók struktúrája nem rekonstruálódik — ha erre van szüksége, használja az EML/ZIP módszert.
+A fájlban található összes üzenet ebbe az egyetlen célmappába kerül importálásra. Maga az MBox fájl nem tartalmaz mappainformációt, így az eredeti postafiók struktúrája nem állítható vissza — ha erre szükséged van, használd az EML/ZIP módszert.
 
 ## 🗂️ Import EML {#import-eml}
 
-Az EML importálás egy olyan **ZIP архівet** vár, amelynek tartalma `.eml` fájlokból áll.
+Az EML importálás egy olyan **ZIP archívumot** vár, amelynek tartalma `.eml` fájlokból áll.
 
-- A ZIP **gyökérk directoryjében** található `.eml` fájlok a `INBOX` mappába kerülnek beimportálásra.
-- A **alsó mappában** lévő `.eml` fájlok olyan mappába kerülnek beimportálásra, amelynek **ugyano a neve**, mint az alsó mappáé.
+- A ZIP **gyökérkönyvtárában** lévő `.eml` fájlok `INBOX`-be kerülnek importálásra.
+- Egy **alkomppártban** lévő `.eml` fájlok egy olyan mappába kerülnek importálásra, amelynek **ugyan a neve** van, mint az almamappának.
 
-Így egy ZIP felépítése:
+Tehát egy ZIP, amely így néz ki:
 
 ```
 mailbox.zip
@@ -53,40 +53,39 @@ mailbox.zip
         └── kickoff.eml         → Projects/2026
 ```
 
+visszaállítja a mappaszerkezetet az üzenetekkel együtt. Az egyes `.eml` fájlok feltölthetők, ha először ZIP-be csomagolod őket (`zip emails.zip *.eml`).
 
-visszaállítja a mappafát az üzenetekkel együtt. Az egyedi `.eml` fájlok feltöltéséhez először egy ZIP fájlba kell csomagolni őket (`zip emails.zip *.eml`).
+## ⚙️ Közös működés {#shared-behaviour}
 
-## ⚙️ Közös műköndás {#shared-behaviour}
+Mindkét űrlap ugyanúgy viselkedik, miután megnyomtad a **Start Import** gombot:
 
-Mindkét űrlap ugyanúgy viselkedik, miután megnyomta a **Start Import** gombot:
-
-- **Fájlméret korlát** — `Upload__MaxFileSizeGB` beállítással konfigurálva (alapértelmezés szerint **10 GB**). Az űrlap a fájlválasztó mellett mutatja a jelenlegi limitet.
-- **Háttérfeldolgozás** — a feltöltés egy feladatként kerül a sorba; nem kell nyitva tartania a böngészőt.
-- **Duplikát kezelés** — az már az archivumban szereplő üzenetek kihagyásra kerülnek és külön számolódnak. A duplikáltak az `Message-ID` fejléc alapján kerülnek felismerésre.
-- **Hibás bemenet** — a olvashatatlan fájlok egyenként kihagyásra kerülnek, és a státuszoldalon jelentkeznek, ahelyett, hogy leállítanák az egész importálást.
-- **Progresszivitás** — közvetlenül a feladat státuszoldalára kerül, amely mutatja a feladat ID-ját, a fájl nevét, a fájl méretét, a státuszt, a feldolgozott/összesen üzenet számát és a futó számlálókat. Ugyanez a feladat a [Jobs](BackgroundJobs.md) oldalon is megjelenik.
-- **Mégsemelés** — a folyamatban lévő import a státuszoldalról leállítható. Az addigi beimportált üzenetek az archivumban maradnak.
-- **Audit trail** — az importálás bekerül az [access log](Logs.md) fájlba, és a fiókonkénti tárolási érték később frissül (lássee [Per-Account Storage](AccountStorage.md)).
+- **Fájlméret korlát** — `Upload__MaxFileSizeGB` segítségével konfigurálható (alapértelmezett: **10 GB**). Az űrlap a fájlválasztó mellett mutatja az aktuális korlátot.
+- **Háttérfeldolgozás** — a feltöltés feladásként kerül sor a sorba; nem kell nyitva tartanod a böngészőt.
+- **Duplikáció kezelése** — az már az archívumban szereplő üzenetek kihagyásra kerülnek, és külön számolják őket. A duplikált elemeket az `Message-ID` fejléc, a tárgy (subject) és a küldés dátuma (egy napon belül) alapján azonosítjuk. Ha egyik üzenetnek (az érkezőnek vagy az archiváltnak) nincs használható `Message-ID`, az importáló a feladó, a címzettek, a tárgy és a küldés időpontja alapján is összevetíti őket két másodpercen belül. Két valódi, de különböző Message-ID mindig két külön e-mailnek számít.
+- **Hibás bemenet** — az olvashatatlan fájlok egyenként kihagyásra kerülnek, és a státuszoldalon jelennek meg, ahelyett, hogy az egész importálást leállítanák.
+- **Haladás** — közvetlenül a feladat státuszoldalára jutsz, amely mutatja a feladat ID-ját, a fájl nevét, a fájl méretét, a státuszt, a feldolgozott/összes üzenet számát és a futó számlálókat. Ugyanez a feladat megjelenik a [Jobs](BackgroundJobs.md) oldalon is.
+- **Mégsemelés** — egy folyamatban lévő import törölhető a státuszoldalról. Az addigi importált üzenetek az archívumban maradnak.
+- **Audit trail** — az importálási folyamat bekerül az [access log](Logs.md)-be, és utána frissül a fiókonkénti tárhelyhasználat (lásd: [Per-Account Storage](AccountStorage.md)).
 
 ### Feladat státuszok {#job-statuses}
 
 `Queued` → `Running` → `Completed` / `Failed` / `Cancelled`
 
-A befejezett feladat jelzi, hány üzenet került beimportálásra, hányhiba történt és hányat hagyott ki a duplikáltak miatt — például:
-*"1420 beimportálva, 3 hiba, 87 duplikált"*. A sikeres importálás esetén a feltöltött fájl törlődik a szerverről; a sikertelen bejegyzéseket a feladat élettartamáig megtartjuk, hogy lássa, mi volt elutasítva.
+A befejezett feladat megjelenti, hány üzenet került importálásra, hányhiba történt, és hányat hagytak ki duplikáció miatt — például:
+*"1420 importált, 3 hiba, 87 duplikált"*. A sikeres importálás után a feltöltött fájlt töröljük a szerverről; a sikertelen bejegyzéseket a feladat élettartama alatt megtartjuk, hogy lásd, mi volt elutasítva.
 
-## ⚠️ Figyelni kell a következőkre {#things-to-watch-out-for}
+## ⚠️ Amire figyelni kell {#things-to-watch-out-for}
 
-- **Rossz fájltípus** — a feltöltés elutasításra kerül, hacsak a kiterjesztés nem az egyik: `.mbox`, `.eml` vagy `.zip`. Az EML űrlap kiválasztója csak `.zip`-öt fogad el, a MBox űrlap pedig csak a `.mbox` és `.mbx` típusokat.
-- **"0 beimportálva, N duplikált"** — ez nem hiba. Az üzenetek már az archivumban vannak, valószínűleg egy korábbi import vagy ugyanazon forrás szinkronizálása miatt.
-- **Nagyon nagy archivumok** — az MBox fájlt üzenetenként olvassa ki, ezért egy több gigabájtos fájl hosszú ideig eltarthat még a háttérben is. Figyelje a folyamatot a státuszoldalon ahelyett, hogy újra feltöltené.
-- **Szabad disktér** — a feltöltött fájlt ideiglenesen a szerveren tárolják, és helyre van szükség az archivum adatbázis mellett.
-- **Speciális karaktereket tartalmazó mappanevek** — a mappanevek a ZIP útvonalakból vagy az Ön bemenetéből származnak; a feltöltés után ellenőrizze a fiók mappalista tartalmát, ha szokatlan karaktereket használt.
+- **Rossz fájltípus** — a feltöltés elutasításra kerül, hacsak a kiterjesztés nem az `.mbox`, `.eml` vagy `.zip` egyiké. Az EML űrlap válogatósának csak a `.zip`-os fájlokat fogadja el, az MBox űrlapét pedig csak a `.mbox` és `.mbx` típusokat.
+- **"0 importált, N duplikált"** — ez nem hiba. Az üzenetek már az archívumban vannak, leginkább egy korábbi import vagy ugyanazon forrás szinkronizálása miatt.
+- **Nagyon nagy archívumok** — az MBox fájlt üzenetenként olvassa, így egy több gigabájtos fájl hosszú ideig eltarthat, még háttérben is. Figyeld a haladást a státuszoldalon, ahelyett, hogy újra feltöltenél.
+- **Szabad disktérlet** — a feltöltött fájlt ideiglenesen el kell tárolni a szerveren, erre pedig hely kell az archívumadatbázis mellett.
+- **Speciális karaktereket tartalmazó mappanevek** — a mappanevek a ZIP elérési útjaiból vagy a megadásokból származnak; az import után ellenőrizd a fiók mappalistáját, ha szokatlan karaktereket használtál.
 
 ## 🔗 Kapcsolódó dokumentáció {#related-documentation}
 
-- [CLI commands](CLI.md) — importálás mountolt könyvtárból
-- [Account Import (CSV)](Account-Import.md) — sok fiók egyszeri hozzáadása
-- [Background Jobs](BackgroundJobs.md) — import folyamatok monitorozása és leállítása
+- [CLI commands](CLI.md) — importálás csatlakoztatott könyvtárból
+- [Account Import (CSV)](Account-Import.md) — egyszerre számos fiók hozzáadása
+- [Background Jobs](BackgroundJobs.md) — importálási feladatok figyelése és törlése
 - [Exporting a Mail Account](Export-Account.md) — az ellenkező irány
 - [Setup and Parameters](Setup.md) — `Upload__*` beállítások

@@ -116,4 +116,59 @@ public class MarkdownHelperTests
         Assert.Contains("</ul>", result);
         Assert.Contains("<p>Paragraph</p>", result);
     }
+
+    [Fact]
+    public void ToHtml_RawHtml_InParagraph_IsEscaped()
+    {
+        var result = MarkdownHelper.ToHtml("<script>alert(1)</script>");
+        Assert.DoesNotContain("<script>", result);
+        Assert.Contains("&lt;script&gt;alert(1)&lt;/script&gt;", result);
+    }
+
+    [Fact]
+    public void ToHtml_RawHtml_InHeading_IsEscaped()
+    {
+        var result = MarkdownHelper.ToHtml("# <img src=x onerror=alert(1)>");
+        Assert.DoesNotContain("<img", result);
+        Assert.Contains("<h1>&lt;img src=x onerror=alert(1)&gt;</h1>", result);
+    }
+
+    [Fact]
+    public void ToHtml_RawHtml_InListItem_IsEscaped()
+    {
+        var result = MarkdownHelper.ToHtml("- <b>bold</b>");
+        Assert.DoesNotContain("<b>", result);
+        Assert.Contains("<li>&lt;b&gt;bold&lt;/b&gt;</li>", result);
+    }
+
+    [Fact]
+    public void ToHtml_LinkUrlWithQuote_CannotBreakOutOfAttribute()
+    {
+        var result = MarkdownHelper.ToHtml("[t](x\" onmouseover=\"alert(1))");
+        Assert.DoesNotContain("\" onmouseover=", result);
+        Assert.Contains("&quot;", result);
+    }
+
+    [Fact]
+    public void ToHtml_JavascriptUrl_LinkRendersAsPlainText()
+    {
+        var result = MarkdownHelper.ToHtml("[click](javascript:alert(1))");
+        Assert.DoesNotContain("<a", result);
+        Assert.Contains("click", result);
+    }
+
+    [Fact]
+    public void ToHtml_MailtoAndRelativeUrls_StayLinks()
+    {
+        Assert.Contains("<a href=\"mailto:a@b.c\">m</a>", MarkdownHelper.ToHtml("[m](mailto:a@b.c)"));
+        Assert.Contains("<a href=\"/rel/x\">r</a>", MarkdownHelper.ToHtml("[r](/rel/x)"));
+    }
+
+    [Fact]
+    public void ToHtml_Ampersand_SingleEncoded()
+    {
+        var result = MarkdownHelper.ToHtml("A & B");
+        Assert.Contains("<p>A &amp; B</p>", result);
+        Assert.DoesNotContain("&amp;amp;", result);
+    }
 }

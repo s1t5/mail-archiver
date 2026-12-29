@@ -7,7 +7,7 @@ namespace MailArchiver.Models.ViewModels
     {
         [Required(ErrorMessage = "Please select an MBox file")]
         [Display(Name = "MBox File")]
-        public IFormFile MBoxFile { get; set; }
+        public IFormFile MBoxFile { get; set; } = null!;
 
         [Required(ErrorMessage = "Please select a target account")]
         [Display(Name = "Target Account")]

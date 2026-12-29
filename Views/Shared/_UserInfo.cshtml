@@ -48,7 +48,7 @@
         @if (ApiOptions.Value.Enabled)
         {
             <li>
-                <a asp-controller="ApiKeys" asp-action="Index" class="dropdown-item @(ViewContext.RouteData.Values["Controller"].ToString() == "ApiKeys" ? "active" : "")">
+                <a asp-controller="ApiKeys" asp-action="Index" class="dropdown-item @(ViewContext.RouteData.Values["Controller"]?.ToString() == "ApiKeys" ? "active" : "")">
                     <i class="bi bi-key-fill me-2"></i>@Localizer["ApiKeys"]
                 </a>
             </li>

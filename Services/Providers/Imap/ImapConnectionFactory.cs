@@ -63,8 +63,11 @@ namespace MailArchiver.Services.Providers.Imap
         /// Connects to an IMAP server with SSL/TLS, falling back to STARTTLS if the initial
         /// SSL handshake fails.
         /// </summary>
-        public async Task ConnectWithFallbackAsync(ImapClient client, string server, int port, bool useSSL, string accountName)
+        public async Task ConnectWithFallbackAsync(ImapClient client, string? server, int port, bool useSSL, string accountName)
         {
+            if (string.IsNullOrWhiteSpace(server))
+                throw new ArgumentException("IMAP server must be configured for the account.", nameof(server));
+
             if (!useSSL)
             {
                 _logger.LogDebug("Connecting to {Server}:{Port} with no security for account {AccountName}",
@@ -142,7 +145,7 @@ namespace MailArchiver.Services.Providers.Imap
             }
 
             _logger.LogDebug("Using auto-negotiated authentication for account {AccountName}", account.Name);
-            await client.AuthenticateAsync(username, password);
+            await client.AuthenticateAsync(username, password ?? throw new InvalidOperationException($"No IMAP password configured for account {account.Name}."));
         }
 
         private async Task AuthenticateMsaAsync(ImapClient client, MailAccount account)
@@ -260,12 +263,18 @@ namespace MailArchiver.Services.Providers.Imap
         /// issued to 127.0.0.1 served under a different hostname, as Proton Bridge does)
         /// arrive combined and must be checked with HasFlag, not equality.
         /// </summary>
-        public bool ServerCertificateValidationCallback(object sender, X509Certificate certificate, X509Chain chain, SslPolicyErrors sslPolicyErrors)
+        public bool ServerCertificateValidationCallback(object? sender, X509Certificate? certificate, X509Chain? chain, SslPolicyErrors sslPolicyErrors)
         {
             // If there are no SSL policy errors, the certificate is valid
             if (sslPolicyErrors == SslPolicyErrors.None)
             {
                 return true;
+            }
+
+            if (chain == null)
+            {
+                _logger.LogWarning("Certificate validation failed for IMAP server: no certificate chain available");
+                return false;
             }
 
             if (!_mailSyncOptions.IgnoreSelfSignedCert)

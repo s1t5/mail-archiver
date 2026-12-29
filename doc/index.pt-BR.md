@@ -19,15 +19,15 @@ Configure uma vez, mantenha cada mensagem e encontre-a novamente anos depois.
 
     ---
 
-    Pesquisa de texto completo em cada Conta, com filtros, ordenação e ações em massa.
+    Busca de texto completo em cada Conta, com filtros, ordenação e ações em massa.
 
-    [:octicons-arrow-right-24: Pesquisa de e-mail](Search.md)
+    [:octicons-arrow-right-24: Busca de e-mail](Search.md)
 
 -   :material-api:{ .lg .middle } __Automatize__
 
     ---
 
-    Leia seu Arquivo a partir de scripts e agentes de IA — chaves de API de apenas leitura e com escopo limitado.
+    Leia seu Arquivo a partir de scripts e agentes de IA — chaves de API de apenas leitura e com escopo definido.
 
     [:octicons-arrow-right-24: REST API](API.md) · [:octicons-arrow-right-24: MCP server](MCP.md)
 
@@ -57,11 +57,11 @@ Configure uma vez, mantenha cada mensagem e encontre-a novamente anos depois.
 
     ---
 
-    Coloque o Mail Archiver atrás do nginx ou Caddy com terminação TLS.
+    Coloque o Mail Archiver atrás de nginx ou Caddy com terminação TLS.
 
     [:octicons-arrow-right-24: Ler](ReverseProxy.md)
 
--   :material-database-arrow-up:{ .lg .middle } __Atualização do PostgreSQL__
+-   :material-database-arrow-up:{ .lg .middle } __Upgrade do PostgreSQL__
 
     ---
 
@@ -81,7 +81,7 @@ Configure uma vez, mantenha cada mensagem e encontre-a novamente anos depois.
 
     ---
 
-    Faça o Backup do banco de dados e realize a Restauração — incluindo configurações de Proxmox.
+    Faça o Backup do banco de dados e realize a Restauração — incluindo configurações Proxmox.
 
     [:octicons-arrow-right-24: Ler](BackupRestore.md)
 
@@ -89,7 +89,7 @@ Configure uma vez, mantenha cada mensagem e encontre-a novamente anos depois.
 
     ---
 
-    Execute uma instância temporária localmente antes de mexer na produção.
+    Execute uma instância temporária localmente antes de tocar na produção.
 
     [:octicons-arrow-right-24: Ler](LocalTestEnvironment.md)
 
@@ -127,15 +127,23 @@ Configure uma vez, mantenha cada mensagem e encontre-a novamente anos depois.
 
     ---
 
-    Faça o upload de um arquivo MBox ou um ZIP de arquivos EML através do navegador.
+    Faça upload de um arquivo MBox ou um ZIP de arquivos EML através do navegador.
 
     [:octicons-arrow-right-24: Ler](Import-EML-MBox.md)
+
+-   :material-inbox:{ .lg .middle } __Ingestão SMTP__
+
+    ---
+
+    Permita que um MTA upstream envie e-mails para um listener SMTP integrado e mapeie destinatários para Contas existentes ou provisionadas automaticamente.
+
+    [:octicons-arrow-right-24: Ler](SmtpIngest.md)
 
 -   :material-timer-sand:{ .lg .middle } __Tratamento de limite de taxa__
 
     ---
 
-    Rastreamento de largura de banda e como as Sincronizações pausadas retomam sozinhas.
+    Rastreamento de largura de banda e como as Sincronizações pausadas retomam por conta própria.
 
     [:octicons-arrow-right-24: Ler](RateLimitHandling.md)
 
@@ -145,7 +153,7 @@ Configure uma vez, mantenha cada mensagem e encontre-a novamente anos depois.
 
 <div class="grid cards" markdown>
 
--   :material-magnify:{ .lg .middle } __Pesquisa de e-mail__
+-   :material-magnify:{ .lg .middle } __Busca de e-mail__
 
     ---
 
@@ -157,7 +165,7 @@ Configure uma vez, mantenha cada mensagem e encontre-a novamente anos depois.
 
     ---
 
-    Acompanhe Sincronizações, importações, Restaurações e exportações — e cancele-as com segurança.
+    Monitore Sincronizações, importações, Restaurações e exportações — e cancele-as com segurança.
 
     [:octicons-arrow-right-24: Ler](BackgroundJobs.md)
 
@@ -181,7 +189,7 @@ Configure uma vez, mantenha cada mensagem e encontre-a novamente anos depois.
 
     ---
 
-    Mantenha a mensagem como recebida, para que o DKIM ainda verifique e as exportações sejam byte a byte exatas.
+    Mantenha a mensagem como recebida, para que o DKIM ainda verifique e as exportações sejam byte a byte idênticas.
 
     [:octicons-arrow-right-24: Ler](RawMessages.md)
 
@@ -259,15 +267,15 @@ Configure uma vez, mantenha cada mensagem e encontre-a novamente anos depois.
 
     ---
 
-    Exporte o rastro de auditoria para revisões de conformidade.
+    Exporte a trilha de auditoria para revisões de conformidade.
 
     [:octicons-arrow-right-24: Ler](AuditExport.md)
 
--   :material-lifebuoy:{ .lg .middle } __Recuperação de conta de emergência__
+-   :material-lifebuoy:{ .lg .middle } __Recuperação de Conta de emergência__
 
     ---
 
-    Recupere o acesso quando uma Conta estiver bloqueada.
+    Recupere o acesso quando uma Conta for bloqueada.
 
     [:octicons-arrow-right-24: Ler](EmergencyAccountRecovery.md)
 
@@ -321,7 +329,7 @@ Configure uma vez, mantenha cada mensagem e encontre-a novamente anos depois.
 
     ---
 
-    Senhas de app, labels, expunge e limites de taxa do Gmail.
+    Senhas de app, rótulos, expunge e limites de taxa do Gmail.
 
     [:octicons-arrow-right-24: Ler](GmailBestPractices.md)
 
@@ -343,7 +351,7 @@ Configure uma vez, mantenha cada mensagem e encontre-a novamente anos depois.
 
     ---
 
-    Acesso de apenas leitura ao Arquivo com chaves de API por usuário com escopo limitado.
+    Acesso de apenas leitura ao Arquivo com chaves de API com escopo por usuário.
 
     [:octicons-arrow-right-24: Ler](API.md)
 
@@ -373,7 +381,7 @@ Configure uma vez, mantenha cada mensagem e encontre-a novamente anos depois.
 
     ---
 
-    Leia os logs dos containers e altere o nível de log.
+    Leia logs de containers e altere o nível de log.
 
     [:octicons-arrow-right-24: Ler](DockerComposeLogs.md)
 
@@ -381,7 +389,7 @@ Configure uma vez, mantenha cada mensagem e encontre-a novamente anos depois.
 
     ---
 
-    Monitore liveness, readiness e métricas do Arquivo do Prometheus ou outro sistema de monitoramento.
+    Monitore liveness, readiness e métricas do Arquivo via Prometheus ou outro sistema de monitoramento.
 
     [:octicons-arrow-right-24: Ler](Monitoring.md)
 
@@ -398,7 +406,7 @@ Configure uma vez, mantenha cada mensagem e encontre-a novamente anos depois.
 ---
 
 <div class="docs-footer-note" markdown>
-:material-pencil: **Esta documentação está sendo continuamente expandida.**
-Se você notar um erro ou tiver uma sugestão, por favor
+:material-pencil: **Esta documentação está sendo expandida continuamente.**
+Se você encontrar um erro ou tiver uma sugestão, por favor
 [abra uma issue](https://github.com/s1t5/mail-archiver/issues) ou envie um pull request.
 </div>

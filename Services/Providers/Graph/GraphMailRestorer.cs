@@ -205,7 +205,7 @@ namespace MailArchiver.Services.Providers.Graph
 
                     if (email.Attachments != null && email.Attachments.Any())
                     {
-                        await RestoreAttachmentsAsync(graphClient, email, targetAccount, createdMessage.Id);
+                        await RestoreAttachmentsAsync(graphClient, email, targetAccount, createdMessage.Id ?? throw new InvalidOperationException("Created Graph message has no id."));
                     }
 
                     _logger.LogInformation("Successfully restored email {EmailId} to folder {FolderName} via Graph API.", 
@@ -457,7 +457,7 @@ namespace MailArchiver.Services.Providers.Graph
             for (int i = 0; i < recipients.Count; i++)
             {
                 if (!string.IsNullOrEmpty(names[i]))
-                    recipients[i].EmailAddress.Name = names[i];
+                    recipients[i].EmailAddress!.Name = names[i];
             }
 
             return recipients;

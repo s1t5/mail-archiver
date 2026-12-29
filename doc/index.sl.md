@@ -1,8 +1,8 @@
-# 📧 Dokumentacija Mail Archiver {#mail-archiver-documentation}
+# 📧 Dokumentacija za Mail Archiver {#mail-archiver-documentation}
 
 <div class="docs-lead" markdown>
-**Arhiviranje e-pošte na lastni infrastrukturi — arhivirajte, iščite in izvozi pošto iz katerega koli ponudnika.**
-Namestite enkrat, shranite vsako sporočilo in ga najdete ponovno čez leta.
+**Samostojno glejte email arhiviranje — arhivirajte, poiščite in izvozite pošto iz kakršnega koli ponudnika.**
+Namestite ga enkrat, shranite vsako sporočilo in ga znova poiščite čez leta.
 </div>
 
 <div class="grid cards" markdown>
@@ -11,33 +11,33 @@ Namestite enkrat, shranite vsako sporočilo in ga najdete ponovno čez leta.
 
     ---
 
-    Namestite Mail Archiver z Docker Compose in povežite svoj prvi poštni predal.
+    Namestite Mail Archiver z Docker Compose in povežite svoj prvi poštanski predal.
 
     [:octicons-arrow-right-24: Nastavitev in parametri](Setup.md)
 
--   :material-magnify:{ .lg .middle } __Najdi karkoli__
+-   :material-magnify:{ .lg .middle } __Poiščite karkoli__
 
     ---
 
-    Iskanje po celotnem besedilu skozi vse račune, s filtri, sortiranjem in množinskimi dejanji.
+    Iskanje besedila po vseh računih z filtri, razvrščanjem in množinskimi dejanji.
 
     [:octicons-arrow-right-24: Iskanje pošte](Search.md)
 
--   :material-api:{ .lg .middle } __Avtomatizacija__
+-   :material-api:{ .lg .middle } __Avtomatizirajte ga__
 
     ---
 
-    Preberite svoj arhiv s skripti in AI agenti — API ključi z omejenimi pravicami samo za branje.
+    Berite svojo arhiv iz skript in AI agentov — API ključi z omejenimi pravicami samo za branje.
 
     [:octicons-arrow-right-24: REST API](API.md) · [:octicons-arrow-right-24: MCP server](MCP.md)
 
--   :material-shield-lock:{ .lg .middle } __Varnost__
+-   :material-shield-lock:{ .lg .middle } __Zagotovite varnost__
 
     ---
 
-    Dvoslojna avtentikacija, SSO, beleženje dostopa in politike zadrževanja podatkov.
+Dvajček vezana avtentikacija, SSO, beleženje dostopa in politike shranjevanja.
 
-    [:octicons-arrow-right-24: Dvoslojna avtentikacija](TwoFactor.md) · [:octicons-arrow-right-24: OIDC / SSO](OIDC_Implementation.md)
+    [:octicons-arrow-right-24: Dvajček vezana avtentikacija](TwoFactor.md) · [:octicons-arrow-right-24: OIDC / SSO](OIDC_Implementation.md)
 
 </div>
 
@@ -49,7 +49,7 @@ Namestite enkrat, shranite vsako sporočilo in ga najdete ponovno čez leta.
 
     ---
 
-    Vsaka okoljska spremenljivka, Kestrel HTTPS in upravljanje tajnosti (secrets).
+    Vsaka okoljska spremenljivka, Kestrel HTTPS in upravljanje tajnosti.
 
     [:octicons-arrow-right-24: Preberi](Setup.md)
 
@@ -73,15 +73,15 @@ Namestite enkrat, shranite vsako sporočilo in ga najdete ponovno čez leta.
 
     ---
 
-    VACUUM, ANALYZE in ohranjanje odzivnosti arhiviranja čez čas.
+    VACUUM, ANALYZE in zagotavljanje odzivnosti arhiva čez čas.
 
     [:octicons-arrow-right-24: Preberi](DatabaseMaintenance.md)
 
--   :material-backup-restore:{ .lg .middle } __Privzibavanje in obnavljanje__
+-   :material-backup-restore:{ .lg .middle } __Privetovanje in obnova__
 
     ---
 
-    Privzibakujte bazo podatkov in jo obnovite — vključno s Proxmox nastavitvami.
+    Privetirajte bazo podatkov in jo obnovite — vključno z nastavitvami za Proxmox.
 
     [:octicons-arrow-right-24: Preberi](BackupRestore.md)
 
@@ -89,13 +89,13 @@ Namestite enkrat, shranite vsako sporočilo in ga najdete ponovno čez leta.
 
     ---
 
-    Zaženite začasno instanco lokalno, preden posežete za produkcijo.
+    Zaženite začasno različico lokalno, preden začnete delati na produkciji.
 
     [:octicons-arrow-right-24: Preberi](LocalTestEnvironment.md)
 
 </div>
 
-## 📥 Uvozi pošte {#getting-mail-in}
+## 📥 Uvoz pošte {#getting-mail-in}
 
 <div class="grid cards" markdown>
 
@@ -103,7 +103,7 @@ Namestite enkrat, shranite vsako sporočilo in ga najdete ponovno čez leta.
 
     ---
 
-    Dodajte več računov hkrati iz datoteke CSV.
+    Dodajte več računov hkrati iz CSV datoteke.
 
     [:octicons-arrow-right-24: Preberi](Account-Import.md)
 
@@ -111,16 +111,15 @@ Namestite enkrat, shranite vsako sporočilo in ga najdete ponovno čez leta.
 
     ---
 
-    Hitra vs. polna sinhronizacija, kontrolne točke in kaj se zgodi, ko sinhronizacija ne uspe.
+    Hitra proti polni sinhronizaciji, kontrolne točke in kaj se zgodi, ko sinhronizacija ne uspe.
 
     [:octicons-arrow-right-24: Preberi](Synchronization.md)
 
--   :material-console:{ .lg .middle } __CLI ukazi__
+-   :material-console:{ .lg .middle } __CLI pov 命令__
 
     ---
 
-    Uvozite obstoječe arhive iz vrstičnega konzole in premikajte shranjena izvorna
-    sporočila med bazo podatkov in datoteko.
+Uvoz obstoječih arhivov iz ukazov in premikanje shranjenih originalnih sporočil med bazo podatkov in datoteko.
 
     [:octicons-arrow-right-24: Preberi](CLI.md)
 
@@ -128,15 +127,23 @@ Namestite enkrat, shranite vsako sporočilo in ga najdete ponovno čez leta.
 
     ---
 
-    Naložite MBox datoteko ali ZIP datotek EML prek brskalnika.
+    Nalaga MBox datoteko ali ZIP arhiv EML datotek prek brskalnika.
 
     [:octicons-arrow-right-24: Preberi](Import-EML-MBox.md)
+
+-   :material-inbox:{ .lg .middle } __SMTP vnos__
+
+    ---
+
+    Naj povislji MTA pošlje pošto na vgrajenega SMTP poslušalca in presmeri prejemnike na obstoječe ali samodejno ustvarjene račune.
+
+    [:octicons-arrow-right-24: Preberi](SmtpIngest.md)
 
 -   :material-timer-sand:{ .lg .middle } __Obvladovanje omejitev hitrosti__
 
     ---
 
-    Spremljanje pasovnega obsega in način, kako se ustavljene sinhronizacije same nadaljujejo.
+Spremljanje pasovnega širjenja in način, kako se pauzirane sinhronizacije same nadaljujejo.
 
     [:octicons-arrow-right-24: Preberi](RateLimitHandling.md)
 
@@ -150,23 +157,23 @@ Namestite enkrat, shranite vsako sporočilo in ga najdete ponovno čez leta.
 
     ---
 
-    Sintaksa za poizvedbe, filtri, sortiranje, straničenje in množinska dejanja.
+    Sintaksa poizvedb, filtri, razvrščanje, straničenje in množinska dejanja.
 
     [:octicons-arrow-right-24: Preberi](Search.md)
 
--   :material-progress-clock:{ .lg .middle } __Stižna opravila__
+-   :material-progress-clock:{ .lg .middle } __Poslovanja v ozadju__
 
     ---
 
-    Spremljajte sinhronizacije, uvoze, obnavlave in izvoze — ter jih varno prekličite.
+    Spremljanje sinhronizacij, uvozov, obnov in izvozov — ter njihovo varno prekličanje.
 
     [:octicons-arrow-right-24: Preberi](BackgroundJobs.md)
 
--   :material-swap-horizontal:{ .lg .middle } __Migracija poštnega predala__
+-   :material-swap-horizontal:{ .lg .middle } __Migracija poštanskega predala__
 
     ---
 
-    Kopirajte pošto med poštna predala ob ohranjanju strukture map.
+    Kopiranje pošte med poštanskimi predali ob ohranjanju strukture map.
 
     [:octicons-arrow-right-24: Preberi](MailboxMigration.md)
 
@@ -174,23 +181,23 @@ Namestite enkrat, shranite vsako sporočilo in ga najdete ponovno čez leta.
 
     ---
 
-    Izvozite celoten račun nazaj kot prenosljiv EML ali MBox arhiv.
+    Izvoz celotnega računa nazaj kot prenosljivo EML ali MBox arhiv.
 
     [:octicons-arrow-right-24: Preberi](Export-Account.md)
 
--   :material-email-lock:{ .lg .middle } __Shranjevanje izvornih sporočil__
+-   :material-email-lock:{ .lg .middle } __Shranjevanje originalnih sporočil__
 
     ---
 
-    Sporočilo shranite tako, kot je bilo prejeto, da DKIM še vedno potrjuje in so izvozi byte-točno identični.
+    Sporilo shranite v pridobljeni obliki, da DKIM še vedno potrjuje, izvozi pa so bitno točni.
 
     [:octicons-arrow-right-24: Preberi](RawMessages.md)
 
--   :material-content-duplicate:{ .lg .middle } __Odpravljanje podvojkov prilog__
+-   :material-content-duplicate:{ .lg .middle } __Deduplikacija prilog__
 
     ---
 
-    Kako se identične priloge shranijo enkrat namesto večkrat.
+Kako se identične priloge shranijo enkrat namesto večkrat.
 
     [:octicons-arrow-right-24: Preberi](AttachmentDeduplication.md)
 
@@ -198,15 +205,15 @@ Namestite enkrat, shranite vsako sporočilo in ga najdete ponovno čez leta.
 
     ---
 
-    Preberite XRechnung XML priloge kot PDF neposredno v arhivu.
+    Berite XML priloge XRechnung kot PDF neposredno v arhivu.
 
     [:octicons-arrow-right-24: Preberi](EInvoicing.md)
 
--   :material-calendar-arrow-right:{ .lg .middle } __Preuslanjanje po časovnih oknih__
+-   :material-calendar-arrow-right:{ .lg .middle } __Preusmerjanje po časovnem oknu__
 
     ---
 
-    Premikajte starejšo pošto na drug račun, okno po okno.
+    Premikajte starejšo pošto na drug račun, skozi časovna okna.
 
     [:octicons-arrow-right-24: Preberi](Offload.md)
 
@@ -214,7 +221,7 @@ Namestite enkrat, shranite vsako sporočilo in ga najdete ponovno čez leta.
 
     ---
 
-    Preverite, koliko prostora zaseda vsak poštni predal.
+    Preverite, koliko prostora zaseda vsak poštanski predal.
 
     [:octicons-arrow-right-24: Preberi](AccountStorage.md)
 
@@ -228,16 +235,15 @@ Namestite enkrat, shranite vsako sporočilo in ga najdete ponovno čez leta.
 
     ---
 
-    Ustvarite uporabnike, dodelite administrativne pravice, dodelite dovoljenja za poštne predale in spremenite svojo
-    geslo.
+Ustvarjanje uporabnikov, dodeljevanje administrativnih pravic, dodeljevanje dovoljenin za poštanske predale in sprememba lastne gesla.
 
     [:octicons-arrow-right-24: Preberi](UserManagement.md)
 
--   :material-two-factor-authentication:{ .lg .middle } __Dvoslojna avtentikacija__
+-   :material-two-factor-authentication:{ .lg .middle } __Dvajček vezana avtentikacija__
 
     ---
 
-    Nastavitev TOTP, nadgraditvene kode in kaj storiti, če izgubite napravo.
+Nastavitev TOTP, rezervne kode in postopek v primeru izgube naprave.
 
     [:octicons-arrow-right-24: Preberi](TwoFactor.md)
 
@@ -253,7 +259,7 @@ Namestite enkrat, shranite vsako sporočilo in ga najdete ponovno čez leta.
 
     ---
 
-    Kdo je odprl, iskal, izvoзил ali izbrisal kaj.
+    Kdo je odprl, iskal, izvozil ali izbrisal kaj.
 
     [:octicons-arrow-right-24: Preberi](Logs.md)
 
@@ -261,21 +267,21 @@ Namestite enkrat, shranite vsako sporočilo in ga najdete ponovno čez leta.
 
     ---
 
-    Izvozite revizijsko sled za preglede skladnosti.
+Izvoz revizijske zgodovine za potrebe skladnosti.
 
     [:octicons-arrow-right-24: Preberi](AuditExport.md)
 
--   :material-lifebuoy:{ .lg .middle } __Nujna obnova računa__
+-   :material-lifebuoy:{ .lg .middle } __Nujna okrevanje računa__
 
     ---
 
-    Povrazite dostop, ko je račun blokiran.
+    Ponovno pridobitev dostopa, ko je račun blokiran.
 
     [:octicons-arrow-right-24: Preberi](EmergencyAccountRecovery.md)
 
--   :material-delete-sweep:{ .lg .middle } __Politike zadrževanja__
+-   :material-delete-sweep:{ .lg .middle } __Politiike shranjevanja__
 
-    ---    Avtomatsko brisanje s poštnega strežnika ali iz lokalnega arhiva.
+    ---    Avtomatsko branje s poštn worthega strežnika ali lokalnega arhiva.
 
     [:octicons-arrow-right-24: Preberi](RetentionPolicies.md)
 
@@ -285,19 +291,17 @@ Namestite enkrat, shranite vsako sporočilo in ga najdete ponovno čez leta.
 
 <div class="grid cards" markdown>
 
--   :material-microsoft:{ .lg .middle } __Registracija Azure aplikacije (M365)__
+-   :material-microsoft:{ .lg .middle } __Registracija aplikacije Azure (M365)__
 
     ---
 
-    Registrirajte aplikacijo in nastavite zadrževanje za Microsoft 365.
+    Registrirajte aplikacijo in nastavite politiko shranjevanja za Microsoft 365.
 
     [:octicons-arrow-right-24: Preberi](AZURE_APP_REGISTRATION_M365.md)
 
--   :material-domain:{ .lg .middle } __Uvoz poštnih predal M365 tenantov__
+-   :material-domain:{ .lg .middle } __Uvoz poštanskih predalov M365 tenant__
 
-    ---
-
-    Mass-import vsakega poštnega predala tenanta iz enega obrazca.
+    ---    Bulk-uvoz vseh poštanskih predalov enega tenanta iz enega obrazca.
 
     [:octicons-arrow-right-24: Preberi](M365TenantImport.md)
 
@@ -305,7 +309,7 @@ Namestite enkrat, shranite vsako sporočilo in ga najdete ponovno čez leta.
 
     ---
 
-    Izberite poštne predale centralno in zagotovite namenske IMAP gesla za aplikacije.
+    Centralno izberite poštanske predale in dodelite namenske IMAP gesli za aplikacije.
 
     [:octicons-arrow-right-24: Preberi](Mailcow.md)
 
@@ -313,7 +317,7 @@ Namestite enkrat, shranite vsako sporočilo in ga najdete ponovno čez leta.
 
     ---
 
-    Outlook.com, Hotmail in M365 Family prek postopka device code flow.
+    Outlook.com, Hotmail in M365 Family prek device code flow.
 
     [:octicons-arrow-right-24: Preberi](MSA_Outlook_Setup.md)
 
@@ -321,7 +325,7 @@ Namestite enkrat, shranite vsako sporočilo in ga najdete ponovno čez leta.
 
     ---
 
-    Gesla za aplikacije, oznake, expunge in omejitve hitrosti Gmaila.
+    Gesla za aplikacije, oznake, izbris (expunge) in Gmailove omejitve hitrosti.
 
     [:octicons-arrow-right-24: Preberi](GmailBestPractices.md)
 
@@ -329,7 +333,7 @@ Namestite enkrat, shranite vsako sporočilo in ga najdete ponovno čez leta.
 
     ---
 
-    Kaj Yahoo-jevi IMAP in izvozni kontejner ne bodo naredili.
+Kaj Yahoo-jev IMAP in izvozni končni č точки (endpoints) ne bodo naredili.
 
     [:octicons-arrow-right-24: Preberi](YahooMailExportLimitations.md)
 
@@ -341,17 +345,13 @@ Namestite enkrat, shranite vsako sporočilo in ga najdete ponovno čez leta.
 
 -   :material-api:{ .lg .middle } __REST API__
 
-    ---
-
-    Dostop samo za branje do arhiva s skopiranimi API klipi za posameznega uporabnika.
+    ---    Dostop do arhiva samo za branje z omejenimi API ključi na uporabnika.
 
     [:octicons-arrow-right-24: Preberi](API.md)
 
 -   :material-robot:{ .lg .middle } __MCP server__
 
-    ---
-
-    Razpoložite arhiv za AI agente kot ugotavljive orodje.
+    ---    Razpoložljivost arhiva za AI agente kot odkritih orodij.
 
     [:octicons-arrow-right-24: Preberi](MCP.md)
 
@@ -365,15 +365,15 @@ Namestite enkrat, shranite vsako sporočilo in ga najdete ponovno čez leta.
 
     ---
 
-    Spremenite jezik v vmesniku in kako dodati prevod.
+    Sprememba jezika v uporabniškem vmesniku in način dodajanja prevoda.
 
     [:octicons-arrow-right-24: Preberi](Localization.md)
 
--   :material-docker:{ .lg .middle } __Docker Compose logi__
+-   :material-docker:{ .lg .middle } __Docker Compose dnevniki__
 
     ---
 
-    Preberite loge kontejnerjev in spremenite raven logiranja.
+    Branje dnevnikov kontejnerja in sprememba stopnje beleženja (log level).
 
     [:octicons-arrow-right-24: Preberi](DockerComposeLogs.md)
 
@@ -381,7 +381,7 @@ Namestite enkrat, shranite vsako sporočilo in ga najdete ponovno čez leta.
 
     ---
 
-    Spremljajte liveness, readiness in metrike arhiva iz Prometheus ali drugega sistema za spremljanje.
+    Spremljanje operativnosti (liveness, readiness) in metrik arhiva iz Prometheus ali drugega sistema za spremljanje.
 
     [:octicons-arrow-right-24: Preberi](Monitoring.md)
 
@@ -389,7 +389,7 @@ Namestite enkrat, shranite vsako sporočilo in ga najdete ponovno čez leta.
 
     ---
 
-    Preklopite na razvojno oznako (dev tag) za testiranje prihajajočih sprememb.
+Prehod na razvojno oznako (dev tag) za testiranje prihajajočih sprememb.
 
     [:octicons-arrow-right-24: Preberi](DevTag.md)
 
@@ -398,7 +398,7 @@ Namestite enkrat, shranite vsako sporočilo in ga najdete ponovno čez leta.
 ---
 
 <div class="docs-footer-note" markdown>
-:material-pencil: **Ta dokumentacija se nenehno širi.**
-Če opazite napako ali imate predlog, prosim
+:material-pencil: **Ta dokumentacija se nenehno razširja.**
+Če opazite napako ali imate predlog, prosimo
 [odprite težavo (issue)](https://github.com/s1t5/mail-archiver/issues) ali pošljite pull request.
 </div>

@@ -80,7 +80,6 @@ public class DeletionPolicyApplicationServiceTests
         using var cts = new CancellationTokenSource(timeout);
         await svc.StartAsync(cts.Token);
 
-        bool reached = false;
         var deadline = DateTime.UtcNow + timeout;
         try
         {
@@ -88,7 +87,7 @@ public class DeletionPolicyApplicationServiceTests
             {
                 ctx.ChangeTracker.Clear();
                 var current = await ctx.ArchivedEmails.AsNoTracking().FirstAsync(e => e.Id == emailId);
-                if (current.IsLocked == expectedLocked) { reached = true; break; }
+                if (current.IsLocked == expectedLocked) { break; }
                 await Task.Delay(500);
             }
         }

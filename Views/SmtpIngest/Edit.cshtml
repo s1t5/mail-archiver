@@ -1,0 +1,55 @@
+@model MailArchiver.ViewModels.SmtpMappingEditViewModel
+@inject Microsoft.Extensions.Localization.IStringLocalizer<MailArchiver.SharedResource> L
+@{
+    ViewData["Title"] = Model.Id == 0 ? L["SmtpIngestAddMapping"] : L["SmtpIngestEditMapping"];
+}
+<div class="container">
+    <h1>@ViewData["Title"]</h1>
+    <p>@L["SmtpIngestMappingHelp"]</p>
+    <form asp-action="@(Model.Id == 0 ? "Create" : "Edit")" method="post" autocomplete="off">
+        @if (Model.Id != 0)
+        {
+            <input type="hidden" asp-for="Id" />
+        }
+        <div asp-validation-summary="All" class="text-danger"></div>
+
+        <div class="mb-3">
+            <label asp-for="Pattern" class="form-label">@L["SmtpIngestPattern"]</label>
+            <input asp-for="Pattern" class="form-control" placeholder="alice@example.org" />
+            <div class="form-text">@L["SmtpIngestPatternHelp"]</div>
+        </div>
+
+        <div class="mb-3">
+            <label asp-for="Kind" class="form-label">@L["SmtpIngestKind"]</label>
+            <select asp-for="Kind" class="form-select">
+                <option value="Account" selected="@(Model.Kind == MailArchiver.Models.SmtpMappingKind.Account)">@L["SmtpIngestKindAccount"]</option>
+                <option value="AutoProvision" selected="@(Model.Kind == MailArchiver.Models.SmtpMappingKind.AutoProvision)">@L["SmtpIngestKindAutoProvision"]</option>
+                <option value="HeaderRouting" selected="@(Model.Kind == MailArchiver.Models.SmtpMappingKind.HeaderRouting)">@L["SmtpIngestKindHeaderRouting"]</option>
+            </select>
+        </div>
+
+        <div class="mb-3">
+            <label asp-for="MailAccountId" class="form-label">@L["SmtpIngestTarget"]</label>
+            <select asp-for="MailAccountId" class="form-select" asp-items="Model.Accounts">
+                <option value="">@L["SmtpIngestNone"]</option>
+            </select>
+            <div class="form-text">@L["SmtpIngestTargetHelp"]</div>
+        </div>
+
+        <div class="mb-3">
+            <label asp-for="OwnerUserId" class="form-label">@L["SmtpIngestOwner"]</label>
+            <select asp-for="OwnerUserId" class="form-select" asp-items="Model.Users">
+                <option value="">@L["SmtpIngestNone"]</option>
+            </select>
+            <div class="form-text">@L["SmtpIngestOwnerHelp"]</div>
+        </div>
+
+        <div class="form-check mb-3">
+            <input asp-for="IsEnabled" class="form-check-input" />
+            <label asp-for="IsEnabled" class="form-check-label">@L["SmtpIngestEnabled"]</label>
+        </div>
+
+        <button type="submit" class="btn btn-primary">@L["Save"]</button>
+        <a asp-action="Index" class="btn btn-outline-secondary">@L["Cancel"]</a>
+    </form>
+</div>

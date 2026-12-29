@@ -34,6 +34,13 @@
                     }
                 </ul>
             </div>
+            @if (isAdmin)
+            {
+                <a asp-controller="SmtpIngest" asp-action="Index" class="btn btn-outline-secondary btn-sm">
+                    <i class="bi bi-inbox"></i>
+                    <span class="d-none d-sm-inline">@Localizer["SmtpIngest"]</span>
+                </a>
+            }
             <a asp-action="Create" class="btn btn-primary btn-sm">
                 <i class="bi bi-plus-circle"></i>
                 <span class="d-none d-sm-inline">@Localizer["AddAccount"]</span>

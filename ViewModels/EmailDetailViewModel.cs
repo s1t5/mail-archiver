@@ -2,14 +2,14 @@ namespace MailArchiver.Models.ViewModels
 {
     public class EmailDetailViewModel
     {
-        public ArchivedEmail Email { get; set; }
-        public string AccountName { get; set; }
-        public string FormattedHtmlBody { get; set; } // Bereinigtes HTML für sichere Darstellung
+        public ArchivedEmail Email { get; set; } = null!;
+        public string AccountName { get; set; } = string.Empty;
+        public string FormattedHtmlBody { get; set; } = string.Empty; // Bereinigtes HTML für sichere Darstellung
         
         /// <summary>
         /// Plain text version of the email body for privacy-focused viewing
         /// </summary>
-        public string PlainTextBody { get; set; }
+        public string PlainTextBody { get; set; } = string.Empty;
         
         /// <summary>
         /// Whether to default to plain text view (based on configuration)

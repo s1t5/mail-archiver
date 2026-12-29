@@ -74,6 +74,37 @@ namespace MailArchiver.Services.Shared
                 : $"checksum mismatch (recorded {row.Sha256}, row has {actual})";
         }
 
+        public Task<RawMessageIntegrityFailure?> VerifyRowAsync(
+            RawMessage row, CancellationToken cancellationToken = default)
+        {
+            // The router routes by storage type; a filesystem-backed row reaching this store
+            // is not its content to check.
+            if (row.IsFileSystemBacked)
+            {
+                return Task.FromResult<RawMessageIntegrityFailure?>(null);
+            }
+
+            string? reason = null;
+            try
+            {
+                var bytes = RawMessageCodec.Decompress(row);
+                var actual = RawMessageCodec.ComputeSha256(bytes);
+
+                if (!string.Equals(actual, row.Sha256, StringComparison.Ordinal))
+                {
+                    reason = $"checksum mismatch (recorded {row.Sha256}, row has {actual})";
+                }
+            }
+            catch (Exception ex) when (ex is InvalidDataException or InvalidOperationException)
+            {
+                // Reported, not thrown: content that cannot be decompressed is a damaged
+                // original, and exactly what the check is meant to find.
+                reason = $"stored content cannot be decompressed ({ex.Message})";
+            }
+
+            return Task.FromResult(reason == null ? null : new RawMessageIntegrityFailure(row.ArchivedEmailId, reason));
+        }
+
         /// <summary>
         /// Nothing to do. The bytes live inside the row, and the row goes with the email through
         /// the foreign key cascade.

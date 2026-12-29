@@ -9,11 +9,11 @@ namespace MailArchiver.Models.ViewModels
         public int Id { get; set; }
         [Required(ErrorMessage = "Name is required")]
         [Display(Name = "Account name")]
-        public string Name { get; set; }
+        public string Name { get; set; } = string.Empty;
         [Required(ErrorMessage = "Email address is required")]
         [EmailAddress(ErrorMessage = "Invalid email format")]
         [Display(Name = "Email address")]
-        public string EmailAddress { get; set; }
+        public string EmailAddress { get; set; } = string.Empty;
         [Display(Name = "IMAP server")]
         [ConditionalRequired(nameof(Provider), ProviderType.IMAP, ErrorMessage = "IMAP server is required for IMAP accounts")]
         public string? ImapServer { get; set; }

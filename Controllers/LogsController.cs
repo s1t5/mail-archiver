@@ -30,7 +30,7 @@ namespace MailArchiver.Controllers
             _localizer = localizer;
         }
 
-        public async Task<IActionResult> Index(int page = 1, int pageSize = 50, DateTime? fromDate = null, DateTime? toDate = null, string username = null, AccessLogType? type = null)
+        public async Task<IActionResult> Index(int page = 1, int pageSize = 50, DateTime? fromDate = null, DateTime? toDate = null, string? username = null, AccessLogType? type = null)
         {
             var currentUsername = _authenticationService.GetCurrentUserDisplayName(HttpContext);
             var isAdmin = _authenticationService.IsCurrentUserAdmin(HttpContext);

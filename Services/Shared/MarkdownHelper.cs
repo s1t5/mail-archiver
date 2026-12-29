@@ -145,14 +145,31 @@ namespace MailArchiver.Services.Shared
 
         /// <summary>
         /// Formats inline elements: bold, italic, strikethrough, inline code, links, and images.
+        /// The input is HTML-escaped first so that raw HTML in the source text (for example a
+        /// GitHub release body) cannot inject markup into the rendered result; HtmlEncode leaves
+        /// the Markdown syntax characters untouched, so the conversions below still work.
         /// </summary>
         private static string FormatInline(string text)
         {
+            text = System.Net.WebUtility.HtmlEncode(text);
+
             // Images first: ![alt](url)
-            text = Regex.Replace(text, @"!\[([^\]]*)\]\(([^)]+)\)", "<img src=\"$2\" alt=\"$1\">");
+            text = Regex.Replace(text, @"!\[([^\]]*)\]\(([^)]+)\)", match =>
+            {
+                var url = SanitizeUrl(match.Groups[2].Value);
+                return url == null
+                    ? match.Groups[1].Value
+                    : $"<img src=\"{url}\" alt=\"{match.Groups[1].Value}\">";
+            });
 
             // Links: [text](url)
-            text = Regex.Replace(text, @"\[([^\]]+)\]\(([^)]+)\)", "<a href=\"$2\">$1</a>");
+            text = Regex.Replace(text, @"\[([^\]]+)\]\(([^)]+)\)", match =>
+            {
+                var url = SanitizeUrl(match.Groups[2].Value);
+                return url == null
+                    ? match.Groups[1].Value
+                    : $"<a href=\"{url}\">{match.Groups[1].Value}</a>";
+            });
 
             // Bold + Italic: ***text*** or ___text___
             text = Regex.Replace(text, @"\*\*\*(.+?)\*\*\*", "<strong><em>$1</em></strong>");
@@ -169,14 +186,32 @@ namespace MailArchiver.Services.Shared
             // Strikethrough: ~~text~~
             text = Regex.Replace(text, @"~~(.+?)~~", "<del>$1</del>");
 
-            // Inline code: `text`
-            text = Regex.Replace(text, @"`([^`]+)`", match =>
-            {
-                var code = System.Net.WebUtility.HtmlEncode(match.Groups[1].Value);
-                return $"<code>{code}</code>";
-            });
+            // Inline code: `text` (content is already HTML-escaped above)
+            text = Regex.Replace(text, "`([^`]+)`", "<code>$1</code>");
 
             return text;
+        }
+
+        /// <summary>
+        /// Returns the URL for a Markdown link or image, or null when its scheme is not
+        /// allowed. http, https and mailto pass; relative URLs pass; anything with another
+        /// scheme (javascript:, data:, ...) is dropped so the markup renders as plain text.
+        /// </summary>
+        private static string? SanitizeUrl(string url)
+        {
+            var trimmed = url.Trim();
+            if (trimmed.Length == 0)
+                return null;
+
+            var schemeMatch = Regex.Match(trimmed, @"^([A-Za-z][A-Za-z0-9+.\-]*):");
+            if (schemeMatch.Success)
+            {
+                var scheme = schemeMatch.Groups[1].Value.ToLowerInvariant();
+                if (scheme != "http" && scheme != "https" && scheme != "mailto")
+                    return null;
+            }
+
+            return trimmed;
         }
     }
 }

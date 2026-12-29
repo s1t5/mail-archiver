@@ -29,14 +29,14 @@ namespace MailArchiver.Controllers
         private readonly ILogger<EmailsController> _logger;
         private readonly IBatchRestoreService? _batchRestoreService;
         private readonly BatchRestoreOptions _batchOptions;
-        private readonly ISyncJobService _syncJobService;
+        private readonly ISyncJobService? _syncJobService;
         private readonly IStringLocalizer<SharedResource> _localizer;
         private readonly IExportService? _exportService;
         private readonly ISelectedEmailsExportService? _selectedEmailsExportService;
         private readonly SelectionOptions _selectionOptions;
-        private readonly IAccessLogService _accessLogService;
-        private readonly IServiceScopeFactory _serviceScopeFactory;
-        private readonly MailArchiver.Services.IAuthenticationService _authService;
+        private readonly IAccessLogService? _accessLogService;
+        private readonly IServiceScopeFactory? _serviceScopeFactory;
+        private readonly MailArchiver.Services.IAuthenticationService? _authService;
         private readonly IEmailDeletionService? _emailDeletionService;
         private readonly ViewOptions _viewOptions;
         private readonly DeletionPolicyOptions _deletionPolicy;
@@ -53,9 +53,9 @@ namespace MailArchiver.Controllers
             IOptions<SelectionOptions> selectionOptions,
             IOptions<ViewOptions> viewOptions,
             IOptions<DeletionPolicyOptions> deletionPolicy,
+            IStringLocalizer<SharedResource> localizer,
             IBatchRestoreService? batchRestoreService = null,
             ISyncJobService? syncJobService = null,
-            IStringLocalizer<SharedResource> localizer = null,
             IExportService? exportService = null,
             ISelectedEmailsExportService? selectedEmailsExportService = null,
             IAccessLogService? accessLogService = null,
@@ -111,12 +111,12 @@ namespace MailArchiver.Controllers
             {
                 model.DirectionOptions = new List<SelectListItem>
                 {
-                    new SelectListItem { Text = _localizer?["All"] ?? "All", Value = "" },
-                    new SelectListItem { Text = _localizer?["Incoming"] ?? "Incoming", Value = "false" },
-                    new SelectListItem { Text = _localizer?["Outgoing"] ?? "Outgoing", Value = "true" }
+                    new SelectListItem { Text = _localizer["All"], Value = "" },
+                    new SelectListItem { Text = _localizer["Incoming"], Value = "false" },
+                    new SelectListItem { Text = _localizer["Outgoing"], Value = "true" }
                 };
             }
-            else if (_localizer != null)
+            else
             {
                 // Refresh texts for localization
                 model.DirectionOptions[0].Text = _localizer["All"];
@@ -145,7 +145,7 @@ namespace MailArchiver.Controllers
             
             model.AccountOptions = new List<SelectListItem>
             {
-                new SelectListItem { Text = _localizer["AllAccounts"], Value = "" }
+                new SelectListItem { Text = _localizer["AllAccounts"].Value, Value = "" }
             };
             model.AccountOptions.AddRange(accounts.Select(a =>
                 new SelectListItem
@@ -235,7 +235,7 @@ namespace MailArchiver.Controllers
                         if (!string.IsNullOrEmpty(currentUsername))
                         {
                             // Create a separate scope for logging to avoid DbContext concurrency issues
-                            Task.Run(async () =>
+                            _ = Task.Run(async () =>
                             {
                                 try
                                 {
@@ -380,7 +380,7 @@ namespace MailArchiver.Controllers
 
         // GET: Emails/Details/5
         [EmailAccessRequired]
-        public async Task<IActionResult> Details(int id, string returnUrl = null)
+        public async Task<IActionResult> Details(int id, string? returnUrl = null)
         {
             _logger.LogInformation("User requesting details for email ID: {EmailId}", id);
             
@@ -457,7 +457,7 @@ namespace MailArchiver.Controllers
                 if (!string.IsNullOrEmpty(currentUsername))
                 {
                     // Create a separate scope for logging to avoid DbContext concurrency issues
-                    Task.Run(async () =>
+                    _ = Task.Run(async () =>
                     {
                         try
                         {
@@ -520,7 +520,7 @@ namespace MailArchiver.Controllers
                 if (string.IsNullOrEmpty(searchStateJson))
                     return null;
 
-                var searchState = System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, object>>(searchStateJson);
+                var searchState = System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, object>>(searchStateJson) ?? new();
 
                 var queryParams = new List<string>();
 
@@ -528,7 +528,7 @@ namespace MailArchiver.Controllers
                 {
                     if (kvp.Value != null && !string.IsNullOrEmpty(kvp.Value.ToString()))
                     {
-                        queryParams.Add($"{kvp.Key}={Uri.EscapeDataString(kvp.Value.ToString())}");
+                        queryParams.Add($"{kvp.Key}={Uri.EscapeDataString(kvp.Value.ToString() ?? string.Empty)}");
                     }
                 }
 
@@ -582,8 +582,8 @@ namespace MailArchiver.Controllers
             if (attachment.ContentType == "application/pdf")
             {
                 // Add headers to ensure PDF can be displayed inline
-                Response.Headers.Add("Content-Disposition", "inline");
-                Response.Headers.Add("X-Content-Type-Options", "nosniff");
+                Response.Headers["Content-Disposition"] = "inline";
+                Response.Headers["X-Content-Type-Options"] = "nosniff";
             }
 
             // Videos are streamed by the browser, which requests byte ranges for playback
@@ -591,10 +591,22 @@ namespace MailArchiver.Controllers
             var videoContentType = MailContentHelper.GetInlineVideoContentType(attachment.ContentType, attachment.FileName);
             if (videoContentType != null)
             {
-                Response.Headers.Add("Content-Disposition", "inline");
-                Response.Headers.Add("X-Content-Type-Options", "nosniff");
+                Response.Headers["Content-Disposition"] = "inline";
+                Response.Headers["X-Content-Type-Options"] = "nosniff";
                 return File(attachment.Content, videoContentType, enableRangeProcessing: true);
             }
+
+            // SECURITY: the fallback serves the stored bytes with the stored ContentType. A
+            // text/html or image/svg+xml attachment would then render as a document in the
+            // application's origin and run its script (stored XSS), so those scriptable types
+            // are forced to download instead. Every remaining type still gets nosniff and a
+            // script-less CSP as defense in depth.
+            if (MailContentHelper.IsScriptableDocumentContentType(attachment.ContentType))
+            {
+                Response.Headers["Content-Disposition"] = "attachment";
+            }
+            Response.Headers["X-Content-Type-Options"] = "nosniff";
+            Response.Headers["Content-Security-Policy"] = "default-src 'none'; script-src 'none'; style-src 'unsafe-inline';";
 
             // Return the attachment content without forcing download
             return File(attachment.Content, attachment.ContentType);
@@ -804,7 +816,7 @@ namespace MailArchiver.Controllers
                 var zipBytes = memoryStream.ToArray();
                 var fileName = $"attachments-{email.Id}-{DateTime.Now:yyyyMMdd-HHmmss}.zip";
 
-                Response.Headers.Add("Content-Disposition", $"attachment; filename=\"{fileName}\"");
+                Response.Headers["Content-Disposition"] = $"attachment; filename=\"{fileName}\"";
                 return File(zipBytes, "application/zip", fileName);
             }
         }
@@ -826,7 +838,7 @@ namespace MailArchiver.Controllers
             }
 
             // Get current user's allowed accounts for filtering
-            List<int> allowedAccountIds = null;
+            List<int>? allowedAccountIds = null;
             var authService = HttpContext.RequestServices.GetService<MailArchiver.Services.IAuthenticationService>();
             var userService = HttpContext.RequestServices.GetService<IUserService>();
             
@@ -889,7 +901,7 @@ namespace MailArchiver.Controllers
                     Response.Headers["X-Raw-Message-Reconstructed"] = "true";
                 }
 
-                Response.Headers.Add("Content-Disposition", $"attachment; filename=\"{fileName}\"");
+                Response.Headers["Content-Disposition"] = $"attachment; filename=\"{fileName}\"";
                 return File(result.Bytes, contentType, fileName);
             }
             catch (RawMessageIntegrityException ex)
@@ -917,7 +929,7 @@ namespace MailArchiver.Controllers
                     if (!string.IsNullOrEmpty(currentUsername))
                     {
                         // Create a separate scope for logging to avoid DbContext concurrency issues
-                        Task.Run(async () =>
+                        _ = Task.Run(async () =>
                         {
                             try
                             {
@@ -948,7 +960,7 @@ namespace MailArchiver.Controllers
         // GET: Emails/Restore/5
         [HttpGet]
         [EmailAccessRequired]
-        public async Task<IActionResult> Restore(int id, string returnUrl = null)
+        public async Task<IActionResult> Restore(int id, string? returnUrl = null)
         {
             var email = await _context.ArchivedEmails
                 .Include(e => e.MailAccount)
@@ -961,7 +973,7 @@ namespace MailArchiver.Controllers
             }
 
             // Get current user's allowed accounts
-            List<int> allowedAccountIds = null;
+            List<int>? allowedAccountIds = null;
             var authService = HttpContext.RequestServices.GetService<MailArchiver.Services.IAuthenticationService>();
             var userService = HttpContext.RequestServices.GetService<IUserService>();
             
@@ -1000,7 +1012,7 @@ namespace MailArchiver.Controllers
             var model = new EmailRestoreViewModel
             {
                 EmailId = email.Id,
-                ReturnUrl = IsLocalUrl(returnUrl) ? returnUrl : null,
+                ReturnUrl = IsLocalUrl(returnUrl) ? returnUrl! : string.Empty,
                 EmailSubject = email.Subject,
                 EmailDate = email.SentDate,
                 EmailSender = email.From,
@@ -1217,7 +1229,7 @@ namespace MailArchiver.Controllers
                         if (!string.IsNullOrEmpty(currentUsername))
                         {
                             // Create a separate scope for logging to avoid DbContext concurrency issues
-                            Task.Run(async () =>
+                            _ = Task.Run(async () =>
                             {
                                 try
                                 {
@@ -1275,20 +1287,34 @@ namespace MailArchiver.Controllers
             return RedirectToAction(nameof(Details), new { id = model.EmailId });
         }
 
-        private bool IsLocalUrl(string url)
+        private bool IsLocalUrl(string? url)
         {
             return !string.IsNullOrWhiteSpace(url) && Url.IsLocalUrl(url);
+        }
+
+        /// <summary>
+        /// Redirects to returnUrl only when it is a local URL; otherwise falls back to
+        /// the given local fallback URL. Prevents open redirects via returnUrl.
+        /// </summary>
+        private IActionResult SafeRedirect(string? returnUrl, string fallbackUrl)
+        {
+            if (IsLocalUrl(returnUrl))
+            {
+                return Redirect(returnUrl!);
+            }
+
+            return Redirect(fallbackUrl);
         }
 
         // POST: Emails/BatchRestoreStart - Startet Batch-Operation
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> BatchRestoreStart(List<int> ids, string returnUrl = null)
+        public async Task<IActionResult> BatchRestoreStart(List<int> ids, string? returnUrl = null)
         {
             if (ids == null || !ids.Any())
             {
                 TempData["ErrorMessage"] = "No emails selected for batch operation.";
-                return Redirect(returnUrl ?? Url.Action("Index"));
+                return SafeRedirect(returnUrl, Url.Action("Index") ?? "/");
             }
 
             // SECURITY: the ids come straight from the request. Restrict them to the
@@ -1300,7 +1326,7 @@ namespace MailArchiver.Controllers
                 _logger.LogWarning("User {Username} attempted a batch restore of emails outside their account scope",
                     _authService?.GetCurrentUserDisplayName(HttpContext));
                 TempData["ErrorMessage"] = "You do not have access to any of the selected emails.";
-                return Redirect(returnUrl ?? Url.Action("Index"));
+                return SafeRedirect(returnUrl, Url.Action("Index") ?? "/");
             }
 
             _logger.LogInformation("BatchRestoreStart called with {Count} emails. Thresholds: Async={AsyncThreshold}, MaxSync={MaxSync}, MaxAsync={MaxAsync}",
@@ -1310,7 +1336,7 @@ namespace MailArchiver.Controllers
             if (ids.Count > _batchOptions.MaxAsyncEmails)
             {
                 TempData["ErrorMessage"] = $"Too many emails selected ({ids.Count:N0}). Maximum allowed is {_batchOptions.MaxAsyncEmails:N0} emails per operation.";
-                return Redirect(returnUrl ?? Url.Action("Index"));
+                return SafeRedirect(returnUrl, Url.Action("Index") ?? "/");
             }
 
             // Entscheide basierend auf konfigurierten Schwellenwerten
@@ -1348,7 +1374,7 @@ namespace MailArchiver.Controllers
                 else
                 {
                     TempData["ErrorMessage"] = $"Too many emails selected for direct processing ({ids.Count:N0}). Maximum for direct processing is {_batchOptions.MaxSyncEmails:N0} emails.";
-                    return Redirect(returnUrl ?? Url.Action("Index"));
+                    return SafeRedirect(returnUrl, Url.Action("Index") ?? "/");
                 }
             }
         }
@@ -1436,7 +1462,7 @@ namespace MailArchiver.Controllers
             HttpContext.Session.Remove("BatchRestorePreserveFolders");
 
             // Get current user's allowed accounts
-            List<int> allowedAccountIds = null;
+            List<int>? allowedAccountIds = null;
             var authService = HttpContext.RequestServices.GetService<MailArchiver.Services.IAuthenticationService>();
             var userService = HttpContext.RequestServices.GetService<IUserService>();
             
@@ -1488,7 +1514,7 @@ namespace MailArchiver.Controllers
 
             // Preselect the source account as target when all emails come from one valid source account
             var preselectedAccountId = 0;
-            string preselectedFolder = null;
+            string? preselectedFolder = null;
             if (distinctSourceAccounts.Count == 1)
             {
                 var sourceAccountId = distinctSourceAccounts[0];
@@ -1511,7 +1537,7 @@ namespace MailArchiver.Controllers
             var model = new BatchRestoreViewModel
             {
                 SelectedEmailIds = ids,
-                ReturnUrl = returnUrl,
+                ReturnUrl = returnUrl ?? string.Empty,
                 PreserveFolderStructure = preserveFolderStructureDefault,
                 AvailableAccounts = accounts.Select(a => new SelectListItem
                 {
@@ -1534,7 +1560,7 @@ namespace MailArchiver.Controllers
                     Text = f
                 }).ToList();
 
-                SelectListItem preselectedFolderItem = null;
+                SelectListItem? preselectedFolderItem = null;
                 if (!string.IsNullOrEmpty(preselectedFolder))
                 {
                     preselectedFolderItem = model.AvailableFolders.FirstOrDefault(f => string.Equals(f.Value, preselectedFolder, StringComparison.OrdinalIgnoreCase));
@@ -1595,7 +1621,7 @@ namespace MailArchiver.Controllers
                 _logger.LogWarning("User {Username} attempted to restore emails to account {AccountId} which they don't have access to", 
                     _authService?.GetCurrentUserDisplayName(HttpContext), model.TargetAccountId);
                 TempData["ErrorMessage"] = "You do not have access to the selected account.";
-                return Redirect(model.ReturnUrl ?? Url.Action("Index"));
+                return SafeRedirect(model.ReturnUrl, Url.Action("Index") ?? "/");
             }
 
             // Hole IDs aus Session falls sie nicht im Model sind
@@ -1617,7 +1643,7 @@ namespace MailArchiver.Controllers
                 _logger.LogWarning("User {Username} attempted a batch restore of emails outside their account scope",
                     _authService?.GetCurrentUserDisplayName(HttpContext));
                 TempData["ErrorMessage"] = "You do not have access to any of the selected emails.";
-                return Redirect(model.ReturnUrl ?? Url.Action("Index"));
+                return SafeRedirect(model.ReturnUrl, Url.Action("Index") ?? "/");
             }
 
             if (!ModelState.IsValid)
@@ -1670,7 +1696,7 @@ namespace MailArchiver.Controllers
 
                 // Log the batch restore action
                 var currentUsername = _authService?.GetCurrentUserDisplayName(HttpContext);
-                if (!string.IsNullOrEmpty(currentUsername))
+                if (!string.IsNullOrEmpty(currentUsername) && _accessLogService != null)
                 {
                     await _accessLogService.LogAccessAsync(currentUsername, AccessLogType.Restore, 
                         searchParameters: $"Started batch restore for {model.SelectedEmailIds.Count} emails to account {model.TargetAccountId} in folder {model.TargetFolder}");
@@ -1761,19 +1787,19 @@ namespace MailArchiver.Controllers
                 HttpContext.Session.Remove("BatchRestoreReturnUrl");
 
                 // Redirect to the return URL if provided, otherwise to the index
-                return Redirect(model.ReturnUrl ?? Url.Action("Index"));
+                return SafeRedirect(model.ReturnUrl, Url.Action("Index") ?? "/");
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Exception occurred during batch email restoration");
                 TempData["ErrorMessage"] = $"An error occurred: {ex.Message}";
-                return Redirect(model.ReturnUrl ?? Url.Action("Index"));
+                return SafeRedirect(model.ReturnUrl, Url.Action("Index") ?? "/");
             }
         }
 
         // GET: Emails/StartAsyncBatchRestoreFromAccount
         [HttpGet]
-        public async Task<IActionResult> StartAsyncBatchRestoreFromAccount(int accountId, string returnUrl = null, bool preserveFolders = false)
+        public async Task<IActionResult> StartAsyncBatchRestoreFromAccount(int accountId, string? returnUrl = null, bool preserveFolders = false)
         {
             // SECURITY: this action loads every email id of the account into the session
             // and is the source side of the restore flow. Without the account check a
@@ -1790,7 +1816,7 @@ namespace MailArchiver.Controllers
             if (account == null)
             {
                 TempData["ErrorMessage"] = "Mail account not found.";
-                return Redirect(returnUrl ?? Url.Action("Index"));
+                return SafeRedirect(returnUrl, Url.Action("Index") ?? "/");
             }
 
             var emailIds = await _context.ArchivedEmails
@@ -1801,7 +1827,7 @@ namespace MailArchiver.Controllers
             if (!emailIds.Any())
             {
                 TempData["ErrorMessage"] = "No emails found to copy for this account.";
-                return Redirect(returnUrl ?? Url.Action("Index"));
+                return SafeRedirect(returnUrl, Url.Action("Index") ?? "/");
             }
 
             _logger.LogInformation("Account {AccountId} has {Count} emails to process", accountId, emailIds.Count);
@@ -1810,7 +1836,7 @@ namespace MailArchiver.Controllers
             if (emailIds.Count > _batchOptions.MaxAsyncEmails)
             {
                 TempData["ErrorMessage"] = $"Too many emails in this account ({emailIds.Count:N0}). Maximum allowed is {_batchOptions.MaxAsyncEmails:N0} emails per operation.";
-                return Redirect(returnUrl ?? Url.Action("Index"));
+                return SafeRedirect(returnUrl, Url.Action("Index") ?? "/");
             }
 
             // Für Account-Restores: Verwende Background-Job wenn verfügbar und sinnvoll
@@ -1841,7 +1867,7 @@ namespace MailArchiver.Controllers
                     else
                     {
                         TempData["ErrorMessage"] = $"Too many emails ({emailIds.Count:N0}) for direct processing and background service is not available. Please contact your administrator.";
-                        return Redirect(returnUrl ?? Url.Action("Index"));
+                        return SafeRedirect(returnUrl, Url.Action("Index") ?? "/");
                     }
                 }
 
@@ -1868,14 +1894,14 @@ namespace MailArchiver.Controllers
                     else
                     {
                         TempData["ErrorMessage"] = "Too many emails to process. Please try with a smaller selection.";
-                        return Redirect(returnUrl ?? Url.Action("Index"));
+                        return SafeRedirect(returnUrl, Url.Action("Index") ?? "/");
                     }
                 }
             }
         }
 
         // Asynchrone Batch-Restore-Methoden (nur wenn Service verfügbar)
-        private async Task<IActionResult> StartAsyncBatchRestore(List<int> ids, string returnUrl, bool preserveFolderStructureDefault = false)
+        private async Task<IActionResult> StartAsyncBatchRestore(List<int> ids, string? returnUrl, bool preserveFolderStructureDefault = false)
         {
             if (_batchRestoreService == null)
             {
@@ -1893,7 +1919,7 @@ namespace MailArchiver.Controllers
                 catch
                 {
                     TempData["ErrorMessage"] = "Too many emails selected. Please select fewer emails and try again.";
-                    return Redirect(returnUrl ?? Url.Action("Index"));
+                    return SafeRedirect(returnUrl, Url.Action("Index") ?? "/");
                 }
             }
 
@@ -1908,11 +1934,11 @@ namespace MailArchiver.Controllers
             {
                 _logger.LogError(ex, "Failed to store {Count} email IDs in session for async batch restore", ids.Count);
                 TempData["ErrorMessage"] = "Too many emails to process. Please contact your administrator.";
-                return Redirect(returnUrl ?? Url.Action("Index"));
+                return SafeRedirect(returnUrl, Url.Action("Index") ?? "/");
             }
 
             // Get current user's allowed accounts
-            List<int> allowedAccountIds = null;
+            List<int>? allowedAccountIds = null;
             var authService = HttpContext.RequestServices.GetService<MailArchiver.Services.IAuthenticationService>();
             var userService = HttpContext.RequestServices.GetService<IUserService>();
             
@@ -1951,7 +1977,7 @@ namespace MailArchiver.Controllers
             if (!accounts.Any())
             {
                 TempData["ErrorMessage"] = "No enabled email accounts found.";
-                return Redirect(returnUrl ?? Url.Action("Index"));
+                return SafeRedirect(returnUrl, Url.Action("Index") ?? "/");
             }
 
             // Detect source mailbox(es) of the selected emails to preselect the target.
@@ -1978,7 +2004,7 @@ namespace MailArchiver.Controllers
 
             // Preselect the source account as target when all emails come from one valid source account
             var preselectedAccountId = 0;
-            string preselectedFolder = null;
+            string? preselectedFolder = null;
             if (distinctSourceAccounts.Count == 1)
             {
                 var sourceAccountId = distinctSourceAccounts[0];
@@ -1996,7 +2022,7 @@ namespace MailArchiver.Controllers
             {
                 // Nicht die IDs im ViewModel speichern, um HTTP 400 bei POST zu vermeiden
                 EmailIds = new List<int>(),
-                ReturnUrl = returnUrl,
+                ReturnUrl = returnUrl ?? string.Empty,
                 PreserveFolderStructure = preserveFolderStructureDefault,
                 AvailableAccounts = accounts.Select(a => new SelectListItem
                 {
@@ -2022,7 +2048,7 @@ namespace MailArchiver.Controllers
                     Text = f
                 }).ToList();
 
-                SelectListItem preselectedFolderItem = null;
+                SelectListItem? preselectedFolderItem = null;
                 if (!string.IsNullOrEmpty(preselectedFolder))
                 {
                     preselectedFolderItem = model.AvailableFolders.FirstOrDefault(f => string.Equals(f.Value, preselectedFolder, StringComparison.OrdinalIgnoreCase));
@@ -2072,7 +2098,7 @@ namespace MailArchiver.Controllers
             if (_batchRestoreService == null)
             {
                 TempData["ErrorMessage"] = "Asynchronous batch restore is not available.";
-                return Redirect(model.ReturnUrl ?? Url.Action("Index"));
+                return SafeRedirect(model.ReturnUrl, Url.Action("Index") ?? "/");
             }
 
             // Hole IDs aus Session (sie wurden dort gespeichert um HTTP 400 zu vermeiden)
@@ -2080,7 +2106,7 @@ namespace MailArchiver.Controllers
             if (string.IsNullOrEmpty(idsString))
             {
                 TempData["ErrorMessage"] = "No emails selected for async batch restore.";
-                return Redirect(model.ReturnUrl ?? Url.Action("Index"));
+                return SafeRedirect(model.ReturnUrl, Url.Action("Index") ?? "/");
             }
 
             var emailIds = idsString.Split(',').Select(int.Parse).ToList();
@@ -2096,7 +2122,7 @@ namespace MailArchiver.Controllers
                 _logger.LogWarning("User {Username} attempted to restore emails to account {AccountId} which they don't have access to", 
                     _authService?.GetCurrentUserDisplayName(HttpContext), model.TargetAccountId);
                 TempData["ErrorMessage"] = "You do not have access to the selected account.";
-                return Redirect(model.ReturnUrl ?? Url.Action("Index"));
+                return SafeRedirect(model.ReturnUrl, Url.Action("Index") ?? "/");
             }
 
             // SECURITY: the session can carry ids that were planted before this action
@@ -2107,7 +2133,7 @@ namespace MailArchiver.Controllers
                 _logger.LogWarning("User {Username} attempted an async batch restore of emails outside their account scope",
                     _authService?.GetCurrentUserDisplayName(HttpContext));
                 TempData["ErrorMessage"] = "You do not have access to any of the selected emails.";
-                return Redirect(model.ReturnUrl ?? Url.Action("Index"));
+                return SafeRedirect(model.ReturnUrl, Url.Action("Index") ?? "/");
             }
 
             if (!ModelState.IsValid)
@@ -2159,7 +2185,7 @@ namespace MailArchiver.Controllers
 
                 // Log the batch restore action
                 var currentUsername = _authService?.GetCurrentUserDisplayName(HttpContext);
-                if (!string.IsNullOrEmpty(currentUsername))
+                if (!string.IsNullOrEmpty(currentUsername) && _accessLogService != null)
                 {
                     await _accessLogService.LogAccessAsync(currentUsername, AccessLogType.Restore, 
                         searchParameters: $"Started batch restore for {emailIds.Count} emails to account {model.TargetAccountId} in folder {model.TargetFolder}");
@@ -2177,7 +2203,7 @@ namespace MailArchiver.Controllers
             {
                 _logger.LogError(ex, "Failed to start async batch restore");
                 TempData["ErrorMessage"] = $"Failed to start batch restore: {ex.Message}";
-                return Redirect(model.ReturnUrl ?? Url.Action("Index"));
+                return SafeRedirect(model.ReturnUrl, Url.Action("Index") ?? "/");
             }
         }
 
@@ -2216,18 +2242,18 @@ namespace MailArchiver.Controllers
         // POST: Emails/CancelBatchRestore
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public IActionResult CancelBatchRestore(string jobId, string returnUrl = null)
+        public IActionResult CancelBatchRestore(string jobId, string? returnUrl = null)
         {
             if (_batchRestoreService == null)
             {
                 TempData["ErrorMessage"] = "Batch restore service is not available.";
-                return Redirect(returnUrl ?? Url.Action("Index"));
+                return SafeRedirect(returnUrl, Url.Action("Index") ?? "/");
             }
 
             if (string.IsNullOrEmpty(jobId))
             {
                 TempData["ErrorMessage"] = "Invalid job ID.";
-                return Redirect(returnUrl ?? Url.Action("Index"));
+                return SafeRedirect(returnUrl, Url.Action("Index") ?? "/");
             }
 
             var job = _batchRestoreService.GetJob(jobId);
@@ -2238,7 +2264,7 @@ namespace MailArchiver.Controllers
             if (job == null || !JobOwnership.MayCancel(actingUser, isAdmin, job.UserId))
             {
                 TempData["ErrorMessage"] = "You may only cancel your own jobs.";
-                return Redirect(returnUrl ?? Url.Action("Jobs"));
+                return SafeRedirect(returnUrl, Url.Action("Jobs") ?? "/");
             }
 
             var success = _batchRestoreService.CancelJob(jobId);
@@ -2252,18 +2278,18 @@ namespace MailArchiver.Controllers
                 TempData["ErrorMessage"] = "Could not cancel the batch restore job.";
             }
 
-            return Redirect(returnUrl ?? Url.Action("Index"));
+            return SafeRedirect(returnUrl, Url.Action("Index") ?? "/");
         }
 
         // POST: Emails/CancelSyncJob
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> CancelSyncJob(string jobId, string returnUrl = null)
+        public async Task<IActionResult> CancelSyncJob(string jobId, string? returnUrl = null)
         {
             if (_syncJobService == null)
             {
                 TempData["ErrorMessage"] = "Sync job service is not available.";
-                return Redirect(returnUrl ?? Url.Action("Index"));
+                return SafeRedirect(returnUrl, Url.Action("Index") ?? "/");
             }
 
             var job = _syncJobService.GetJob(jobId);
@@ -2274,7 +2300,7 @@ namespace MailArchiver.Controllers
             if (job == null || !JobOwnership.MayCancel(actingUser, isAdmin, job.UserId))
             {
                 TempData["ErrorMessage"] = "You may only cancel your own jobs.";
-                return Redirect(returnUrl ?? Url.Action("Jobs"));
+                return SafeRedirect(returnUrl, Url.Action("Jobs") ?? "/");
             }
 
             var success = _syncJobService.CancelJob(jobId);
@@ -2284,7 +2310,7 @@ namespace MailArchiver.Controllers
                 TempData["SuccessMessage"] = "Sync job has been cancelled.";
                 
                 // Log the cancellation
-                var currentUsername = _authService.GetCurrentUserDisplayName(HttpContext);
+                var currentUsername = _authService?.GetCurrentUserDisplayName(HttpContext);
                 if (!string.IsNullOrEmpty(currentUsername) && _accessLogService != null && job != null)
                 {
                     await _accessLogService.LogAccessAsync(currentUsername, AccessLogType.SyncCancel,
@@ -2297,18 +2323,18 @@ namespace MailArchiver.Controllers
                 TempData["ErrorMessage"] = "Could not cancel the sync job.";
             }
 
-            return Redirect(returnUrl ?? Url.Action("Jobs"));
+            return SafeRedirect(returnUrl, Url.Action("Jobs") ?? "/");
         }
 
         // POST: Emails/AcknowledgeSyncFailures
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> AcknowledgeSyncFailures(string jobId, string returnUrl = null)
+        public async Task<IActionResult> AcknowledgeSyncFailures(string jobId, string? returnUrl = null)
         {
             if (_syncJobService == null)
             {
                 TempData["ErrorMessage"] = "Sync job service is not available.";
-                return Redirect(returnUrl ?? Url.Action("Jobs"));
+                return SafeRedirect(returnUrl, Url.Action("Jobs") ?? "/");
             }
 
             var job = _syncJobService.GetJob(jobId);
@@ -2318,7 +2344,7 @@ namespace MailArchiver.Controllers
             {
                 TempData["SuccessMessage"] = _localizer["AcknowledgeFailuresSuccess"].Value;
 
-                var currentUsername = _authService.GetCurrentUserDisplayName(HttpContext);
+                var currentUsername = _authService?.GetCurrentUserDisplayName(HttpContext);
                 if (!string.IsNullOrEmpty(currentUsername) && _accessLogService != null && job != null)
                 {
                     await _accessLogService.LogAccessAsync(currentUsername, AccessLogType.SyncAcknowledgeFailures,
@@ -2331,7 +2357,7 @@ namespace MailArchiver.Controllers
                 TempData["ErrorMessage"] = "Could not acknowledge the sync failures. The job may no longer be available or has no failed emails.";
             }
 
-            return Redirect(returnUrl ?? Url.Action("Jobs"));
+            return SafeRedirect(returnUrl, Url.Action("Jobs") ?? "/");
         }
 
         // Helper method to get all batch jobs from the service
@@ -2548,18 +2574,18 @@ namespace MailArchiver.Controllers
         // POST: Emails/CancelSelectedEmailsExport
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public IActionResult CancelSelectedEmailsExport(string jobId, string returnUrl = null)
+        public IActionResult CancelSelectedEmailsExport(string jobId, string? returnUrl = null)
         {
             if (_selectedEmailsExportService == null)
             {
                 TempData["ErrorMessage"] = "Selected emails export service is not available.";
-                return Redirect(returnUrl ?? Url.Action("Index"));
+                return SafeRedirect(returnUrl, Url.Action("Index") ?? "/");
             }
 
             if (string.IsNullOrEmpty(jobId))
             {
                 TempData["ErrorMessage"] = "Invalid job ID.";
-                return Redirect(returnUrl ?? Url.Action("Index"));
+                return SafeRedirect(returnUrl, Url.Action("Index") ?? "/");
             }
 
             var job = _selectedEmailsExportService.GetJob(jobId);
@@ -2570,7 +2596,7 @@ namespace MailArchiver.Controllers
             if (job == null || !JobOwnership.MayCancel(actingUser, isAdmin, job.UserId))
             {
                 TempData["ErrorMessage"] = "You may only cancel your own jobs.";
-                return Redirect(returnUrl ?? Url.Action("Jobs"));
+                return SafeRedirect(returnUrl, Url.Action("Jobs") ?? "/");
             }
 
             var success = _selectedEmailsExportService.CancelJob(jobId);
@@ -2584,7 +2610,7 @@ namespace MailArchiver.Controllers
                 TempData["ErrorMessage"] = "Could not cancel the selected emails export job.";
             }
 
-            return Redirect(returnUrl ?? Url.Action("Jobs"));
+            return SafeRedirect(returnUrl, Url.Action("Jobs") ?? "/");
         }
 
         // GET: Emails/DownloadSelectedEmailsExport
@@ -2747,7 +2773,7 @@ namespace MailArchiver.Controllers
             try
             {
                 // Get current user's allowed accounts
-                List<int> allowedAccountIds = null;
+                List<int>? allowedAccountIds = null;
                 var authService = HttpContext.RequestServices.GetService<MailArchiver.Services.IAuthenticationService>();
                 var userService = HttpContext.RequestServices.GetService<IUserService>();
                 
@@ -3056,7 +3082,7 @@ namespace MailArchiver.Controllers
         [ValidateAntiForgeryToken]
         [SelfManagerRequired]
         [EmailAccessRequired]
-        public async Task<IActionResult> Delete(int id, string returnUrl = null)
+        public async Task<IActionResult> Delete(int id, string? returnUrl = null, string? deletionReason = null)
         {
             _logger.LogInformation("Admin user requesting to delete email ID: {EmailId}", id);
 
@@ -3064,7 +3090,13 @@ namespace MailArchiver.Controllers
             {
                 _logger.LogWarning("Email deletion blocked by policy (DeletionPolicy:DeletionAllowed=false). Email ID: {EmailId}", id);
                 TempData["ErrorMessage"] = _localizer?["DeletionDisabledMessage"] ?? "Email deletion is disabled by configuration.";
-                return Redirect(returnUrl ?? Url.Action("Index"));
+                return SafeRedirect(returnUrl, Url.Action("Index") ?? "/");
+            }
+
+            if (!TryGetDeletionReason(deletionReason, out var reason, out var reasonError))
+            {
+                TempData["ErrorMessage"] = reasonError;
+                return SafeRedirect(returnUrl, Url.Action("Index") ?? "/");
             }
 
             var email = await _context.ArchivedEmails
@@ -3075,7 +3107,7 @@ namespace MailArchiver.Controllers
             {
                 _logger.LogWarning("Email with ID {EmailId} not found for deletion", id);
                 TempData["ErrorMessage"] = "Email not found.";
-                return Redirect(returnUrl ?? Url.Action("Index"));
+                return SafeRedirect(returnUrl, Url.Action("Index") ?? "/");
             }
             
             // Store email information for logging before deletion
@@ -3102,7 +3134,8 @@ namespace MailArchiver.Controllers
                             emailId: id,
                             emailSubject: emailSubject.Length > 255 ? emailSubject.Substring(0, 255) : emailSubject,
                             emailFrom: emailFrom.Length > 255 ? emailFrom.Substring(0, 255) : emailFrom,
-                            mailAccountId: emailAccountId);
+                            mailAccountId: emailAccountId,
+                            deletionReason: reason);
                     }
                 }
                 
@@ -3114,26 +3147,32 @@ namespace MailArchiver.Controllers
                 TempData["ErrorMessage"] = "An error occurred while deleting the email.";
             }
             
-            return Redirect(returnUrl ?? Url.Action("Index"));
+            return SafeRedirect(returnUrl, Url.Action("Index") ?? "/");
         }
         
         // POST: Emails/DeleteSelected
         [HttpPost]
         [ValidateAntiForgeryToken]
         [SelfManagerRequired]
-        public async Task<IActionResult> DeleteSelected(List<int> ids, string returnUrl = null)
+        public async Task<IActionResult> DeleteSelected(List<int> ids, string? returnUrl = null, string? deletionReason = null)
         {
             if (ids == null || !ids.Any())
             {
                 TempData["ErrorMessage"] = "No emails selected for deletion.";
-                return Redirect(returnUrl ?? Url.Action("Index"));
+                return SafeRedirect(returnUrl, Url.Action("Index") ?? "/");
             }
 
             if (!_deletionPolicy.DeletionAllowed)
             {
                 _logger.LogWarning("Bulk email deletion blocked by policy (DeletionPolicy:DeletionAllowed=false). Requested count: {Count}", ids.Count);
                 TempData["ErrorMessage"] = _localizer?["DeletionDisabledMessage"] ?? "Email deletion is disabled by configuration.";
-                return Redirect(returnUrl ?? Url.Action("Index"));
+                return SafeRedirect(returnUrl, Url.Action("Index") ?? "/");
+            }
+
+            if (!TryGetDeletionReason(deletionReason, out var reason, out var reasonError))
+            {
+                TempData["ErrorMessage"] = reasonError;
+                return SafeRedirect(returnUrl, Url.Action("Index") ?? "/");
             }
 
             _logger.LogInformation("Admin user requesting to delete {Count} emails", ids.Count);
@@ -3177,7 +3216,7 @@ namespace MailArchiver.Controllers
                 if (!ids.Any())
                 {
                     TempData["ErrorMessage"] = "You do not have access to any of the selected emails.";
-                    return Redirect(returnUrl ?? Url.Action("Index"));
+                    return SafeRedirect(returnUrl, Url.Action("Index") ?? "/");
                 }
             }
             
@@ -3191,7 +3230,8 @@ namespace MailArchiver.Controllers
                 var job = new EmailDeletionJob
                 {
                     EmailIds = ids,
-                    UserId = currentUsername ?? "Anonymous"
+                    UserId = currentUsername ?? "Anonymous",
+                    DeletionReason = reason
                 };
                 
                 var jobId = _emailDeletionService.QueueJob(job);
@@ -3246,7 +3286,8 @@ namespace MailArchiver.Controllers
                                     emailId: id,
                                     emailSubject: emailSubject.Length > 255 ? emailSubject.Substring(0, 255) : emailSubject,
                                     emailFrom: emailFrom.Length > 255 ? emailFrom.Substring(0, 255) : emailFrom,
-                                    mailAccountId: emailAccountId);
+                                    mailAccountId: emailAccountId,
+                                    deletionReason: reason);
                             }
                         }
                     }
@@ -3273,7 +3314,7 @@ namespace MailArchiver.Controllers
                 TempData["ErrorMessage"] = "An error occurred while deleting the emails.";
             }
             
-            return Redirect(returnUrl ?? Url.Action("Index"));
+            return SafeRedirect(returnUrl, Url.Action("Index") ?? "/");
         }
         
         // GET: Emails/DeletionPreview
@@ -3296,26 +3337,32 @@ namespace MailArchiver.Controllers
         [HttpPost]
         [ValidateAntiForgeryToken]
         [SelfManagerRequired]
-        public async Task<IActionResult> DeleteByFilter(SearchViewModel model, int confirmCount, string returnUrl = null)
+        public async Task<IActionResult> DeleteByFilter(SearchViewModel model, int confirmCount, string? returnUrl = null, string? deletionReason = null)
         {
             if (!_deletionPolicy.DeletionAllowed)
             {
                 _logger.LogWarning("Bulk email deletion by filter blocked by policy (DeletionPolicy:DeletionAllowed=false).");
                 TempData["ErrorMessage"] = _localizer?["DeletionDisabledMessage"] ?? "Email deletion is disabled by configuration.";
-                return Redirect(returnUrl ?? Url.Action("Index"));
+                return SafeRedirect(returnUrl, Url.Action("Index") ?? "/");
+            }
+
+            if (!TryGetDeletionReason(deletionReason, out var reason, out var reasonError))
+            {
+                TempData["ErrorMessage"] = reasonError;
+                return SafeRedirect(returnUrl, Url.Action("Index") ?? "/");
             }
 
             if (!HasDeletionFilter(model))
             {
                 TempData["ErrorMessage"] = _localizer?["DeleteAllMatchesFilterRequired"]
                     ?? "Narrow the result set first (search term, date, folder or account).";
-                return Redirect(returnUrl ?? Url.Action("Index"));
+                return SafeRedirect(returnUrl, Url.Action("Index") ?? "/");
             }
 
             if (_emailDeletionService == null)
             {
                 TempData["ErrorMessage"] = "Email deletion service is not available.";
-                return Redirect(returnUrl ?? Url.Action("Index"));
+                return SafeRedirect(returnUrl, Url.Action("Index") ?? "/");
             }
 
             var filter = BuildDeletionFilter(model, await GetAllowedAccountIdsAsync());
@@ -3326,14 +3373,14 @@ namespace MailArchiver.Controllers
                 TempData["ErrorMessage"] = locked > 0
                     ? _localizer["DeleteAllMatchesNoMatchesLocked", locked].Value
                     : _localizer["DeleteAllMatchesNoMatches"].Value;
-                return Redirect(returnUrl ?? Url.Action("Index"));
+                return SafeRedirect(returnUrl, Url.Action("Index") ?? "/");
             }
 
             if (deletable > _deletionPolicy.MaxBulkDeleteEmails)
             {
                 TempData["ErrorMessage"] = _localizer["DeleteAllMatchesCapExceeded",
                     deletable, _deletionPolicy.MaxBulkDeleteEmails].Value;
-                return Redirect(returnUrl ?? Url.Action("Index"));
+                return SafeRedirect(returnUrl, Url.Action("Index") ?? "/");
             }
 
             // The confirmation is the number the user typed. A mismatch means the
@@ -3345,7 +3392,7 @@ namespace MailArchiver.Controllers
                     "Bulk deletion by filter aborted: confirmed {Confirmed}, current {Current}",
                     confirmCount, deletable);
                 TempData["ErrorMessage"] = _localizer["DeleteAllMatchesCountChanged", confirmCount, deletable].Value;
-                return Redirect(returnUrl ?? Url.Action("Index"));
+                return SafeRedirect(returnUrl, Url.Action("Index") ?? "/");
             }
 
             filter.UpperBoundId = maxId;
@@ -3356,7 +3403,8 @@ namespace MailArchiver.Controllers
             {
                 Filter = filter,
                 TotalEmails = deletable,
-                UserId = username ?? "Anonymous"
+                UserId = username ?? "Anonymous",
+                DeletionReason = reason
             };
 
             var jobId = _emailDeletionService.QueueJob(job);
@@ -3364,7 +3412,8 @@ namespace MailArchiver.Controllers
             if (_accessLogService != null && !string.IsNullOrEmpty(username))
             {
                 await _accessLogService.LogAccessAsync(username, AccessLogType.Deletion,
-                    searchParameters: Truncate($"Queued bulk deletion by filter ({deletable:N0} emails): {filter.Description}", 255));
+                    searchParameters: Truncate($"Queued bulk deletion by filter ({deletable:N0} emails): {filter.Description}", 255),
+                    deletionReason: reason);
             }
 
             _logger.LogInformation(
@@ -3419,6 +3468,33 @@ namespace MailArchiver.Controllers
         private static string Truncate(string value, int maxLength)
             => value.Length <= maxLength ? value : value.Substring(0, maxLength);
 
+        private const int MaxDeletionReasonLength = 500;
+
+        /// <summary>
+        /// Validates the deletion reason against the policy and returns the trimmed value.
+        /// Returns false with a user-facing error message when a reason is required but
+        /// missing, or when the input exceeds the allowed length.
+        /// </summary>
+        private bool TryGetDeletionReason(string? input, out string? reason, out string? error)
+        {
+            reason = string.IsNullOrWhiteSpace(input) ? null : input.Trim();
+            error = null;
+
+            if (_deletionPolicy.RequireReason && reason == null)
+            {
+                error = _localizer["DeletionReasonRequired"].Value;
+                return false;
+            }
+
+            if (reason != null && reason.Length > MaxDeletionReasonLength)
+            {
+                error = _localizer["DeletionReasonTooLong", MaxDeletionReasonLength].Value;
+                return false;
+            }
+
+            return true;
+        }
+
         // GET: Emails/EmailDeletionStatus
         [HttpGet]
         [SelfManagerRequired]
@@ -3450,18 +3526,18 @@ namespace MailArchiver.Controllers
         [HttpPost]
         [ValidateAntiForgeryToken]
         [SelfManagerRequired]
-        public IActionResult CancelEmailDeletion(string jobId, string returnUrl = null)
+        public IActionResult CancelEmailDeletion(string jobId, string? returnUrl = null)
         {
             if (_emailDeletionService == null)
             {
                 TempData["ErrorMessage"] = "Email deletion service is not available.";
-                return Redirect(returnUrl ?? Url.Action("Index"));
+                return SafeRedirect(returnUrl, Url.Action("Index") ?? "/");
             }
             
             if (string.IsNullOrEmpty(jobId))
             {
                 TempData["ErrorMessage"] = "Invalid job ID.";
-                return Redirect(returnUrl ?? Url.Action("Index"));
+                return SafeRedirect(returnUrl, Url.Action("Index") ?? "/");
             }
 
             var job = _emailDeletionService.GetJob(jobId);
@@ -3472,7 +3548,7 @@ namespace MailArchiver.Controllers
             if (job == null || !JobOwnership.MayCancel(actingUser, isAdmin, job.UserId))
             {
                 TempData["ErrorMessage"] = "You may only cancel your own jobs.";
-                return Redirect(returnUrl ?? Url.Action("Jobs"));
+                return SafeRedirect(returnUrl, Url.Action("Jobs") ?? "/");
             }
             
             var success = _emailDeletionService.CancelJob(jobId);
@@ -3486,18 +3562,18 @@ namespace MailArchiver.Controllers
                 TempData["ErrorMessage"] = "Could not cancel the email deletion job.";
             }
             
-            return Redirect(returnUrl ?? Url.Action("Jobs"));
+            return SafeRedirect(returnUrl, Url.Action("Jobs") ?? "/");
         }
         
         // POST: Emails/ExportSelected
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> ExportSelected(List<int> ids, string format = "EML", string returnUrl = null)
+        public async Task<IActionResult> ExportSelected(List<int> ids, string format = "EML", string? returnUrl = null)
         {
             if (ids == null || !ids.Any())
             {
                 TempData["ErrorMessage"] = "No emails selected for export.";
-                return Redirect(returnUrl ?? Url.Action("Index"));
+                return SafeRedirect(returnUrl, Url.Action("Index") ?? "/");
             }
 
             _logger.LogInformation("ExportSelected called with {Count} emails in {Format} format", ids.Count, format);
@@ -3506,7 +3582,7 @@ namespace MailArchiver.Controllers
             if (_selectedEmailsExportService == null)
             {
                 TempData["ErrorMessage"] = "Selected emails export is not available.";
-                return Redirect(returnUrl ?? Url.Action("Index"));
+                return SafeRedirect(returnUrl, Url.Action("Index") ?? "/");
             }
 
             try
@@ -3520,7 +3596,7 @@ namespace MailArchiver.Controllers
                 }
 
                 // Get current user's allowed accounts for filtering
-                List<int> allowedAccountIds = null;
+                List<int>? allowedAccountIds = null;
                 var authService = HttpContext.RequestServices.GetService<MailArchiver.Services.IAuthenticationService>();
                 var userService = HttpContext.RequestServices.GetService<IUserService>();
 
@@ -3549,12 +3625,12 @@ namespace MailArchiver.Controllers
                 if (!ids.Any())
                 {
                     TempData["ErrorMessage"] = "You do not have access to any of the selected emails.";
-                    return Redirect(returnUrl ?? Url.Action("Index"));
+                    return SafeRedirect(returnUrl, Url.Action("Index") ?? "/");
                 }
 
                 // Log the export action
                 var currentUsername = _authService?.GetCurrentUserDisplayName(HttpContext);
-                if (!string.IsNullOrEmpty(currentUsername))
+                if (!string.IsNullOrEmpty(currentUsername) && _accessLogService != null)
                 {
                     await _accessLogService.LogAccessAsync(currentUsername, AccessLogType.Download, 
                         searchParameters: $"Started export of {ids.Count} selected emails in {exportFormat} format");
@@ -3572,7 +3648,7 @@ namespace MailArchiver.Controllers
             {
                 _logger.LogError(ex, "Failed to start selected emails export");
                 TempData["ErrorMessage"] = $"Failed to start export: {ex.Message}";
-                return Redirect(returnUrl ?? Url.Action("Index"));
+                return SafeRedirect(returnUrl, Url.Action("Index") ?? "/");
             }
         }
 

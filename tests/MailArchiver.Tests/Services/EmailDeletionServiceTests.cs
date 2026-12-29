@@ -432,4 +432,75 @@ public class EmailDeletionServiceTests
             await scope.RollbackAsync();
         }
     }
+
+    [Fact]
+    public async Task IdJob_CopiesDeletionReasonToAccessLog()
+    {
+        await using var scope = await _fixture.CreateTransactionalContextAsync();
+        var ctx = scope.Context;
+        try
+        {
+            var username = $"reasonjob-{Guid.NewGuid():N}";
+            var account = await SeedAccountAsync(ctx);
+            var email = NewEmail(account.Id, "to delete");
+            ctx.ArchivedEmails.Add(email);
+            await ctx.SaveChangesAsync();
+
+            var job = await RunJobAsync(CreateService(ctx), new EmailDeletionJob
+            {
+                UserId = username,
+                EmailIds = new List<int> { email.Id },
+                DeletionReason = "Aufbewahrungsfrist abgelaufen"
+            });
+
+            Assert.Equal(EmailDeletionJobStatus.Completed, job.Status);
+
+            ctx.ChangeTracker.Clear();
+            var logs = await ctx.AccessLogs.AsNoTracking()
+                .Where(l => l.Username == username)
+                .ToListAsync();
+            Assert.Single(logs);
+            Assert.Equal("Aufbewahrungsfrist abgelaufen", logs[0].DeletionReason);
+        }
+        finally
+        {
+            await scope.RollbackAsync();
+        }
+    }
+
+    [Fact]
+    public async Task FilterJob_CopiesDeletionReasonToAccessLog()
+    {
+        await using var scope = await _fixture.CreateTransactionalContextAsync();
+        var ctx = scope.Context;
+        try
+        {
+            var username = $"reasonfilter-{Guid.NewGuid():N}";
+            var account = await SeedAccountAsync(ctx);
+            ctx.ArchivedEmails.AddRange(
+                NewEmail(account.Id, "invoice 1"),
+                NewEmail(account.Id, "invoice 2"));
+            await ctx.SaveChangesAsync();
+
+            var job = await RunJobAsync(CreateService(ctx), new EmailDeletionJob
+            {
+                UserId = username,
+                Filter = new EmailDeletionFilter { AccountId = account.Id, SearchTerm = "invoice" },
+                DeletionReason = "Aufbewahrungsfrist abgelaufen"
+            });
+
+            Assert.Equal(EmailDeletionJobStatus.Completed, job.Status);
+
+            ctx.ChangeTracker.Clear();
+            var logs = await ctx.AccessLogs.AsNoTracking()
+                .Where(l => l.Username == username)
+                .ToListAsync();
+            Assert.Equal(2, logs.Count);
+            Assert.All(logs, l => Assert.Equal("Aufbewahrungsfrist abgelaufen", l.DeletionReason));
+        }
+        finally
+        {
+            await scope.RollbackAsync();
+        }
+    }
 }

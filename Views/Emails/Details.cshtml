@@ -1,6 +1,7 @@
 ﻿@using Microsoft.AspNetCore.Http.Extensions
 @using MailArchiver.Services.Shared
 @inject Microsoft.Extensions.Localization.IStringLocalizer<MailArchiver.SharedResource> Localizer
+@inject IOptions<DeletionPolicyOptions> DeletionPolicyOptions
 @model MailArchiver.Models.ViewModels.EmailDetailViewModel
 @{
     ViewData["Title"] = @Localizer["EmailDetails"];
@@ -306,10 +307,19 @@
                 </div>
                 <div class="modal-body">
                     <p>@Localizer["DeleteEmailConfirm"]</p>
+                    @if (DeletionPolicyOptions.Value.RequireReason)
+                    {
+                        <div class="mb-3">
+                            <label for="singleDeleteReason" class="form-label">@Localizer["DeletionReason"]</label>
+                            <textarea class="form-control" id="singleDeleteReason" name="deletionReason" form="deleteEmailForm"
+                                      rows="2" maxlength="500" required
+                                      placeholder="@Localizer["DeletionReasonPlaceholder"]"></textarea>
+                        </div>
+                    }
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">@Localizer["Cancel"]</button>
-                    <form asp-action="Delete" asp-route-id="@Model.Email.Id" asp-route-returnUrl="@returnUrl" method="post">
+                    <form asp-action="Delete" asp-route-id="@Model.Email.Id" asp-route-returnUrl="@returnUrl" method="post" id="deleteEmailForm">
                         @Html.AntiForgeryToken()
                         <button type="submit" class="btn btn-danger">@Localizer["DeleteButton"]</button>
                     </form>
@@ -532,7 +542,10 @@
                         });
                 } else if (contentType.startsWith('image/')) {
                     // Display image directly
-                    previewContent.innerHTML = `<img src="${previewUrl}" class="img-fluid" alt="${fileName}" style="max-height: 70vh;">`;
+                    // The file name comes from the mail sender, so it is escaped like every other
+                    // interpolated value below. Unescaped, a name such as x" onerror="…" would run
+                    // script in the application's origin as soon as the recipient opens the preview.
+                    previewContent.innerHTML = `<img src="${previewUrl}" class="img-fluid" alt="${escapeHtml(fileName)}" style="max-height: 70vh;">`;
                 } else if (contentType === 'application/pdf') {
                     // Display PDF using iframe
                     previewContent.innerHTML = `<iframe src="${previewUrl}" type="application/pdf" width="100%" height="600px" />`;

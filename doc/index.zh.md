@@ -1,8 +1,8 @@
 # 📧 Mail Archiver Documentation {#mail-archiver-documentation}
 
 <div class="docs-lead" markdown>
-**自托管电子邮件归档 — 归档、搜索并导出来自任何提供商的邮件。**
-只需一次设置，即可保留每条消息，并在数年后再次找到它。
+**自托管邮件归档 —— 归档、搜索并导出来自任何提供商的邮件。**
+一次设置，保留每一条消息，并在多年后再次找到它。
 </div>
 
 <div class="grid cards" markdown>
@@ -27,7 +27,7 @@
 
     ---
 
-    通过脚本和 AI Agent 读取您的归档内容 — 提供只读、受限范围的 API 密钥。
+    通过脚本和 AI agent 读取您的归档 —— 只读、范围受限的 API 密钥。
 
     [:octicons-arrow-right-24: REST API](API.md) · [:octicons-arrow-right-24: MCP server](MCP.md)
 
@@ -35,7 +35,7 @@
 
     ---
 
-    双重身份验证、SSO、访问日志记录和保留策略。
+    双重身份验证、SSO、访问日志和保留策略。
 
     [:octicons-arrow-right-24: 双重身份验证](TwoFactor.md) · [:octicons-arrow-right-24: OIDC / SSO](OIDC_Implementation.md)
 
@@ -73,7 +73,7 @@
 
     ---
 
-    VACUUM、ANALYZE 以及如何随着时间的推移保持归档的响应速度。
+    VACUUM、ANALYZE 以及保持归档随时间推移的响应能力。
 
     [:octicons-arrow-right-24: 阅读](DatabaseMaintenance.md)
 
@@ -81,7 +81,7 @@
 
     ---
 
-    备份数据库并进行恢复 — 包括 Proxmox 设置。
+    备份数据库并进行恢复 —— 包括 Proxmox 设置。
 
     [:octicons-arrow-right-24: 阅读](BackupRestore.md)
 
@@ -89,13 +89,13 @@
 
     ---
 
-    在接触生产环境之前，先在本地运行一个临时实例。
+    在触及生产环境之前，先在本地运行一个临时实例。
 
     [:octicons-arrow-right-24: 阅读](LocalTestEnvironment.md)
 
 </div>
 
-## 📥 导入邮件 {#getting-mail-in}
+## 📥 邮件导入 {#getting-mail-in}
 
 <div class="grid cards" markdown>
 
@@ -111,7 +111,7 @@
 
     ---
 
-    快速同步 vs 全量同步、检查点，以及同步失败时的处理机制。
+    快速同步 vs 全量同步、检查点，以及同步失败时会发生什么。
 
     [:octicons-arrow-right-24: 阅读](Synchronization.md)
 
@@ -119,7 +119,7 @@
 
     ---
 
-    通过命令行导入现有归档，并在数据库与文件系统之间移动存储的原始消息。
+    通过命令行导入现有归档，并在数据库与文件系统之间移动存储的原始邮件。
 
     [:octicons-arrow-right-24: 阅读](CLI.md)
 
@@ -130,6 +130,14 @@
     通过浏览器上传 MBox 文件或 EML 文件的 ZIP 压缩包。
 
     [:octicons-arrow-right-24: 阅读](Import-EML-MBox.md)
+
+-   :material-inbox:{ .lg .middle } __SMTP 摄取__
+
+    ---
+
+    让上游 MTA 将邮件推送到内置的 SMTP 监听器，并将收件人映射到现有或自动配置的账户。
+
+    [:octicons-arrow-right-24: 阅读](SmtpIngest.md)
 
 -   :material-timer-sand:{ .lg .middle } __速率限制处理__
 
@@ -157,7 +165,7 @@
 
     ---
 
-    监控同步、导入、恢复和导出 — 并安全地取消它们。
+    监控同步、导入、恢复和导出 —— 并安全地取消它们。
 
     [:octicons-arrow-right-24: 阅读](BackgroundJobs.md)
 
@@ -165,7 +173,7 @@
 
     ---
 
-    在邮箱之间复制邮件，同时保留文件夹结构。
+    在保持文件夹结构的同时在邮箱之间复制邮件。
 
     [:octicons-arrow-right-24: 阅读](MailboxMigration.md)
 
@@ -177,11 +185,11 @@
 
     [:octicons-arrow-right-24: 阅读](Export-Account.md)
 
--   :material-email-lock:{ .lg .middle } __原始消息存储__
+-   :material-email-lock:{ .lg .middle } __原始邮件存储__
 
     ---
 
-    保持消息接收时的原样，以便 DKIM 仍可验证且导出结果在字节级完全一致。
+    保持邮件接收时的原样，以便 DKIM 仍可验证且导出结果在字节级别完全一致。
 
     [:octicons-arrow-right-24: 阅读](RawMessages.md)
 
@@ -189,7 +197,7 @@
 
     ---
 
-    如何将相同的附件仅存储一次而非多次。
+    相同的附件如何仅存储一次而不是多次。
 
     [:octicons-arrow-right-24: 阅读](AttachmentDeduplication.md)
 
@@ -209,7 +217,7 @@
 
     [:octicons-arrow-right-24: 阅读](Offload.md)
 
--   :material-harddisk:{ .lg .middle } __单账户存储占用__
+-   :material-harddisk:{ .lg .middle } __每个账户的存储空间__
 
     ---
 
@@ -235,7 +243,7 @@
 
     ---
 
-    TOTP 设置、备份代码，以及设备丢失时的应对措施。
+    TOTP 设置、备份代码，以及设备丢失时的处理方法。
 
     [:octicons-arrow-right-24: 阅读](TwoFactor.md)
 
@@ -247,7 +255,7 @@
 
     [:octicons-arrow-right-24: 阅读](OIDC_Implementation.md)
 
--   :material-text-box-search:{ .lg .middle } __访问日志记录__
+-   :material-text-box-search:{ .lg .middle } __访问日志__
 
     ---
 
@@ -321,7 +329,7 @@
 
     ---
 
-    应用密码、标签、expunge 以及 Gmail 的速率限制。
+    应用密码、标签、清除 (expunge) 以及 Gmail 的速率限制。
 
     [:octicons-arrow-right-24: 阅读](GmailBestPractices.md)
 
@@ -343,7 +351,7 @@
 
     ---
 
-    通过受限的单用户 API 密钥实现对归档的只读访问。
+    通过范围受限的每用户 API 密钥实现对归档的只读访问。
 
     [:octicons-arrow-right-24: 阅读](API.md)
 
@@ -351,7 +359,7 @@
 
     ---
 
-    将归档作为可发现的工具暴露给 AI Agent。
+    将归档作为可发现的工具暴露给 AI agent。
 
     [:octicons-arrow-right-24: 阅读](MCP.md)
 
@@ -367,7 +375,7 @@
 
     切换界面语言，以及如何添加翻译。
 
-    [:octicons-arrow--right-24: 阅读](Localization.md)
+    [:octicons-arrow-right-24: 阅读](Localization.md)
 
 -   :material-docker:{ .lg .middle } __Docker Compose 日志__
 
@@ -381,7 +389,7 @@
 
     ---
 
-    通过 Prometheus 或其他监控系统观察存活检查 (liveness)、就绪检查 (readiness) 和归档指标。
+    通过 Prometheus 或其他监控系统观察存活性 (liveness)、就绪性 (readiness) 和归档指标。
 
     [:octicons-arrow-right-24: 阅读](Monitoring.md)
 
@@ -389,7 +397,7 @@
 
     ---
 
-    切换到开发标签以测试即将发布的更改。
+    切换到开发标签 (dev tag) 以测试即将到来的更改。
 
     [:octicons-arrow-right-24: 阅读](DevTag.md)
 

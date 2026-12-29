@@ -38,11 +38,21 @@ namespace MailArchiver.Attributes
                 return;
             }
             
-            // Get the email ID from the route parameters
-            var emailId = GetEmailId(context);
-            
-            // Log the email ID we're checking
+            // Collect every email ID the request carries (route, query or form, key "id" or "emailId").
+            // The attachment actions read their own emailId argument, so a request that carries two
+            // different values would be checked on one email while the attachment is read from another.
             var logger = context.HttpContext.RequestServices.GetService<ILogger<EmailAccessRequiredAttribute>>();
+            var candidates = GetEmailIdCandidates(context);
+            if (candidates.Count > 1)
+            {
+                logger?.LogWarning("Request carries conflicting email IDs ({Candidates}), rejecting", string.Join(", ", candidates));
+                context.Result = new NotFoundResult();
+                return;
+            }
+
+            int? emailId = candidates.Count == 0 ? null : candidates[0];
+
+            // Log the email ID we're checking
             if (logger != null)
             {
                 logger.LogInformation("Checking access for email ID: {EmailId}", emailId);
@@ -83,7 +93,7 @@ namespace MailArchiver.Attributes
             var userId = authService.GetCurrentUserId(context.HttpContext);
             if (!userId.HasValue)
             {
-                logger.LogWarning("Unable to determine user ID for email access check");
+                logger?.LogWarning("Unable to determine user ID for email access check");
                 context.Result = new RedirectToActionResult("AccessDenied", "Auth", null);
                 return;
             }
@@ -116,42 +126,50 @@ namespace MailArchiver.Attributes
             await next();
         }
         
-        private int? GetEmailId(ActionExecutingContext context)
+        private static List<int> GetEmailIdCandidates(ActionExecutingContext context)
         {
-            // Try to get email ID from route parameters (id or emailId)
-            if (context.RouteData.Values.TryGetValue("id", out var emailIdObj) ||
-                context.RouteData.Values.TryGetValue("emailId", out emailIdObj))
+            // Gather every value the request carries under "id" or "emailId" so the access check
+            // and the action argument can never disagree silently.
+            var candidates = new List<int>();
+            void Add(object? value)
             {
-                if (emailIdObj != null && int.TryParse(emailIdObj.ToString(), out var emailId))
+                if (value != null && int.TryParse(value.ToString(), out var parsed))
                 {
-                    return emailId;
+                    candidates.Add(parsed);
                 }
             }
-            
-            // Try to get email ID from query parameters
-            if (context.HttpContext.Request.Query.TryGetValue("id", out var emailIdQuery) ||
-                context.HttpContext.Request.Query.TryGetValue("emailId", out emailIdQuery))
+
+            foreach (var key in new[] { "id", "emailId" })
             {
-                if (int.TryParse(emailIdQuery.FirstOrDefault(), out var emailId))
+                if (context.RouteData.Values.TryGetValue(key, out var routeValue))
                 {
-                    return emailId;
+                    Add(routeValue);
                 }
-            }
-            
-            // Try to get email ID from form data
-            if (context.HttpContext.Request.HasFormContentType)
-            {
-                if (context.HttpContext.Request.Form.TryGetValue("id", out var emailIdForm) ||
-                    context.HttpContext.Request.Form.TryGetValue("emailId", out emailIdForm))
+
+                if (context.HttpContext.Request.Query.TryGetValue(key, out var queryValues))
                 {
-                    if (int.TryParse(emailIdForm.FirstOrDefault(), out var emailId))
+                    foreach (var queryValue in queryValues)
                     {
-                        return emailId;
+                        Add(queryValue);
                     }
                 }
             }
-            
-            return null;
+
+            if (context.HttpContext.Request.HasFormContentType)
+            {
+                foreach (var key in new[] { "id", "emailId" })
+                {
+                    if (context.HttpContext.Request.Form.TryGetValue(key, out var formValues))
+                    {
+                        foreach (var formValue in formValues)
+                        {
+                            Add(formValue);
+                        }
+                    }
+                }
+            }
+
+            return candidates.Distinct().ToList();
         }
     }
 }
