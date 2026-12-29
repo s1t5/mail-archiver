@@ -89,15 +89,22 @@ namespace MailArchiver.Services.Core
                     }
                     else
                     {
+                        // Substring check over the same concatenation the full-text GIN
+                        // index covers, written as ILIKE so a pg_trgm GIN index on that
+                        // expression can serve it; POSITION cannot use an index and a
+                        // sequential scan over a hundred-million-row archive is not an
+                        // option. The pattern is escaped so % and _ in the term stay
+                        // literal.
                         searchConditions.Add($@"(
-                        POSITION(LOWER(@param{paramCounter}) IN LOWER(COALESCE(""Subject"", ''))) > 0 OR
-                        POSITION(LOWER(@param{paramCounter}) IN LOWER(COALESCE(""Body"", ''))) > 0 OR
-                        POSITION(LOWER(@param{paramCounter}) IN LOWER(COALESCE(""From"", ''))) > 0 OR
-                        POSITION(LOWER(@param{paramCounter}) IN LOWER(COALESCE(""To"", ''))) > 0 OR
-                        POSITION(LOWER(@param{paramCounter}) IN LOWER(COALESCE(""Cc"", ''))) > 0 OR
-                        POSITION(LOWER(@param{paramCounter}) IN LOWER(COALESCE(""Bcc"", ''))) > 0
+                        COALESCE(""Subject"", '') || ' ' ||
+                        COALESCE(""Body"", '') || ' ' ||
+                        COALESCE(""From"", '') || ' ' ||
+                        COALESCE(""To"", '') || ' ' ||
+                        COALESCE(""Cc"", '') || ' ' ||
+                        COALESCE(""Bcc"", '')
+                        ILIKE @param{paramCounter}
                     )");
-                        parameters.Add(new Npgsql.NpgsqlParameter($"@param{paramCounter}", phrase));
+                        parameters.Add(new Npgsql.NpgsqlParameter($"@param{paramCounter}", "%" + EscLike(phrase) + "%"));
                         paramCounter++;
                     }
                 }
@@ -228,6 +235,13 @@ namespace MailArchiver.Services.Core
         private static EmailFilterClause MatchesNothing(int nextParamIndex, string reason)
             => new(string.Empty, new List<NpgsqlParameter>(), nextParamIndex, MatchesNothing: true, reason);
 
+        /// <summary>
+        /// Escapes the LIKE metacharacters of a substring term so an ILIKE pattern built
+        /// from it stays literal. Backslash first, it is the default escape character.
+        /// </summary>
+        private static string EscLike(string term)
+            => term.Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_");
+
         internal static (string tsQuery, List<string> phrases, Dictionary<string, List<string>> fieldSearches, Dictionary<string, List<string>> fieldPhrases) ParseSearchTermForTsQuery(string searchTerm)
         {
             if (string.IsNullOrWhiteSpace(searchTerm))
@@ -289,11 +303,11 @@ namespace MailArchiver.Services.Core
                         var sanitized = Regex.Replace(word, @"[&|!():\*]", "", RegexOptions.None);
                         if (!string.IsNullOrEmpty(sanitized))
                         {
-                            // Dots and @ are token separators in PostgreSQL's default
-                            // parser, so to_tsquery('simple', 'domain.tld:*') does not
-                            // match the lexemes of 'user@domain.tld'. Field searches
-                            // already use POSITION; keep unprefixed address/domain
-                            // terms on that substring path too (issue #626).
+                            // A prefix tsquery term only matches at the start of a lexeme,
+                            // and the simple parser keeps a whole address as one lexeme
+                            // ('user@domain.tld'), so 'domain.tld:*' never matches it.
+                            // Field searches already use a substring check; keep
+                            // unprefixed address/domain terms on that path too (#626).
                             if (sanitized.IndexOfAny(new[] { '.', '@' }) >= 0)
                                 phrases.Add(sanitized);
                             else
@@ -331,9 +345,9 @@ namespace MailArchiver.Services.Core
         /// <summary>
         /// Builds a GIN-indexable tsquery for an exact phrase or single term, using prefix
         /// matching (:*) and adjacency (<->) between words. Returns null when the input
-        /// contains no usable tokens (only punctuation), in which case the caller should
-        /// fall back to POSITION-only matching.
-        /// Used as a selective pre-filter before the authoritative POSITION substring check,
+        /// contains no usable tokens (only punctuation) or a token the prefix path cannot
+        /// anchor to, in which case the caller falls back to the substring check.
+        /// Used as a selective pre-filter before the authoritative substring check,
         /// so the GIN index narrows the candidate set and the body is not detoasted during
         /// matching for the common case.
         /// </summary>
@@ -349,9 +363,9 @@ namespace MailArchiver.Services.Core
                 var sanitized = Regex.Replace(word, @"[&|!():\*]", "", RegexOptions.None);
                 if (string.IsNullOrEmpty(sanitized))
                     continue;
-                // A token with '.' or '@' is not a single simple-parser lexeme
-                // ('domain.tld:*' will not match 'user@domain.tld'). Return
-                // null so the caller uses the POSITION substring check only.
+                // A token with '.' or '@' is part of an address lexeme that a prefix
+                // term cannot anchor to ('domain.tld:*' never matches 'user@domain.tld').
+                // Return null so the caller uses the substring check only.
                 if (sanitized.IndexOfAny(new[] { '.', '@' }) >= 0)
                     return null;
                 escapedTerms.Add(sanitized.Replace("'", "''") + ":*");

@@ -1,0 +1,2 @@
+## 🐛 Bug Fixes
+- **Unprefixed domain and address search** - A bare `example.com` or `alice@example.com` now matches as a substring in subject, body, sender and recipients, like `from:`/`to:` already did; a trigram index keeps the check fast on large archives.

@@ -64,7 +64,7 @@ public class EmailFilterSqlSearchTests
     }
 
     [Fact]
-    public void Build_UnprefixedDomain_UsesPositionAcrossAddressFields()
+    public void Build_UnprefixedDomain_UsesTrgmIndexedSubstringAcrossAddressFields()
     {
         var clause = EmailFilterSql.Build(
             searchTerm: "example.com",
@@ -76,13 +76,31 @@ public class EmailFilterSqlSearchTests
             allowedAccountIds: null);
 
         Assert.False(clause.MatchesNothing);
-        Assert.Contains("POSITION(", clause.WhereClause);
-        Assert.Contains(@"COALESCE(""From"", '')", clause.WhereClause);
-        Assert.Contains(@"COALESCE(""To"", '')", clause.WhereClause);
-        Assert.Contains(@"COALESCE(""Cc"", '')", clause.WhereClause);
+        // ILIKE over the six-column concatenation, the expression the trigram GIN
+        // index covers; POSITION cannot use an index.
+        Assert.Contains("ILIKE", clause.WhereClause);
+        Assert.Contains(@"COALESCE(""From"", '') || ' ' ||", clause.WhereClause);
+        Assert.Contains(@"COALESCE(""To"", '') || ' ' ||", clause.WhereClause);
+        Assert.Contains(@"COALESCE(""Cc"", '') || ' ' ||", clause.WhereClause);
         Assert.Contains(@"COALESCE(""Bcc"", '')", clause.WhereClause);
         Assert.DoesNotContain("to_tsquery", clause.WhereClause);
-        Assert.Contains(clause.Parameters, p => p.Value as string == "example.com");
+        Assert.DoesNotContain("POSITION(", clause.WhereClause);
+        Assert.Contains(clause.Parameters, p => p.Value as string == "%example.com%");
+    }
+
+    [Fact]
+    public void Build_UnprefixedDomain_EscapesLikeMetacharactersInPattern()
+    {
+        var clause = EmailFilterSql.Build(
+            searchTerm: "a%b.com",
+            fromDate: null,
+            toDate: null,
+            accountId: null,
+            folderName: null,
+            isOutgoing: null,
+            allowedAccountIds: null);
+
+        Assert.Contains(clause.Parameters, p => p.Value as string == "%a\\%b.com%");
     }
 
     [Fact]
