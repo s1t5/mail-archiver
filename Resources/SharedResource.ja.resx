@@ -4060,4 +4060,7 @@
   <data name="SmtpIngestMappingHelp" xml:space="preserve">
     <value>A rule maps an envelope recipient to one or more archive accounts. Exact rules win over domain rules.</value>
   </data>
+  <data name="M365StoredSecretAdminOnly" xml:space="preserve">
+    <value>保存されたアプリシークレットを使う Microsoft 365 アカウントにメールボックスを割り当てられるのは管理者のみです。</value>
+  </data>
 </root>

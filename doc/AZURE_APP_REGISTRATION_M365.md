@@ -63,6 +63,8 @@ The Mail Archiver application supports Microsoft 365 (M365) accounts using OAuth
 
 **Note**: Application permissions are required because Mail Archiver uses client credentials flow to access mailboxes without user interaction.
 
+**Note on mailbox scope**: because the stored client secret is tenant-wide, the mailbox an M365 account reads is not free to change for every user. Only an administrator may retarget the `EmailAddress` of an M365 account that carries a stored secret, or create a new account by copying that secret (`CopyCredentialsFromAccountId`). A self-manager keeps the mailbox it was assigned.
+
 ### 🔑 Generate Client Secret
 
 1. Navigate to **Certificates & secrets** in the left menu

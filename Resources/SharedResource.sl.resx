@@ -4067,4 +4067,7 @@
   <data name="SmtpIngestMappingHelp" xml:space="preserve">
     <value>A rule maps an envelope recipient to one or more archive accounts. Exact rules win over domain rules.</value>
   </data>
+  <data name="M365StoredSecretAdminOnly" xml:space="preserve">
+    <value>Samo skrbnik lahko dodeli pošto računu Microsoft 365 s shranjenim app-šifrom.</value>
+  </data>
 </root>

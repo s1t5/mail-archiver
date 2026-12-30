@@ -4067,4 +4067,7 @@
   <data name="SmtpIngestMappingHelp" xml:space="preserve">
     <value>A rule maps an envelope recipient to one or more archive accounts. Exact rules win over domain rules.</value>
   </data>
+  <data name="M365StoredSecretAdminOnly" xml:space="preserve">
+    <value>Solo un amministratore può assegnare una casella di posta a un account Microsoft 365 che usa un segreto dell'applicazione memorizzato.</value>
+  </data>
 </root>

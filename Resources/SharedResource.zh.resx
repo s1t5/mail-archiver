@@ -4036,4 +4036,7 @@
   <data name="SmtpIngestMappingHelp" xml:space="preserve">
     <value>A rule maps an envelope recipient to one or more archive accounts. Exact rules win over domain rules.</value>
   </data>
+  <data name="M365StoredSecretAdminOnly" xml:space="preserve">
+    <value>只有管理员才能为使用已存储应用密钥的 Microsoft 365 账户分配邮箱。</value>
+  </data>
 </root>

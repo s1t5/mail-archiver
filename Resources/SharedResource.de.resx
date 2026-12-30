@@ -4075,4 +4075,7 @@
   <data name="SmtpIngestMappingHelp" xml:space="preserve">
     <value>Eine Regel ordnet einen Empfänger einem oder mehreren Archivkonten zu. Exakte Regeln gehen vor Domain-Regeln.</value>
   </data>
+  <data name="M365StoredSecretAdminOnly" xml:space="preserve">
+    <value>Nur ein Administrator kann die Mailbox eines Microsoft-365-Kontos mit gespeichertem App-Secret zuweisen.</value>
+  </data>
 </root>

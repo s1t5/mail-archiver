@@ -475,6 +475,18 @@ namespace MailArchiver.Controllers
                     return View(model);
                 }
 
+                // Copying a stored M365 app secret hands a tenant-wide credential to the new
+                // mailbox, so only an administrator may create an account that way.
+                if (model.Provider == ProviderType.M365
+                    && model.CopyCredentialsFromAccountId.HasValue
+                    && !(HttpContext.RequestServices.GetService<IAuthenticationService>()
+                         ?.IsCurrentUserAdmin(HttpContext) ?? false))
+                {
+                    ModelState.AddModelError(nameof(model.CopyCredentialsFromAccountId),
+                        _localizer["M365StoredSecretAdminOnly"].Value);
+                    return View(model);
+                }
+
                 // SECURITY: If the user chose to copy credentials from an existing M365 account,
                 // copy the client secret server-side so it never travels to the browser.
                 if (model.Provider == ProviderType.M365 &&
@@ -1055,6 +1067,18 @@ namespace MailArchiver.Controllers
                     // Read the provider that was stored before this edit: the branches below need it to
                     // decide whether a credential left behind by the old provider has to be dropped.
                     var previousProvider = account.Provider;
+
+                    // A stored M365 app secret is tenant-wide: retargeting the mailbox of an
+                    // account that carries one is an administrator action, not a self-manager one.
+                    if (!isAdminUser
+                        && previousProvider == ProviderType.M365
+                        && !string.IsNullOrEmpty(account.ClientSecret)
+                        && !string.Equals(model.EmailAddress, account.EmailAddress, StringComparison.OrdinalIgnoreCase))
+                    {
+                        ModelState.AddModelError(nameof(model.EmailAddress),
+                            _localizer["M365StoredSecretAdminOnly"].Value);
+                        return View(model);
+                    }
 
                     account.Name = model.Name;
                     account.EmailAddress = model.EmailAddress;
