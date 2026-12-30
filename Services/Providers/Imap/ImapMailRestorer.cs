@@ -1199,8 +1199,14 @@ namespace MailArchiver.Services.Providers.Imap
                 // Add attachments
                 if (email.Attachments?.Any() == true)
                 {
-                    var inlineAttachments = email.Attachments.Where(a => !string.IsNullOrEmpty(a.ContentId)).ToList();
-                    var regularAttachments = email.Attachments.Where(a => string.IsNullOrEmpty(a.ContentId)).ToList();
+                    // Separate inline attachments from regular attachments. A Content-ID only makes an
+                    // attachment inline when the HTML body actually references it via cid:; otherwise it
+                    // stays a regular attachment (M365 gives plain attachments a Content-ID).
+                    bool ReferencesCid(string? contentId) => !string.IsNullOrEmpty(htmlBodyToRestore)
+                        && !string.IsNullOrEmpty(contentId)
+                        && htmlBodyToRestore.Contains("cid:" + contentId.Trim('<', '>'), StringComparison.OrdinalIgnoreCase);
+                    var inlineAttachments = email.Attachments.Where(a => ReferencesCid(a.ContentId)).ToList();
+                    var regularAttachments = email.Attachments.Where(a => !ReferencesCid(a.ContentId)).ToList();
 
                     // Add inline attachments first so they can be referenced in the HTML body
                     foreach (var attachment in inlineAttachments)
