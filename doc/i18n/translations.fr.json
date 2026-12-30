@@ -8,8 +8,8 @@
       },
       "AZURE_APP_REGISTRATION_M365.md": {
         "model": "google/gemma-4-26b-a4b-it",
-        "source_sha256": "3f2b42b418100b13b2ba09ade265bbbbe726cea305bd121e69fc19b4d7d8eac1",
-        "translated_at": "2026-11-10T14:50:09Z"
+        "source_sha256": "df908d75acf6161a3867ec68a26aee4dc70ece16e6366309144854db5cb5cd6a",
+        "translated_at": "2026-12-30T23:36:39Z"
       },
       "Account-Import.md": {
         "model": "google/gemma-4-26b-a4b-it",

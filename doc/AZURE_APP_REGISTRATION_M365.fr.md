@@ -1,10 +1,10 @@
-# ☁️ Guide d'enregistrement d'application Azure et de politique de Conservation pour Mail Archiver {#azure-app-registration-and-retention-policy-guide-for-mail-archiver}
+# ☁️ Guide d'enregistrement d'application Azure et de politique de conservation pour Mail Archiver {#azure-app-registration-and-retention-policy-guide-for-mail-archiver}
 
 [← Retour à l'index de la documentation](index.md)
 
 ## 📋 Aperçu {#overview}
 
-Ce guide fournit des instructions détaillées pour configurer l'enregistrement d'une application Azure pour la récupération d'e-mails et la configuration des politiques de conservation dans l'application Mail Archiver.
+Ce guide fournit des instructions complètes pour la configuration de l'enregistrement d'une application Azure pour la récupération des e-mails et la configuration des politiques de conservation dans l'application Mail Archiver.
 
 ## 📚 Table des matières {#table-of-contents}
 
@@ -15,12 +15,12 @@ Ce guide fournit des instructions détaillées pour configurer l'enregistrement 
    - [Définir les autorisations d'API requises](#set-required-api-permissions)
    - [Générer un secret client](#generate-client-secret)
 3. [Configurer le Compte M365 de Mail Archiver](#configure-mail-archiver-m365-account)
-4. [Configuration de la politique de Conservation](#retention-policy-setup)
-   - [Configurer la politique de Conservation](#configure-retention-policy)
+4. [Configuration de la politique de conservation](#retention-policy-setup)
+   - [Configurer la politique de conservation](#configure-retention-policy)
 
 ## 🌐 Aperçu {#overview}
 
-L'application Mail Archiver prend en charge les comptes Microsoft 365 (M365) en utilisant le flux d'identifiants client OAuth2 pour la récupération d'e-mails. De plus, elle offre une fonctionnalité de politique de conservation pour supprimer automatiquement les e-mails du serveur de messagerie après une période spécifiée, aidant ainsi à gérer l'espace de stockage tout en maintenant une Archive complète.
+L'application Mail Archiver prend en charge les comptes Microsoft 365 (M365) en utilisant le flux d'identifiants client OAuth2 pour la récupération des e-mails. De plus, elle offre une fonctionnalité de politique de conservation pour supprimer automatiquement les e-mails du serveur de messagerie après une période spécifiée, aidant ainsi à gérer l'espace de stockage tout en maintenant une archive complète.
 
 ## ☁️ Enregistrement d'application Azure pour la récupération d'e-mails {#azure-app-registration-for-email-retrieval}
 
@@ -31,10 +31,10 @@ L'application Mail Archiver prend en charge les comptes Microsoft 365 (M365) en 
 
 ### 🚀 Créer un enregistrement d'application {#create-app-registration}
 
-1. Accédez au [Microsoft Entra Admin Center](https://entra.microsoft.com)
-2. Connectez-vous avec votre compte administrateur
+1. Naviguez vers le [Microsoft Entra Admin Center](https://entra.microsoft.com)
+2. Connectez-vous avec votre compte d'administrateur
 3. Dans le volet de navigation de gauche, sélectionnez **App registrations**
-4. Cliquez sur **+ New registration** en haut de la page des enregistrements d'applications
+4. Cliquez sur **+ New registration** en haut de la page App registrations
 5. Remplissez les détails suivants :
    - **Name** : Entrez un nom descriptif (ex: "Mail Archiver M365 Provider")
    - **Supported account types** : Sélectionnez **Accounts in this organizational directory only** (Single tenant)
@@ -55,22 +55,24 @@ L'application Mail Archiver prend en charge les comptes Microsoft 365 (M365) en 
 5. Ajoutez les autorisations suivantes :
    - **Mail.Read** - Lire les e-mails dans toutes les Boîtes aux lettres
    - **Mail.ReadWrite** - Lire et écrire des e-mails dans toutes les Boîtes aux lettres (pour la fonction de Restauration ainsi que la suppression)
-   - **User.Read.All** - Lire les profils complets de tous les utilisateurs (requis pour l'importation de Boîtes aux lettres du tenant Microsoft 365 ; fournit également `assignedPlans` pour le filtrage de la licence Exchange)
+   - **User.Read.All** - Lire les profils complets de tous les utilisateurs (requis pour l'importation de Boîtes aux lettres du tenant Microsoft 365 ; fournit également `assignedPlans` pour le filtrage de licence Exchange)
 
 6. Cliquez sur **Add permissions**
-7. **CRITIQUE** : Cliquez sur **Grant admin consent for [Your Organization]**
+7. **CRITIQUE** : Cliquez sur **Grant admin consent for [Votre Organisation]**
 8. Confirmez en cliquant sur **Yes**
 
-**Note** : Les autorisations d'application sont nécessaires car Mail Archiver utilise le flux d'identifiants client pour accéder aux Boîtes aux lettres sans interaction de l'utilisateur.
+**Note** : Les autorisations d'application sont requises car Mail Archiver utilise le flux d'identifiants client pour accéder aux Boîtes aux lettres sans interaction de l'utilisateur.
+
+**Note sur la portée de la Boîte aux lettres** : comme le secret client stocké est propre au tenant, la Boîte aux lettres qu'un compte M365 lit n'est pas libre de changer pour chaque utilisateur. Seul un administrateur peut cibler à nouveau le `EmailAddress` d'un compte M365 qui porte un secret stocké, ou créer un nouveau compte en copiant ce secret (`CopyCredentialsFromAccountId`). Un gestionnaire autonome conserve la Boîte aux lettres qui lui a été assignée.
 
 ### 🔑 Générer un secret client {#generate-client-secret}
 
 1. Naviguez vers **Certificates & secrets** dans le menu de gauche
 2. Sous **Client secrets**, cliquez sur **+ New client secret**
-3. Fournissez une description (ex: "Mail Archiver Secret")
+3. Fournissez une description (ex : "Mail Archiver Secret")
 4. Sélectionnez une période d'expiration
 5. Cliquez sur **Add**
-6. **Important** : Copiez la **Value** immédiatement et stockez-la en toute sécurité. Ce secret ne sera plus affiché par la suite.
+6. **Important** : Copiez immédiatement la **Value** et stockez-la en toute sécurité. Ce secret ne sera plus affiché.
 
 ## 📧 Configurer le Compte M365 de Mail Archiver {#configure-mail-archiver-m365-account}
 
@@ -82,13 +84,13 @@ Après avoir terminé l'enregistrement de l'application, vous devez configurer u
 2. **Client Secret** : Copiez la **Value** que vous avez sauvegardée lors de la création du secret client
 3. **Tenant ID** : Copiez le **Directory (tenant) ID** de la page **Overview** de l'enregistrement d'application
 
-### 🚀 Créer un compte M365 dans Mail Archiver : {#creating-m365-account-in-mail-archiver}
+### 🚀 Créer un Compte M365 dans Mail Archiver : {#creating-m365-account-in-mail-archiver}
 
 1. Connectez-vous à votre application Mail Archiver
 2. Naviguez vers **Mail Accounts** > **Create**
 3. Remplissez les champs suivants :
-   - **Name** : Nom descriptif pour le compte (ex: "Sales Team M365")
-   - **Email Address** : L'adresse e-mail de la Boîte aux lettres cible à archiver
+   - **Name** : Nom descriptif pour le compte (ex : "Sales Team M365")
+   - **Email Address** : L'adresse de la Boîte aux lettres cible à archiver
    - **Provider** : Sélectionnez **M365**
    - **Client ID** : Entrez l'Application (client) ID de votre enregistrement d'application
    - **Client Secret** : Entrez la valeur du secret client que vous avez sauvegardée
@@ -96,16 +98,16 @@ Après avoir terminé l'enregistrement de l'application, vous devez configurer u
 
 4. Cliquez sur **Create**
 
-### ⚠️ Notes importantes : {#important-notes}
+### ⚠️ Notes Importantes : {#important-notes}
 
 - Le champ **Email Address** doit contenir la Boîte aux lettres réelle que vous souhaitez archiver lors de la création d'un compte M365 unique.
 - L'enregistrement d'application doit avoir les autorisations pour accéder à la Boîte aux lettres spécifiée.
-- Pour créer des comptes pour toutes les Boîtes aux lettres ou une sélection de Boîtes aux lettres du tenant en une seule fois, utilisez le guide [Microsoft 365 Tenant Mailbox Import](M365TenantImport.md).
+- Pour créer des comptes pour toutes les Boîtes aux lettres ou des Boîtes aux lettres sélectionnées dans le tenant en une seule fois, utilisez le guide [Microsoft 365 Tenant Mailbox Import](M365TenantImport.md).
 
 
 ## 🗑️ Configuration de la politique de Conservation {#retention-policy-setup}
 
-L'application Mail Archiver fournit une fonctionnalité de politique de Conservation pour supprimer automatiquement les e-mails du serveur IMAP après qu'ils ont été archivés avec succès, aidant ainsi à gérer l'espace de stockage sur le serveur IMAP tout en maintenant une Archive complète.
+L'application Mail Archiver fournit une fonctionnalité de politique de conservation pour supprimer automatiquement les e-mails du serveur IMAP après qu'ils ont été archivés avec succès, aidant ainsi à gérer l'espace de stockage sur le serveur IMAP tout en maintenant une archive complète.
 
 ### 🛠️ Configurer la politique de Conservation {#configure-retention-policy}
 
@@ -115,7 +117,7 @@ L'application Mail Archiver fournit une fonctionnalité de politique de Conserva
 4. Entrez le nombre de jours après lesquels les e-mails archivés doivent être supprimés du serveur :
    - Par exemple, entrez `30` pour supprimer les e-mails après 30 jours
    - Laissez vide pour désactiver la suppression automatique
-5. Sauvegardez la configuration du compte
+5. Enregistrez la configuration du compte
 
 
 ## ℹ️ Informations concernant les Boîtes aux lettres migrées {#ℹ-information-regarding-migrated-mailboxes}
@@ -126,9 +128,9 @@ Si vous avez migré votre Boîte aux lettres d'un autre fournisseur de messageri
 
 #### 🔍 Contexte {#background}
 
-Mail Archiver récupère les informations de dossier des Boîtes aux lettres M365 via l'API Microsoft Graph. L'application demande correctement tous les dossiers disponibles (y compris les dossiers cachés) et parcourt toute la hiérarchie des dossiers.
+Mail Archiver récupère les informations de dossier des Boîtes aux lettres M365 via l'API Microsoft Graph. L'application demande correctement tous les dossiers disponibles (y compris les dossiers cachés) et parcourt l'intégralité de la hiérarchie des dossiers.
 
-Cependant, l'API Microsoft Graph ne renvoie que les dossiers avec `PR_CONTAINER_CLASS` défini sur `IPF.Note`. Lors des migrations de Boîtes aux lettres depuis d'autres systèmes de messagerie, les dossiers peuvent se voir assigner une classe de conteneur différente telle que `IPF.Imap`. Ces dossiers ne sont pas exposés via les points de terminaison de liste de dossiers de l'API Graph.
+Cependant, l'API Microsoft Graph ne renvoie que les dossiers dont le `PR_CONTAINER_CLASS` est défini sur `IPF.Note`. Lors des migrations de Boîtes aux lettres depuis d'autres systèmes de messagerie, les dossiers peuvent se voir attribuer une classe de conteneur différente telle que `IPF.Imap`. Ces dossiers ne sont pas exposés via les points de terminaison de l'énumération des dossiers de l'API Graph.
 
 Ce comportement affecte toutes les applications utilisant cette API pour la récupération de dossiers.
 
@@ -139,7 +141,7 @@ Ce comportement affecte toutes les applications utilisant cette API pour la réc
 1. Téléchargez [MFCMAPI](https://github.com/Microsoft/mfcmapi/) depuis le dépôt officiel de Microsoft
 2. Lancez MFCMAPI et connectez-vous à votre Boîte aux lettres
 3. Naviguez vers chaque dossier manquant
-4. Modifiez la propriété `PR_CONTAINER_CLASS` de `IPF.Imap` à `IPF.Note`
+4. Changez la propriété `PR_CONTAINER_CLASS` de `IPF.Imap` à `IPF.Note`
 5. Redémarrez Outlook et rechargez les dossiers dans Mail Archiver
 
 **Option 2 : Recréer les dossiers dans Outlook**
@@ -150,9 +152,9 @@ Ce comportement affecte toutes les applications utilisant cette API pour la réc
 
 **Option 3 : Script PowerShell (Pour les changements groupés)**
 
-Pour les Boîtes aux lettres contenant de nombreux dossiers migrés, vous pouvez utiliser PowerShell avec le module Exchange Online pour changer la classe de conteneur pour plusieurs dossiers à la fois. Contactez votre administrateur Exchange pour obtenir de l'aide concernant cette approche.
+Pour les Boîtes aux lettres avec de nombreux dossiers migrés, vous pouvez utiliser PowerShell avec le module Exchange Online pour changer la classe de conteneur pour plusieurs dossiers à la fois. Contactez votre administrateur Exchange pour obtenir de l'aide concernant cette approche.
 
 
 ---
 
-**Note** : Ce guide est à jour en date de 2025. Microsoft met régulièrement ses services à jour, certains éléments de l'interface utilisateur peuvent donc différer. Référez-vous toujours à la dernière documentation de Microsoft pour obtenir les informations les plus récentes.
+**Note** : Ce guide est à jour en 2025. Microsoft met régulièrement ses services à jour, certains éléments de l'interface utilisateur peuvent donc différer. Référez-vous toujours à la dernière documentation de Microsoft pour obtenir les informations les plus récentes.
