@@ -349,6 +349,29 @@ namespace MailArchiver.Controllers
         }
 
         /// <summary>
+        /// Enabled, non-IMPORT accounts the caller may pick as restore target. Null
+        /// (admin) means no restriction; an empty list means no account at all. Every
+        /// restore form, GET and validation-error reload alike, must go through this
+        /// helper, so a form rebuilt after a validation error cannot widen the list
+        /// that the initial GET filtered.
+        /// </summary>
+        private async Task<List<MailAccount>> LoadAvailableAccountsAsync(List<int>? allowedAccountIds)
+        {
+            IQueryable<MailAccount> accountsQuery = _context.MailAccounts
+                .Where(a => a.IsEnabled && a.Provider != ProviderType.IMPORT)
+                .OrderBy(a => a.Name);
+
+            if (allowedAccountIds != null)
+            {
+                accountsQuery = allowedAccountIds.Any()
+                    ? accountsQuery.Where(a => allowedAccountIds.Contains(a.Id))
+                    : accountsQuery.Where(a => false);
+            }
+
+            return await accountsQuery.ToListAsync();
+        }
+
+        /// <summary>
         /// True when the email belongs to an account the caller may access. Admins keep
         /// unrestricted access. Every copy/restore path must check the SOURCE email with
         /// this, not only the target account: without it a restricted user can restore any
@@ -972,42 +995,8 @@ namespace MailArchiver.Controllers
                 return View("Details404");
             }
 
-            // Get current user's allowed accounts
-            List<int>? allowedAccountIds = null;
-            var authService = HttpContext.RequestServices.GetService<MailArchiver.Services.IAuthenticationService>();
-            var userService = HttpContext.RequestServices.GetService<IUserService>();
-            
-            if (authService != null && userService != null && !authService.IsCurrentUserAdmin(HttpContext))
-            {
-                var username = authService.GetCurrentUserDisplayName(HttpContext);
-                var user = await userService.GetUserByUsernameAsync(username);
-                if (user != null)
-                {
-                    var userAccounts = await userService.GetUserMailAccountsAsync(user.Id);
-                    allowedAccountIds = userAccounts.Select(a => a.Id).ToList();
-                }
-            }
-
-            // Liste aller aktiven E-Mail-Konten abrufen (ohne IMPORT-Konten)
-            IQueryable<MailAccount> accountsQuery = _context.MailAccounts
-                .Where(a => a.IsEnabled && a.Provider != ProviderType.IMPORT)
-                .OrderBy(a => a.Name);
-            
-            // Filter by allowed accounts for non-admin users
-            if (allowedAccountIds != null)
-            {
-                if (allowedAccountIds.Any())
-                {
-                    accountsQuery = accountsQuery.Where(a => allowedAccountIds.Contains(a.Id));
-                }
-                else
-                {
-                    // User has no access to any accounts, return empty list
-                    accountsQuery = accountsQuery.Where(a => false);
-                }
-            }
-            
-            var accounts = await accountsQuery.ToListAsync();
+            var allowedAccountIds = await GetAllowedAccountIdsAsync();
+            var accounts = await LoadAvailableAccountsAsync(allowedAccountIds);
 
             var model = new EmailRestoreViewModel
             {
@@ -1129,11 +1118,7 @@ namespace MailArchiver.Controllers
                     }
                 }
 
-                // Reload account list if validation fails
-                var accounts = await _context.MailAccounts
-                    .Where(a => a.IsEnabled)
-                    .OrderBy(a => a.Name)
-                    .ToListAsync();
+                var accounts = await LoadAvailableAccountsAsync(allowedAccountIds);
 
                 model.AvailableAccounts = accounts.Select(a => new SelectListItem
                 {
@@ -1142,22 +1127,9 @@ namespace MailArchiver.Controllers
                     Selected = a.Id == model.TargetAccountId
                 }).ToList();
 
-                // Reload folders for the selected account
                 if (model.TargetAccountId > 0)
                 {
-                    var targetAccount = await _context.MailAccounts.FindAsync(model.TargetAccountId);
-                    List<string> folders;
-                    
-                    if (targetAccount?.Provider == ProviderType.M365)
-                    {
-                        folders = await _graphEmailService.GetMailFoldersAsync(targetAccount);
-                    }
-                    else
-                    {
-                        var provider = await _providerFactory.GetServiceForAccountAsync(model.TargetAccountId);
-                        folders = await provider.GetMailFoldersAsync(model.TargetAccountId);
-                    }
-                    
+                    var folders = await LoadFoldersForAccountAsync(model.TargetAccountId);
                     model.AvailableFolders = folders.Select(f => new SelectListItem
                     {
                         Value = f,
@@ -1461,42 +1433,8 @@ namespace MailArchiver.Controllers
             var preserveFolderStructureDefault = string.Equals(preserveFoldersStr, "true", StringComparison.OrdinalIgnoreCase);
             HttpContext.Session.Remove("BatchRestorePreserveFolders");
 
-            // Get current user's allowed accounts
-            List<int>? allowedAccountIds = null;
-            var authService = HttpContext.RequestServices.GetService<MailArchiver.Services.IAuthenticationService>();
-            var userService = HttpContext.RequestServices.GetService<IUserService>();
-            
-            if (authService != null && userService != null && !authService.IsCurrentUserAdmin(HttpContext))
-            {
-                var username = authService.GetCurrentUserDisplayName(HttpContext);
-                var user = await userService.GetUserByUsernameAsync(username);
-                if (user != null)
-                {
-                    var userAccounts = await userService.GetUserMailAccountsAsync(user.Id);
-                    allowedAccountIds = userAccounts.Select(a => a.Id).ToList();
-                }
-            }
-
-            // Get active email accounts for dropdown (without IMPORT accounts)
-            IQueryable<MailAccount> accountsQuery = _context.MailAccounts
-                .Where(a => a.IsEnabled && a.Provider != ProviderType.IMPORT)
-                .OrderBy(a => a.Name);
-            
-            // Filter by allowed accounts for non-admin users
-            if (allowedAccountIds != null)
-            {
-                if (allowedAccountIds.Any())
-                {
-                    accountsQuery = accountsQuery.Where(a => allowedAccountIds.Contains(a.Id));
-                }
-                else
-                {
-                    // User has no access to any accounts, return empty list
-                    accountsQuery = accountsQuery.Where(a => false);
-                }
-            }
-            
-            var accounts = await accountsQuery.ToListAsync();
+            var allowedAccountIds = await GetAllowedAccountIdsAsync();
+            var accounts = await LoadAvailableAccountsAsync(allowedAccountIds);
 
             // Detect source mailbox(es) of the selected emails to preselect the target
             var sourceInfo = await _context.ArchivedEmails
@@ -1649,11 +1587,7 @@ namespace MailArchiver.Controllers
             if (!ModelState.IsValid)
             {
                 _logger.LogWarning("Model validation failed for batch email restoration");
-                // Reload account list if validation fails
-                var accounts = await _context.MailAccounts
-                    .Where(a => a.IsEnabled)
-                    .OrderBy(a => a.Name)
-                    .ToListAsync();
+                var accounts = await LoadAvailableAccountsAsync(allowedAccountIds);
 
                 model.AvailableAccounts = accounts.Select(a => new SelectListItem
                 {
@@ -1662,22 +1596,9 @@ namespace MailArchiver.Controllers
                     Selected = a.Id == model.TargetAccountId
                 }).ToList();
 
-                // Reload folders for the selected account
                 if (model.TargetAccountId > 0)
                 {
-                    var targetAccount = await _context.MailAccounts.FindAsync(model.TargetAccountId);
-                    List<string> folders;
-                    
-                    if (targetAccount?.Provider == ProviderType.M365)
-                    {
-                        folders = await _graphEmailService.GetMailFoldersAsync(targetAccount);
-                    }
-                    else
-                    {
-                        var provider = await _providerFactory.GetServiceForAccountAsync(model.TargetAccountId);
-                        folders = await provider.GetMailFoldersAsync(model.TargetAccountId);
-                    }
-                    
+                    var folders = await LoadFoldersForAccountAsync(model.TargetAccountId);
                     model.AvailableFolders = folders.Select(f => new SelectListItem
                     {
                         Value = f,
@@ -1937,42 +1858,8 @@ namespace MailArchiver.Controllers
                 return SafeRedirect(returnUrl, Url.Action("Index") ?? "/");
             }
 
-            // Get current user's allowed accounts
-            List<int>? allowedAccountIds = null;
-            var authService = HttpContext.RequestServices.GetService<MailArchiver.Services.IAuthenticationService>();
-            var userService = HttpContext.RequestServices.GetService<IUserService>();
-            
-            if (authService != null && userService != null && !authService.IsCurrentUserAdmin(HttpContext))
-            {
-                var username = authService.GetCurrentUserDisplayName(HttpContext);
-                var user = await userService.GetUserByUsernameAsync(username);
-                if (user != null)
-                {
-                    var userAccounts = await userService.GetUserMailAccountsAsync(user.Id);
-                    allowedAccountIds = userAccounts.Select(a => a.Id).ToList();
-                }
-            }
-
-            // Get active email accounts (without IMPORT accounts)
-            IQueryable<MailAccount> accountsQuery = _context.MailAccounts
-                .Where(a => a.IsEnabled && a.Provider != ProviderType.IMPORT)
-                .OrderBy(a => a.Name);
-            
-            // Filter by allowed accounts for non-admin users
-            if (allowedAccountIds != null)
-            {
-                if (allowedAccountIds.Any())
-                {
-                    accountsQuery = accountsQuery.Where(a => allowedAccountIds.Contains(a.Id));
-                }
-                else
-                {
-                    // User has no access to any accounts, return empty list
-                    accountsQuery = accountsQuery.Where(a => false);
-                }
-            }
-            
-            var accounts = await accountsQuery.ToListAsync();
+            var allowedAccountIds = await GetAllowedAccountIdsAsync();
+            var accounts = await LoadAvailableAccountsAsync(allowedAccountIds);
 
             if (!accounts.Any())
             {
@@ -2138,11 +2025,7 @@ namespace MailArchiver.Controllers
 
             if (!ModelState.IsValid)
             {
-                // Reload data
-                var accounts = await _context.MailAccounts
-                    .Where(a => a.IsEnabled)
-                    .OrderBy(a => a.Name)
-                    .ToListAsync();
+                var accounts = await LoadAvailableAccountsAsync(allowedAccountIds);
 
                 model.AvailableAccounts = accounts.Select(a => new SelectListItem
                 {
@@ -2153,8 +2036,7 @@ namespace MailArchiver.Controllers
 
                 if (model.TargetAccountId > 0)
                 {
-                    var provider = await _providerFactory.GetServiceForAccountAsync(model.TargetAccountId);
-                    var folders = await provider.GetMailFoldersAsync(model.TargetAccountId);
+                    var folders = await LoadFoldersForAccountAsync(model.TargetAccountId);
                     model.AvailableFolders = folders.Select(f => new SelectListItem
                     {
                         Value = f,

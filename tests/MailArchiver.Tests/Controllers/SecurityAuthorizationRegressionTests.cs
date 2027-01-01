@@ -155,13 +155,13 @@ public class SecurityAuthorizationRegressionTests
 
     // ---------------------------------------------------------------- data
 
-    private static MailAccount NewAccount(string name) => new()
+    private static MailAccount NewAccount(string name, ProviderType provider = ProviderType.IMPORT) => new()
     {
         Name = name,
         EmailAddress = $"{Guid.NewGuid():N}@{name}.local",
         Username = $"user@{name}.local",
         Password = "x",
-        Provider = ProviderType.IMPORT,
+        Provider = provider,
         IsEnabled = true,
         LastSync = DateTime.UtcNow
     };
@@ -183,10 +183,10 @@ public class SecurityAuthorizationRegressionTests
     };
 
     private static (MailAccount Own, MailAccount Foreign, ArchivedEmail OwnEmail, ArchivedEmail ForeignEmail)
-        SeedTwoAccounts(MailArchiverDbContext ctx)
+        SeedTwoAccounts(MailArchiverDbContext ctx, ProviderType provider = ProviderType.IMPORT)
     {
-        var own = NewAccount("own");
-        var foreign = NewAccount("foreign");
+        var own = NewAccount("own", provider);
+        var foreign = NewAccount("foreign", provider);
         ctx.MailAccounts.AddRange(own, foreign);
         ctx.SaveChanges();
 
@@ -203,7 +203,9 @@ public class SecurityAuthorizationRegressionTests
     private static EmailsController CreateEmailsController(
         MailArchiverDbContext ctx,
         IAuthenticationService auth,
-        IUserService? users = null)
+        IUserService? users = null,
+        IBatchRestoreService? batchRestoreService = null,
+        IGraphEmailService? graphEmailService = null)
     {
         var http = new DefaultHttpContext();
         http.RequestServices = new TestServices(auth, users);
@@ -213,13 +215,14 @@ public class SecurityAuthorizationRegressionTests
             ctx,
             ServiceFactory.CreateEmailCoreService(ctx),
             providerFactory: null!,
-            graphEmailService: null!,
+            graphEmailService: graphEmailService ?? Mock.Of<IGraphEmailService>(),
             logger: NullLogger<EmailsController>.Instance,
             batchOptions: Options.Create(new BatchRestoreOptions()),
             selectionOptions: Options.Create(new SelectionOptions()),
             viewOptions: Options.Create(new ViewOptions()),
             deletionPolicy: Options.Create(new DeletionPolicyOptions()),
             localizer: new PassThroughLocalizer(),
+            batchRestoreService: batchRestoreService,
             authService: auth);
 
         controller.ControllerContext = new ControllerContext { HttpContext = http };
@@ -368,6 +371,108 @@ public class SecurityAuthorizationRegressionTests
 
         var redirect = Assert.IsType<RedirectToActionResult>(result);
         Assert.Equal("BatchRestore", redirect.ActionName);
+    }
+
+    // ---------------------------------------------------------------- validation-error reload keeps the account scope
+    // AKAR-2027-165: a POST with an empty TargetFolder rebuilt the form with every
+    // enabled account, so a non-admin user enumerated all mailboxes (name, address
+    // and id) although the GET form had shown only their own account.
+
+    private static IGraphEmailService GraphWithFolders()
+    {
+        var graph = new Mock<IGraphEmailService>();
+        graph.Setup(g => g.GetMailFoldersAsync(It.IsAny<MailAccount>()))
+            .ReturnsAsync(new List<string> { "INBOX" });
+        return graph.Object;
+    }
+
+    [Fact]
+    public async Task Restore_ValidationError_ReloadShowsOnlyAllowedAccounts()
+    {
+        using var db = new SqliteDb();
+        var (own, foreign, ownEmail, _) = SeedTwoAccounts(db.Context, ProviderType.M365);
+        var controller = CreateEmailsController(db.Context, Auth("bob"), UserWith(own), graphEmailService: GraphWithFolders());
+        controller.ModelState.AddModelError("TargetFolder", "required");
+
+        var result = await controller.Restore(new EmailRestoreViewModel
+        {
+            EmailId = ownEmail.Id,
+            TargetAccountId = own.Id,
+            TargetFolder = ""
+        });
+
+        var view = Assert.IsType<ViewResult>(result);
+        var model = Assert.IsType<EmailRestoreViewModel>(view.Model);
+        Assert.Single(model.AvailableAccounts);
+        Assert.Equal(own.Id.ToString(), model.AvailableAccounts[0].Value);
+        Assert.DoesNotContain(model.AvailableAccounts, a => a.Value == foreign.Id.ToString());
+    }
+
+    [Fact]
+    public async Task Restore_ValidationError_AdminSeesAllEnabledAccounts()
+    {
+        using var db = new SqliteDb();
+        var (own, foreign, ownEmail, _) = SeedTwoAccounts(db.Context, ProviderType.M365);
+        var controller = CreateEmailsController(db.Context, Auth("admin", admin: true), graphEmailService: GraphWithFolders());
+        controller.ModelState.AddModelError("TargetFolder", "required");
+
+        var result = await controller.Restore(new EmailRestoreViewModel
+        {
+            EmailId = ownEmail.Id,
+            TargetAccountId = own.Id,
+            TargetFolder = ""
+        });
+
+        var view = Assert.IsType<ViewResult>(result);
+        var model = Assert.IsType<EmailRestoreViewModel>(view.Model);
+        Assert.Contains(model.AvailableAccounts, a => a.Value == own.Id.ToString());
+        Assert.Contains(model.AvailableAccounts, a => a.Value == foreign.Id.ToString());
+    }
+
+    [Fact]
+    public async Task BatchRestore_ValidationError_ReloadShowsOnlyAllowedAccounts()
+    {
+        using var db = new SqliteDb();
+        var (own, foreign, ownEmail, _) = SeedTwoAccounts(db.Context, ProviderType.M365);
+        var controller = CreateEmailsController(db.Context, Auth("bob"), UserWith(own), graphEmailService: GraphWithFolders());
+        controller.ModelState.AddModelError("TargetFolder", "required");
+
+        var result = await controller.BatchRestore(new BatchRestoreViewModel
+        {
+            SelectedEmailIds = new List<int> { ownEmail.Id },
+            TargetAccountId = own.Id,
+            TargetFolder = ""
+        });
+
+        var view = Assert.IsType<ViewResult>(result);
+        var model = Assert.IsType<BatchRestoreViewModel>(view.Model);
+        Assert.Single(model.AvailableAccounts);
+        Assert.Equal(own.Id.ToString(), model.AvailableAccounts[0].Value);
+        Assert.DoesNotContain(model.AvailableAccounts, a => a.Value == foreign.Id.ToString());
+    }
+
+    [Fact]
+    public async Task StartAsyncBatchRestore_ValidationError_ReloadShowsOnlyAllowedAccounts()
+    {
+        using var db = new SqliteDb();
+        var (own, foreign, ownEmail, _) = SeedTwoAccounts(db.Context, ProviderType.M365);
+        var controller = CreateEmailsController(
+            db.Context, Auth("bob"), UserWith(own), Mock.Of<IBatchRestoreService>(), GraphWithFolders());
+        controller.HttpContext.Session.SetString("AsyncBatchRestoreIds", ownEmail.Id.ToString());
+        controller.ModelState.AddModelError("TargetFolder", "required");
+
+        var result = await controller.StartAsyncBatchRestore(new AsyncBatchRestoreViewModel
+        {
+            TargetAccountId = own.Id,
+            TargetFolder = ""
+        });
+
+        var view = Assert.IsType<ViewResult>(result);
+        Assert.Equal("AsyncBatchRestore", view.ViewName);
+        var model = Assert.IsType<AsyncBatchRestoreViewModel>(view.Model);
+        Assert.Single(model.AvailableAccounts);
+        Assert.Equal(own.Id.ToString(), model.AvailableAccounts[0].Value);
+        Assert.DoesNotContain(model.AvailableAccounts, a => a.Value == foreign.Id.ToString());
     }
 
     // ---------------------------------------------------------------- H1: import target authorization

@@ -43,16 +43,30 @@ namespace MailArchiver.Attributes
                 return;
             }
             
-            // Get the account ID from the route or query parameters
-            var accountId = GetAccountId(context);
-            
+            // Collect every account ID the request carries. Checking only the first
+            // source (route, then query, then form) would let a request pass the check
+            // on one value while the action binds another: for a simple parameter the
+            // model binder prefers form over query, so ?accountId=OWN in the query with
+            // accountId=OTHER in a form body checked OWN and served OTHER.
+            var accountIds = GetAccountIdCandidates(context);
+
             // If no specific account is being accessed, allow general access
             // (but we'll filter the results in the controller)
-            if (!accountId.HasValue)
+            if (accountIds.Count == 0)
             {
                 base.OnActionExecuting(context);
                 return;
             }
+
+            if (accountIds.Count > 1)
+            {
+                var logger = context.HttpContext.RequestServices.GetService<ILogger<UserAccessRequiredAttribute>>();
+                logger?.LogWarning("Request carries conflicting account IDs ({AccountIds}), rejecting", string.Join(", ", accountIds));
+                context.Result = new RedirectToActionResult("AccessDenied", "Auth", null);
+                return;
+            }
+
+            var accountId = accountIds[0];
             
             // Check if the user has access to this specific account
             if (!userId.HasValue)
@@ -69,7 +83,7 @@ namespace MailArchiver.Attributes
                 return;
             }
             
-            var hasAccess = userService.IsUserAuthorizedForAccountAsync(user.Id, accountId.Value).Result;
+            var hasAccess = userService.IsUserAuthorizedForAccountAsync(user.Id, accountId).Result;
             
             if (!hasAccess)
             {
@@ -77,7 +91,7 @@ namespace MailArchiver.Attributes
                 if (logger != null)
                 {
                     logger.LogWarning("User ID {UserId} attempted to access account {AccountId} but was denied access", 
-                        user.Id, accountId.Value);
+                        user.Id, accountId);
                 }
                 
                 context.Result = new RedirectToActionResult("AccessDenied", "Auth", null);
@@ -89,46 +103,50 @@ namespace MailArchiver.Attributes
                 if (logger != null)
                 {
                     logger.LogDebug("User ID {UserId} granted access to account {AccountId}", 
-                        user.Id, accountId.Value);
+                        user.Id, accountId);
                 }
             }
             
             base.OnActionExecuting(context);
         }
         
-        private int? GetAccountId(ActionExecutingContext context)
+        private static List<int> GetAccountIdCandidates(ActionExecutingContext context)
         {
-            // Try to get account ID from route parameters (only look for accountId, not id)
-            if (context.RouteData.Values.TryGetValue("accountId", out var accountIdObj))
+            // Gather every value the request carries under "accountId" (route, query or
+            // form) so the access check and the action argument can never disagree
+            // silently. Distinct keeps a repeated same value from looking like a conflict.
+            var candidates = new List<int>();
+            void Add(string? value)
             {
-                if (accountIdObj != null && int.TryParse(accountIdObj.ToString(), out var accountId))
+                if (value != null && int.TryParse(value, out var parsed))
                 {
-                    return accountId;
+                    candidates.Add(parsed);
                 }
             }
-            
-            // Try to get account ID from query parameters (only look for accountId, not id)
-            if (context.HttpContext.Request.Query.TryGetValue("accountId", out var accountIdQuery))
+
+            if (context.RouteData.Values.TryGetValue("accountId", out var routeValue))
             {
-                if (int.TryParse(accountIdQuery.FirstOrDefault(), out var accountId))
+                Add(routeValue?.ToString());
+            }
+
+            if (context.HttpContext.Request.Query.TryGetValue("accountId", out var queryValues))
+            {
+                foreach (var value in queryValues)
                 {
-                    return accountId;
+                    Add(value);
                 }
             }
-            
-            // Try to get account ID from form data (only look for accountId, not id)
-            if (context.HttpContext.Request.HasFormContentType)
+
+            if (context.HttpContext.Request.HasFormContentType
+                && context.HttpContext.Request.Form.TryGetValue("accountId", out var formValues))
             {
-                if (context.HttpContext.Request.Form.TryGetValue("accountId", out var accountIdForm))
+                foreach (var value in formValues)
                 {
-                    if (int.TryParse(accountIdForm.FirstOrDefault(), out var accountId))
-                    {
-                        return accountId;
-                    }
+                    Add(value);
                 }
             }
-            
-            return null;
+
+            return candidates.Distinct().ToList();
         }
     }
 }
