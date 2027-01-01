@@ -171,7 +171,7 @@ public class MailAccountsControllerRetargetAuthorizationTests
         ctx.SaveChanges();
     }
 
-    private static MailAccountViewModel EditModel(MailAccount account, string email) => new()
+    private static MailAccountViewModel EditModel(MailAccount account, string email, string? clientSecret = null) => new()
     {
         Id = account.Id,
         Name = account.Name,
@@ -179,7 +179,7 @@ public class MailAccountsControllerRetargetAuthorizationTests
         Provider = ProviderType.M365,
         ClientId = account.ClientId,
         TenantId = account.TenantId,
-        ClientSecret = null,
+        ClientSecret = clientSecret,
         IsEnabled = true,
         UseSSL = true,
         ExcludedFolders = string.Empty,
@@ -277,5 +277,51 @@ public class MailAccountsControllerRetargetAuthorizationTests
         var created = await db.Context.MailAccounts.AsNoTracking()
             .SingleAsync(a => a.EmailAddress == "victim@corp.example");
         Assert.Equal("stored-secret", created.ClientSecret);
+    }
+
+    [Fact]
+    public async Task Edit_ApplyToAll_SelfManagerEmptySecret_DoesNotCopyStoredSecret()
+    {
+        using var db = new SqliteDb();
+        var source = SeedM365(db.Context, "alice@corp.example", "stored-secret");
+        var target = SeedM365(db.Context, "victim@corp.example", "dummy");
+        Assign(db.Context, source, "bob");
+        Assign(db.Context, target, "bob");
+        var controller = CreateController(db.Context, Auth("bob", admin: false, selfManager: true));
+
+        await controller.Edit(source.Id, EditModel(source, "alice@corp.example", clientSecret: ""), ApplyToAllDomainAccounts: true);
+
+        var stored = await db.Context.MailAccounts.AsNoTracking().SingleAsync(a => a.Id == target.Id);
+        Assert.Equal("dummy", stored.ClientSecret);
+    }
+
+    [Fact]
+    public async Task Edit_ApplyToAll_SelfManagerNewSecret_CopiesOnlyEnteredSecret()
+    {
+        using var db = new SqliteDb();
+        var source = SeedM365(db.Context, "alice@corp.example", "stored-secret");
+        var target = SeedM365(db.Context, "victim@corp.example", "dummy");
+        Assign(db.Context, source, "bob");
+        Assign(db.Context, target, "bob");
+        var controller = CreateController(db.Context, Auth("bob", admin: false, selfManager: true));
+
+        await controller.Edit(source.Id, EditModel(source, "alice@corp.example", clientSecret: "rotated-secret"), ApplyToAllDomainAccounts: true);
+
+        var stored = await db.Context.MailAccounts.AsNoTracking().SingleAsync(a => a.Id == target.Id);
+        Assert.Equal("rotated-secret", stored.ClientSecret);
+    }
+
+    [Fact]
+    public async Task Edit_ApplyToAll_AdminEmptySecret_CopiesStoredSecret()
+    {
+        using var db = new SqliteDb();
+        var source = SeedM365(db.Context, "alice@corp.example", "stored-secret");
+        var target = SeedM365(db.Context, "victim@corp.example", "dummy");
+        var controller = CreateController(db.Context, Auth("root", admin: true, selfManager: false));
+
+        await controller.Edit(source.Id, EditModel(source, "alice@corp.example", clientSecret: ""), ApplyToAllDomainAccounts: true);
+
+        var stored = await db.Context.MailAccounts.AsNoTracking().SingleAsync(a => a.Id == target.Id);
+        Assert.Equal("stored-secret", stored.ClientSecret);
     }
 }

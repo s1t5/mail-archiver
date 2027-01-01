@@ -1096,6 +1096,12 @@ namespace MailArchiver.Controllers
                     account.IsEnabled = model.IsEnabled;
                     account.Provider = model.Provider;
 
+                    // Remember whether the M365 secret came from the submitted form or fell back to the
+                    // stored value below: the domain bulk update may only forward a stored secret
+                    // for an administrator, a self-manager only forwards a secret they entered.
+                    var submittedSecret = model.Provider == ProviderType.M365
+                        && !string.IsNullOrEmpty(model.ClientSecret);
+
                     if (model.Provider == ProviderType.M365)
                     {
                         account.ClientId = model.ClientId;
@@ -1258,7 +1264,10 @@ namespace MailArchiver.Controllers
                                 foreach (var acc in accountsToUpdate)
                                 {
                                     acc.ClientId = account.ClientId;
-                                    if (!string.IsNullOrEmpty(account.ClientSecret))
+                                    // A stored secret is tenant-wide: forward it only for an administrator
+                                    // or when the caller entered a new secret themselves.
+                                    if (!string.IsNullOrEmpty(account.ClientSecret)
+                                        && (isAdmin || submittedSecret))
                                     {
                                         acc.ClientSecret = account.ClientSecret;
                                     }
