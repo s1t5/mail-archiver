@@ -3412,6 +3412,9 @@
   <data name="AuditExport" xml:space="preserve">
     <value>Auditadat-export</value>
   </data>
+  <data name="DraftCreated" xml:space="preserve">
+    <value>Piszkozat létrehozva</value>
+  </data>
   <data name="AuditExportHistory" xml:space="preserve">
     <value>Export-előzmények</value>
   </data>

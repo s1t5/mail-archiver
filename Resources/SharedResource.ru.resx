@@ -3420,6 +3420,9 @@
   <data name="AuditExport" xml:space="preserve">
     <value>Экспорт данных аудита</value>
   </data>
+  <data name="DraftCreated" xml:space="preserve">
+    <value>Черновик создан</value>
+  </data>
   <data name="AuditExportHistory" xml:space="preserve">
     <value>История экспорта</value>
   </data>

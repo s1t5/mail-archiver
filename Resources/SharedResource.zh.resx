@@ -3424,6 +3424,9 @@
   <data name="AuditExport" xml:space="preserve">
     <value>审计数据导出</value>
   </data>
+  <data name="DraftCreated" xml:space="preserve">
+    <value>已创建草稿</value>
+  </data>
   <data name="AuditExportHistory" xml:space="preserve">
     <value>导出历史</value>
   </data>

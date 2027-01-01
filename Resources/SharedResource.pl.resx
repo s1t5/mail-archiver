@@ -3472,6 +3472,9 @@
   <data name="AuditExport" xml:space="preserve">
     <value>Eksport danych audytowych</value>
   </data>
+  <data name="DraftCreated" xml:space="preserve">
+    <value>Szkic utworzony</value>
+  </data>
   <data name="AuditExportHistory" xml:space="preserve">
     <value>Historia eksportów</value>
   </data>

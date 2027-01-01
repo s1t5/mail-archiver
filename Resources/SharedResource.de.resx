@@ -3461,6 +3461,9 @@
   <data name="AuditExport" xml:space="preserve">
     <value>Prüfdaten-Export</value>
   </data>
+  <data name="DraftCreated" xml:space="preserve">
+    <value>Entwurf erstellt</value>
+  </data>
   <data name="AuditExportHistory" xml:space="preserve">
     <value>Exportverlauf</value>
   </data>
