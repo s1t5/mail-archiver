@@ -42,7 +42,7 @@ services:
       - Api__MaxPageSize=100
       - Api__RateLimitPerMinute=120
 
-      # MCP Server Settings (Model Context Protocol for AI agents, read-only, disabled by default)
+      # MCP Server Settings (Model Context Protocol for AI agents, disabled by default; create_draft is the only write tool)
       - Mcp__Enabled=false
       - Mcp__AllowAttachmentDownloads=true
       - Mcp__DefaultPageSize=20
@@ -50,6 +50,8 @@ services:
       - Mcp__MaxAttachmentBytes=10000000
       - Mcp__AllowMessageDownloads=true
       - Mcp__MaxMessageBytes=10000000
+      - Mcp__AllowDraftCreation=false
+      - Mcp__MaxDraftBytes=10000000
       - Mcp__RateLimitPerMinute=120
 
       # MailSync Settings
@@ -226,17 +228,17 @@ networks:
   postgres:
 ```
 
-3. Szerkesztse a `docker-compose.yml` adatbázis-konfigurációt, és állítson be biztonságos jelszót a `POSTGRES_PASSWORD` és a `ConnectionString` változókba.
+3. Szerkesztse az adatbázis konfigurációját a `docker-compose.yml` fájlban, és állítson be egy biztonságos jelszót a `POSTGRES_PASSWORD` változóba és a `ConnectionString` beállításba.
 
-4. Ha hitelesítést szeretne használni (ami erősen ajánlott), határozzon meg egy `Authentication__Username` és `Authentication__Password`, amelyet a rendszergazda felhasználó használ.
+4. Amennyiben hitelesítést szeretne használni (amit erősen javasolt), határozzon meg egy `Authentication__Username` és `Authentication__Password`, amelyet a rendszeradminisztrátor felhasználóhoz használ.
 
-5. A `TimeZone__DisplayTimeZoneId` környezeti változót az Ön által preferált időzónához igazítsa (alapértelmezett: "Etc/UCT"). Bármilyen IANA időzóna azonosítót használhat (pl. "Europe/Berlin", "Asia/Tokyo").
+5. A `TimeZone__DisplayTimeZoneId` környezeti változót állítsa az Ön által preferált időzónának megfelelően (alapértelmezett: "Etc/UCT"). Bármely IANA időzónévizsgálót használhat (például: "Europe/Berlin", "Asia/Tokyo").
 
-6. Opcionálisan konfigurálhatja a `Logging__LogLevel` környezeti változókat az alkalmazás naplózási részletességének szabályozására. Tekintsen a lent található Logging Settings szakaszra az elérhető lehetőségekért.
+6. Opcionálisan konfigurálhatja a `Logging__LogLevel` környezeti változókat az alkalmazás naplózási részletességének szabályozására. Az elérhető lehetőségekért az alábbi Naplózási Beállítások részhez látogasson el.
 
-7. Konfiguráljon egy Ön által választott reverse proxy-t https és hitelesítés használatával az alkalmazáshoz való hozzáférés biztonságosítására.
+7. Konfiguráljon egy a हजót választott reverse proxy-t https protokollal és hitelesítéssel az alkalmazáshoz való biztonságos hozzáférés érdekében.
 
-> ⚠️ **Figyelem**: Magán az alkalmazás nem biztosít titkosított hozzáférést https keresztül! Ezt egy reverse proxy segítségével kell beállítani!
+> ⚠️ **Figyelem**: Maga az alkalmazás nem biztosít titkosított hozzáférést https keresztül! Ezt egy reverse proxy-n keresztül kell beállítani!
 
 8. A konténerek első indítása:
 ```bash
@@ -248,64 +250,66 @@ docker compose up -d
 docker compose restart
 ```
 
-10. Az alkalmazás elérése
+10. Az alkalmazás megnyitása
 
-11. Lépjen be a meghatározott hitelesítő adatokkal, és adja hozzá az első e-mail fiókját:
+11. Lépjen be a megadott hiteles adatokkal, és adja hozzá az első e-mail fiókját:
    - Navigáljon az "Email Accounts" részhez
    - Kattintson a "New Account" gombra
-   - Adja meg a szerveradatokat és a hitelesítő adatokat
-   - Mentés és az archiválás elindítása!
-   - Ha szeretné, hozzon létre egyéb felhasználókat, és rendeljen hozzájuk fiókokat.
+   - Adja meg a szerver adatait és a hitelesítő adatokat
+   - Mentés és archiválás indítása!
+   - Amennyiben szeretné, hozzon létre egyéb felhasználókat és rendeljen hozzájuk fiókokat.
 
-## 📚 Környezeti változók magyarázata {#environment-variable-explanations}
+## 📚 Környezeti változó magyarázatok {#environment-variable-explanations}
 
 ### 🗄️ Adatbázis-kapcsolat {#database-connection}
 - `ConnectionStrings__DefaultConnection`: A PostgreSQL adatbázishoz való csatlakozási karakterlánc. Szükség szerint módosítsa a `Host`, `Database`, `Username`, és `Password` értékeket.
 
 ### 🔐 Hitelesítési beállítások {#authentication-settings}
-- `Authentication__Username`: Az admin fiók felhasználónévje.
-- `Authentication__Password`: Az admin fiók jelszava.
-- `Authentication__SessionTimeoutMinutes`: A munkamenet lejárati ideje perces egységben. Ez a nem tartós (non-persistent) bejelentkezési cookie-re vonatkozik; azok a felhasználók, akik a bejelentkezési űrlapon bepipálják a **Remember Me** lehetőséget, helyette egy fix 7 napig érvényes tartós cookie-t kapnak. See [User Management → Remember Me](UserManagement.md#staying-signed-in-the-remember-me-checkbox).
-- `Authentication__CookieName`: A hitelesítési cookie neve.
-- `Authentication__CookieSameSite`: A hitelesítési, munkamenet (session) és CSRF védelem cookie-k SameSite attribútumának konfigurálása. Érvényes értékek:
-  - `Strict` (alapértelmezett): Maximális biztonság. A cookie-k csak ugyanazon a webhelyen (same-site) történő kérések során kerülnek elküldésre. Ez problémákat okozhat, ha külső linkekről navigálnak az alkalmazásba (pl. egy másik weboldalról kattintanak egy linkre), mivel a meglévő munkamenet nem lesz felismerhető.
-  - `Lax`: Ajánlott reverse proxy használata esetén. A cookie-k a legfelső szintű navigációk (top-level navigations) és ugyanazon a webhelyen történő kérések során is elindulnak, lehetővé téve a felhasználók számára, hogy külső linkeken keresztül is elérjék az alkalmazást a POST kérések CSRF védelme mellett is.
-  - `None`: A cookie-k minden kérés során elindulnak. HTTPS-t és a `Secure` attribútumot igényel. Csak akkor használja, ha specifikus webhelyközi (cross-site) követelményei vannak, és érteni fogja a biztonsági következményeket.
+
+- `Authentication__Username`: A felhasználónév az admin fiókhoz.
+- `Authentication__Password`: A jelszó az admin fiókhoz.
+- `Authentication__SessionTimeoutMinutes`: Az automatikus kijelentkezés ideje perces egységben. Ez a nem tartós (non-persistent) bejelentkezési cookie-re vonatkozik; azok a felhasználók, akik a bejelentkezési űrlapon bepipálják a **Remember Me** opciót, helyette egy, amely 7 napig érvényes tartós cookie-t kapnak. See [User Management → Remember Me](UserManagement.md#staying-signed-in-the-remember-me-checkbox).
+- `Authentication__CookieName`: Az hitelesítési cookie neve.
+- `Authentication__CookieSameSite`: A SameSite attribútum konfigurációja a hitelesítési, a munkamenet (session) és a CSRF védelemhez használt cookie-k számára. Érvényes értékek:
+  - `Strict` (alapértelmezett): Maximális biztonság. A cookie-k csak ugyanazon a weboldalon (same-site) történő kérésekkel küldődnek. Ez problémákat okozhat, ha külső linkről navigálunk az alkalmazáshoz (pl. egy másik weboldalról érkező link megtekintése), mivel a meglévő munkamenet nem lesz felismerhető.
+  - `Lax`: Javasolt reverse proxy használata esetén. A cookie-k a legfelső szintű navigációk (top-level navigations) és az ugyanazon a weboldalon (same-site) történő kérések során is küldődnek, lehetővé téve a felhasználók számára, hogy külső linkeken keresztül navigáljanak az alkalmazáshoz, miközben megmarad a CSRF védelem a POST kéréseknél.
+  - `None`: A cookie-k minden kérésel együtt küldődnek. HTTPS és a `Secure` attribútum szükséges hozzá. Csak akkor használja, ha specifikus webhelyen keresztüli (cross-site) igényei vannak, és érti a biztonsági következményeket.
 
 ### 🔌 REST API Beállítások {#rest-api-settings}
-Az opcionális, csak olvasható REST API alapértelmezetten **le van kapcsolva**. A teljes útmutatóhoz tekintse meg a [REST API guide](API.md) dokumentációt.
-- `Api__Enabled`: A csak olvasható REST API fő kapcsolója (alapértelmezett `false`). Ha `false`, minden `/api/*` útvonal `404` értéket ad vissza.
-- `Api__AllowAttachmentDownloads`: Engedélyezi a csatolt fájlok byteinek letöltését az API keresztül (alapértelmezett `true`). Ha `false`, a csatolt fájl végpont `403` értéket ad vissza.
-- `Api__AllowMessageDownloads`: Engedélyezi a teljes üzenetek letöltését az API keresztül, mind az újránépített `/eml`, mind az eredeti `/raw` formátumban (alapértelmezett `true`). Ha `false`, mindkét végpont `403` értéket ad vissza. Egy teljes üzenet tartalmazza a csatolt fájljait, ezért **mind** ez a kapcsoló, mind a `Api__AllowAttachmentDownloads` beállításnak `true`;_e egyiket is kikapcsolja, mindkét végpont elérhetetlenné válik.
-- `Api__EnableSwaggerUi`: A Swagger UI elérhető a `/apidocs` oldalon, az OpenAPI dokumentum pedig a `/apidocs/spec/v1.json` oldalon (alapértelmezett `true`). Mindkettőhez bejelentkezett böngésző-előrendeltség szükséges.
-- `Api__DefaultPageSize`: Az alapértelmezett oldalkategória mérete a listázási végpontokhoz, ha nincs megadva (alapértelmezett `20`).
-- `Api__MaxPageSize`: A maximum megengedett oldalkategória mérete; a nagyobb lekéréseket korlátozzuk (alapértelmezett `100`).
-- `Api__RateLimitPerMinute`: Fix ablakos lekérdezési keret API-kulcsonként percenként (alapértelmezett `120`).
+Az opcionális, olvasható REST API alapértelmezés szerint **le van kapcsolva**. A teljes referenciához tekintse meg a [REST API guide](API.md) dokumentációt.
+- `Api__Enabled`: A read-only REST API fő kapcsolója (alapértelmezett `false`). Ha `false`, minden `/api/*` útvonal `404` választ ad vissza.
+- `Api__AllowAttachmentDownloads`: Engedélyezi a csatolmányok byteinek letöltését az API-n keresztül (alapértelmezett `true`). Ha `false`, a csatolmány végpont `403` választ ad vissza.
+- `Api__AllowMessageDownloads`: Engedélyezi a teljes üzenetek letöltését az API-n keresztül, mind az újraépített `/eml`, mind az eredeti `/raw` formátumban (alapértelmezett `true`). Ha `false`, mindkét végpont `403` választ ad vissza. Egy teljes üzenet tartalmazza a csatolmányait is, ezért **mind** ez a kapcsoló, **mind** a `Api__AllowAttachmentDownloads` beállítása `true` kell, hogy legyen; bármelyik kikapcsolása mindkét végpontot elérhetetlenné tesz.
+- `Api__EnableSwaggerUi`: A Swagger UI megjelenítése a `/apidocs` helyen, valamint az OpenAPI dokumentum a `/apidocs/spec/v1.json` helyen (alapértelmezett `true`). Mindkettő bejelentkezett böngésző-alkalmazást igényel.
+- `Api__DefaultPageSize`: Az alapértelmezett oldalszám a listázó végpontokhoz, ha nincs megadva (alapértelmezett `20`).
+- `Api__MaxPageSize`: A maximális engedélyezett oldalszám; a nagyobb kéréseket korlátozzuk (alapértelmezett `100`).
+- `Api__RateLimitPerMinute`: Fix ablakos kérés-keret (request budget) API-kulcsonként percenként (alapértelmezett `120`).
 
-### 🤖 MCP szerver beállítások {#mcp-server-settings}
-
-Az opcionális MCP (Model Context Protocol) szerver ugyanazt a csak olvasási joggal rendelkező e-mail hozzáférést biztosítja az AI ügynökök számára a Streamable HTTP transzpor través, hasonlóan a REST API-hoz. Alapértelmezetten **ki van kapcsolva**. A teljes útmutatóért lásd az [MCP guide](MCP.md) dokumentációt. Az MCP ugyanazokat az API kulcsokat használja, mint a REST API (`ma_...` bearer tokenek), és ugyanazt a felhasználónkénti fiók-hozzáférést.
-- `Mcp__Enabled`: A fő kapcsoló a MCP szerverhez (alapértelmezetten `false`). Ha `false`, a `/mcp` végpont `404` értéket ad vissza.
-- `Mcp__AllowAttachmentDownloads`: Engedélyezi a `get_attachment` eszköz számára, hogy csatolmányбайt adjon vissza (alapértelmezetten `true`). Ha `false`, az eszköz hibát ad vissza.
-- `Mcp__DefaultPageSize`: Az `search_emails` által használt alapértelmezett oldalméret, ha a hívó elmarad a `pageSize` paraméter megadásától (alapértelmezetten `20`).
-- `Mcp__MaxResults`: A felső felső határ az `search_emails` oldalméretére; a nagyobb értékek korlátozásra kerülnek (alapértelmezetten `100`).
-- `Mcp__MaxAttachmentBytes`: Maximális csatolmány mérete (байtban), amelyet a `get_attachment` eszköz base64 formátumban ad vissza; a nagyobb csatolmányok elutasításra kerülnek (alapértelmezetten `10000000` ≈ 10 MB).
-- `Mcp__AllowMessageDownloads`: Engedélyezi a `get_email_eml` és a `get_email_raw` eszközök számára, hogy teljes üzeneteket adjanak vissza (alapértelmezetten `true`). Ha `false`, az eszközök hibát adnak vissza. Egy teljes üzenet tartalmazza a csatolmányait, ezért **mind** ez a kapcsoló, és a `Mcp__AllowAttachmentDownloads` is `true` állapotban kell lennie; bármelyik kikapcsolása mindkét eszközt elérésiлhetetlenné teszi.
-- `Mcp__MaxMessageBytes`: Maximális üzenet mérete (байtban), amelyet a `get_email_eml` és a `get_email_raw` eszközök inline formában adnak vissza; a nagyobb üzenetek elutasításra kerülnek (alapértelmezetten `10000000` ≈ 10 MB).
-- `Mcp__RateLimitPerMinute`: Fix ablakos kérepi költségvetés API kulcs csoportonként percenként (alapértelmezetten `120`).
+### 🤖 MCP Server Beállítások {#mcp-server-settings}
+Az opcionális MCP (Model Context Protocol) szerver ugyanazt a levél- hozzáférést biztosítja az AI ügynökök számára a Streamable HTTP transzporteren keresztül, mint a REST API. Ez **alapértelmezetten le van disabling**. Minden eszköz csak olvasható, kivéve az opcionális `create_draft` írási eszközt, amelyet `Mcp__AllowDraftCreation` szabályoz, és amely soha nem küld levelet. A teljes útmutatóért lásd az [MCP guide](MCP.md) dokumentációt. Az MCP ugyanazokat az API kulcsokat használja újra, mint a REST API (`ma_...` bearer tokenek), és ugyanazt a felhasználónkénti fiókokhoz kötött hozzáférési korlátozást (scoping).
+- `Mcp__Enabled`: A MCP szerver fő kapcsolója (alapértelmezetten `false`). Ha `false`, a `/mcp` végpont `404` értéket ad vissza.
+- `Mcp__AllowAttachmentDownloads`: Engedélyezi a `get_attachment` eszköz melléklet-байtainak visszaadását (alapértelmezetten `true`). Ha `false`, az eszköz hibát ad vissza.
+- `Mcp__DefaultPageSize`: Az `search_emails` által használt alapértelmezett oldalszín, ha a hívó elhagyja a `pageSize` paramétert (alapértelmezetten `20`).
+- `Mcp__MaxResults`: A `search_emails` oldalszínének felső határa; a nagyobb értékek korlátozásra kerülnek (alapértelmezetten `100`).
+- `Mcp__MaxAttachmentBytes`: Maximális melléklet méret (байtban), amelyet a `get_attachment` eszköz inline base64 formátumban ad vissza; a nagyobb mellékletek elutasításra kerülnek (alapértelmezetten `10000000` ≈ 10 MB).
+- `Mcp__AllowMessageDownloads`: Engedélyezi a `get_email_eml` és a `get_email_raw` eszközök számára a teljes üzenetek visszaadását (alapértelmezetten `true`). Ha `false`, az eszközök hibát adnak vissza. Egy teljes üzenet tartalmazza a mellékleteit is, ezért **mindhaloz** ennek a kapcsolónak és a `Mcp__AllowAttachmentDownloads`-nek is `true` állapotban kell lennie; bármelyik egyik kikapcsolása mindkét eszközt le shuts.
+- `Mcp__MaxMessageBytes`: Maximális üzenet méret (байtban), amelyet a `get_email_eml` és a `get_email_raw` eszközök inline adnak vissza; a nagyobb üzenetek elutasításra kerülnek (alapértelmezetten `10000000` ≈ 10 MB).
+- `Mcp__AllowDraftCreation`: A `create_draft` írási eszköz fő kapcsolója (alapértelmezetten `false`). Ha `false`, az eszköz hibát ad vissza. A tervezetek (drafts) a élő levélzárat tervezetek mappájába kerülnek, és semmi sem kerül elküldésre.
+- `Mcp__MaxDraftBytes`: A `create_draft` által elfogadott tervezett levéltest felső határa (alapértelmezetten `10000000` ≈ 10 MB); a nagyobb levéltestek elutasításra kerülnek.
+- `Mcp__RateLimitPerMinute`: Fix ablakos (fixed-window) kérések költségvetése API kulcsonként, percenként (alapértelmezetten `120`).
 
 ### 📨 MailSync Beállítások {#mailsync-settings}
-- `MailSync__IntervalMinutes`: Az e-mailek szinkronizálása közötti perces intervallum. Ez a globális alapértelmezett; minden fiók egyenként felülírhatja azt a Create/Edit oldalon (hagyja üresen a megadott alapértelmezett használatához).
-- `MailSync__FullSyncIntervalHours`: Opcionális globális alapértelmezett az automatikus teljes újraszinkronizálásokhoz, órában kifejezve. Ha nincs beállítva (az alapértelmezett), nem fut automatikus teljes szinkronization, hacsak nincs megadva egy fiókonkénti `FullSyncIntervalHours` érték a Create/Edit oldalon. A fiókonkénti értékek felülírják ezt a globális alapértelmezettet.
-- `MailSync__TimeoutMinutes`: Fiókonkénti szinkron leállási idő (timeout) perces egységben. Egy szinkron, amely túl hosszú ideig fut, a következő üzenet határonál megáll, megőrzi a checkpointjeit, és a következő futtatáskor folytatja; a feladatot `Timed Out` jelzi, és a `LastSync` nem halad előre. Csak időzített szinkronokra vonatkozik; a felületről indított szinkron (manuális szinkron vagy teljes újraszinkron) timeout nélkül fut. Az `0` (az alapértelmezett) vagy bármely nem pozitív érték azt jelenti, hogy nincs timeout. Frissítés előtt ellenőrizze az értéket, ha nagy postafiókokat szinkronizál. Lásd: [Synchronization.md](Synchronization.md#-stopping-a-sync-early).
-- `MailSync__ConnectionTimeoutSeconds`: Az IMAP kapcsolatok számára megadott csatlakozási timeout másodpercekben.
-- `MailSync__CommandTimeoutSeconds`: Az IMAP parancsok számára megadott parancscsoport-timeout másodpercekben.
-- `MailSync__AlwaysForceFullSync`: Arról, hogy mindig kényszerítsen-e teljes szinkronizálást (true/false).
-- `MailSync__IgnoreSelfSignedCert`: Arról, hogy figyeljen-e el az önmagában aláírt (self-signed) tanúsítványokat (true/false).
-- `MailSync__MaxConcurrentSyncs`: Hány fiók szinkronizálása futhat egyszerre. Alapértelmezett: `1` (soros, visszafelejthető kompatibilitású). A scheduler nem egy teljes batchre vár, hanem új helyeket tölt be, amint azok felszabadulnak, így egy lassú postafiók már nem tartja vissza a többit. Növelje a több fiók egyidejű szinkronizálásához — vegye figyelembe a szolgáltató sebességkorlátait és a helyi erőforrás-használatot. Lásd: [Synchronization.md](Synchronization.md#-how-accounts-are-scheduled).
-- `MailSync__InterAccountDelaySeconds`: Opcionális, másodperces késleltetés (stagger delay), amely minden fiók szinkronfeladat végén alkalmazásra kerül. Alapértelmezett: `0` (nincs késleltetés). Hasznos a hirtelen kezdési robbanások elkerülésére, amikor `MaxConcurrentSyncs > 1`.
-- `MailSync__MaxIssuesPerKind`: Hány darab minden típusú problémát emlékezik meg egy szinkronfeladat a fiók oldalon. A sikertelen mappák, a hiányzó mappák és a sikertelen üzenetek külön költségvetésűek, így egy típusú probléma tömegléte nem tünteti el a többi típust; a keret fölötti bármi csak számlálásra kerül, nem pedig megőrzésre. Alapértelmezett: `20`. Az `0` kikapcsolja a részletezést, és csak a számlálókat hagyja meg. Lásd: [Synchronization.md](Synchronization.md#-observing-the-sync).
-- `MailSync__GlobalExcludedFolders__<n>`: Mappák, amelyeket a szinkronizálás kizár **minden** fiók esetében, a fiókonkénti kizárt mappák listáján felül. Alapértelmezettként üres, így a meglévő beállítások nem változnak. A két lista **kiegészíti** egymást — egy mappa akkor kerül kihagyásra, ha bármelyik listával egyezik — és mindkettő ugyanazokat a szabályokat használja: pontos egyezés a teljes útvonalon, pontos egyezés a mappa nevén, útvonal-suffix egyezés (így a `Drafts` is egyezik a `INBOX/Drafts` és `INBOX.Drafts` értékekkel), és minden, ami a mappa alatt található, ha a `MailSync__ExcludeSubfolders` be van kapcsolva. Az egyezés nem érzékeny a kis- és nagybetűkre. Hasznos, ha sok postafiókot importál ugyanazon a szerveren, ahol a másik lehetőség minden fiókban azonos kizárási listát vezetni lenne. Alapértelmezettként nincs kizárt mappa; hogy mely nevek érdemeklőek a listázáshoz, az a szervertől és annak nyelvétől függ. Példa egy postafiók-fafelakra, amely tartalmaz kalendárium- és kontakt mappákat is:
+- `MailSync__IntervalMinutes`: Az e-mailek szinkronizálása közötti perces intervallum. Ez a globális alapértelmezett; minden fiók egyenként felülírhatja azt a Létrehozás/Szerkesztés oldalon (hagyja üresen a megadott alapértelmezett használatához).
+- `MailSync__FullSyncIntervalHours`: Opcionális globális alapértelmezett az automatikus teljes újraszinkronizálásokhoz, órában kifejezve. Ha nincs beállítva (az alapértelmezett), nem fut automatikus teljes szinkronizálás, hacsak a Létrehozás/Szerkesztés oldalon nincs megadva egy fiókonkénti `FullSyncIntervalHours` érték. A fiókonkénti értékek felülírják ezt a globális alapértelmezettet.
+- `MailSync__TimeoutMinutes`: Fiókonkénti szinkron leállási idő (timeout) perces egységben. Egy szinkron, amely túl hosszú ideig fut, a következő üzenet határonál megáll, megőrzi a checkpointjeit, és a következő futtatáskor folytatja; a feladatot `Timed Out` jelzi, és a `LastSync` nem halad előre. Csak időzített szinkronokra vonatkozik; a felületről indított szinkron (manuális szinkron vagy teljes újraszinkronizálás) timeout nélkül fut. A `0` (alapértelmezett) vagy bármely nem pozitív érték azt jelenti, hogy nincs timeout. Frissítés előtt ellenőrizze az értéket, ha nagy postafiókokat szinkronizál. Lásd: [Synchronization.md](Synchronization.md#-stopping-a-sync-early).
+- `MailSync__ConnectionTimeoutSeconds`: Az IMAP kapcsolatok számára megadott kapcsolat-timeout másodpercekben.
+- `MailSync__CommandTimeoutSeconds`: Az IMAP parancsok számára megadott parancs-timeout másodpercekben.
+- `MailSync__AlwaysForceFullSync`: Azzal, hogy mindig kényszerített teljes szinkronization történjen-e (true/false).
+- `MailSync__IgnoreSelfSignedCert`: Azzal, hogy figyeljen-e el az önmagában aláírt tanúsítványokat (true/false).
+- `MailSync__MaxConcurrentSyncs`: Hány fiók szinkronizálása futhat egyszerre. Alapértelmezett: `1` (soros, visszafelejthető kompatibilitású). Az időzítő akkor tölti vissza a helyeket, amint azok felszabadulnak, nem pedig egy egész batch megvárására, így egy lassú postafiók már nem tartja vissza a többit. Növelheti a több fiók egyidejű szinkronizálásához — vegye figyelembe a szolgáltató sebességkorlátozásait és a helyi erőforrás-használatot. Lásd: [Synchronization.md](Synchronization.md#-how-accounts-are-scheduled).
+- `MailSync__InterAccountDelaySeconds`: Opcionális, másodperces késleltetés (stagger delay), amely minden fiók szinkronfeladat végén alkalmazásra kerül. Alapértelmezett: `0` (nincs késleltetés). Hasznos a hirtelen kezdési csúcsok elkerülésére, amikor `MaxConcurrentSyncs > 1`.
+- `MailSync__MaxIssuesPerKind`: Hány darab minden típusú problémát emlékszik meg a szinkronfeladat a fiók oldalon. A sikertelen mappák, a hiányzó mappák és a sikertelen üzenetek külön költségvetésűek, így egy típusú probléma tömegléte nem tünteti el a többit; a keret oltre mutató bármi csak számlálásra kerül a megőrzés helyett. Alapértelmezett: `20`. A `0` kikapcsolja a részleteket, és csak a számlálókat hagyja meg. Lásd: [Synchronization.md](Synchronization.md#-observing-the-sync).
+- `MailSync__GlobalExcludedFolders__<n>`: Mappák, amelyek a **minden** fiók számára kizárva vannak a szinkronizálásból, a fiókonkénti kizárt mappák lista mellett. Alapértelmezettként üres, így a meglévő beállítások nem változnak. A két lista **kiegészíti** egymást — egy mappa akkor kerül kihagyásra, ha bármelyik listával egyezik — és mindkettő ugyanazokat a szabályokat használja: pontos egyezés a teljes útvonalon, pontos egyezés a mappa nevén, útvonal-suffix egyezés (így a `Drafts` is egyezik a `INBOX/Drafts` és `INBOX.Drafts` értékekkel), és minden, ami a mappa alatt található, ha a `MailSync__ExcludeSubfolders` be van kapcsolva. Az egyezés nem érzékeny a kis- és nagybetűkre. Hasznos, ha sok postafiókot importál ugyanazon a szerveren, ahol a másik lehetőség minden fiókban azonos kizárási listát vezetni lenne. Alapértelmezettként nincs kizárt mappa; hogy mely nevek érdemeklőek a listázáshoz, az a szervertől és annak nyelvétől függ. Példa egy postafiók-fafelakra, amely tartalmaz kalendárium- és kontaktus-mappákat is:
   ```yaml
       - MailSync__GlobalExcludedFolders__0=Calendar
       - MailSync__GlobalExcludedFolders__1=Calendars
@@ -317,212 +321,211 @@ Az opcionális MCP (Model Context Protocol) szerver ugyanazt a csak olvasási jo
       - MailSync__GlobalExcludedFolders__7=NoteList
       - MailSync__GlobalExcludedFolders__8=Journal
   ```
-- `MailSync__ExcludeSubfolders`: Arról, hogy egy kizárási bejegyzés tartalmazza-e a megnevezett mappa alatti mappákat is. Ez mind a fiókonkénti listára, mind a telepítésen átívelő listára vonatkozik, és mindkét szolgáltatóra egyaránt. Alapértelmezett: `false`, ami a beállítás létezése előtti viselkedést követi: egy `Deleted Items` bejegyzés csak azt a mappát érinti, és egy faág archiválás kör வெளியே kerülése a gyökér és minden alatta lévő mappa megnevezésével történik. Állítsa `true` értékre, ha egy bejegyzés az alatta lévő teljes fát is kizárja — egy `Deleted Items` bejegyzés ekkor a `Deleted Items/2024` és az ág többi részét is archiválás kör வெளியே tartja. A szabály az útvonal-szeparátorra rögzül, így egész mappákat vesz igénybe, és soha nem egy név részét: a `Archive` lefedi a `Archive` és a `Archive/Team` elemeket, de érintetlenül hagy egy `Team Archive Review` nevű postafiók mappát. A `.` is szeparátorként számít, ugyanúgy, ahogy a path-suffix szabály kezeli.
+- `MailSync__ExcludeSubfolders`: Azzal, hogy egy kizárási bejegyzés a megnevezett mappa alatti mappákat is lefedje-e. Ez egyaránt a fiókonkénti listára és a telepítés-szintű listára is vonatkozik, valamint mindkét szolgáltatóra. Alapértelmezett: `false`, ami a beállítás létezése előtti viselkedést követi: egy `Deleted Items` bejegyzés csak azt a mappát érinti, és egy fa faár nélkül marad az archívumból azáltal, hogy a gyökerét és minden alatta lévő mappát megnevezzük. Állítsa `true` értékre, ha egy bejegyzés a törzs alatt lévő fát is lefedjen — egy `Deleted Items` bejegyzés ekkor a `Deleted Items/2024` és az ág többi részét is kíváncsi kívül hagyni az archívumból. A szabály az útvonal-szeparátorra rögzít się, így egész mappákat vesz, és soha nem egy név részét: a `Archive` lefedélyezi a `Archive` és a `Archive/Team` elemeket, de egy `Team Archive Review` nevű postafiókot érintetlenül hagy. A `.` is számlál szeparátorként, ugyanúgy, ahogy az útvonal-suffix szabály kezeli.
 
-### 📧 Eredeti üzenetek tárolási beállításai {#original-message-storage-settings}
+### 📧 📧 Eredeti üzenetek tárolási beállításai {#original-message-storage-settings}
 
-Alapértelmezetten az archiváló csak az e-mail feldolgozott részeit tárolja, így egy exportált `.eml` egy rekonstrukció: az átadási kódolások (transfer encodings), a MIME határok és a fejléc-összef Foldolás eltérhetnek a megadott üzenettől, a DKIM aláírások pedig már nem igazolhatók. `RawMessages:Enabled` esetén az eredeti teljes üzenet is tárolásra kerül.
+Alapértelmezetten az archiváló csak az e-mail parsált részeit őrzi meg, így egy exportált `.eml` egy rekonstrukció: a transzfer kódolások, a MIME határok és a header összetévés (header folding) eltérhetnek a megkapott üzenettől, a DKIM aláírások pedig már nem igazolhatók. `RawMessages:Enabled` esetén az eredeti teljes üzenet is tárolásra kerül.
 
 | Paraméter | Alapértelmezett | Cél |
 |-----------|---------|---------|
-| `RawMessages__Enabled` | `false` | Minden új archivált e-mail eredeti változatának tárolása. |
-| `RawMessages__Storage` | `postgres` | A byte-ok tárolási helye: `postgres` vagy `filesystem`. |
-| `RawMessages__MaxMessageSizeMb` | `50` | A nagyobb üzenetek az eredeti változatuk nélkül kerülnek archiválásra. `0` = nincs limit. |
-| `RawMessages__IncludeGraph` | `true` | Microsoft 365 (Graph) fiókok eredeti változatainak tárolása is. |
-| `RawMessages__FileSystem__BasePath` | `RawMessages` | Az üzenetfájlok mappája. A Dockerben mountolt volumenre kell mutasson. |
-| `RawMessages__FileSystem__ShardDepth` | `2` | A mappaszintek, amelyek alá az e-mail azonosító elosztásra került. |
-| `RawMessages__FileSystem__VerifyChecksumOnRead` | `true` | A SHA-256 ellenőrzése minden letöltéskor. |
-| `RawMessages__FileSystem__OrphanCleanupEnabled` | `true` | Az olyan üzenetfájlok eltávolítása, amelyekhez már nincs hivatkozás. |
-| `RawMessages__FileSystem__OrphanCleanupIntervalHours` | `24` | Mennyi gyakorisággal futjon ez a tisztítás. |
-| `RawMessages__FileSystem__OrphanCleanupGraceHours` | `24` | Ezen időpontnál fiatalabb fájlok soha nem kerülnek eltávolításra. |
-| `RawMessages__FileSystem__OrphanCleanupStartupDelaySeconds` | `300` | Indítás utáni első tisztítás előtti késleltetés, hogy az olyan importálás, amely még írás folyamatában van, ne kerüljön elvarázsolásra. |
-| `RawMessages__IntegrityCheck__Enabled` | `false` | Időzített integritás-ellenőrző futtatása minden tárolt eredeti fájlra. |
-| `RawMessages__IntegrityCheck__IntervalHours` | `168` | Mennyi gyakorisággal futjon egy teljes kör. |
-| `RawMessages__IntegrityCheck__BatchSize` | `200` | Batch-alapú ellenőrzött üzenetek; a checkpoint batch-enként halad előre. |
-| `RawMessages__IntegrityCheck__StartupDelaySeconds` | `300` | Indítás utáni első kör előtti késleltetés. |
+| `RawMessages__Enabled` | `false` | Minden újonnan archivált e-mail eredeti változatának tárolása. |
+| `RawMessages__Storage` | `postgres` | Ahely, ahol a byte-ok tárolódnak: `postgres` vagy `filesystem`. |
+| `RawMessages__MaxMessageSizeMb` | `50` | A nagyobb üzenetek az eredetije nélkül kerülnek archiválásra. `0` = nincs korlát. |
+| `RawMessages__IncludeGraph` | `true` | Microsoft 365 (Graph) fiókok esetén is tárolja az eredeti változatokat. |
+| `RawMessages__FileSystem__BasePath` | `RawMessages` | Az üzenetfájlok könyvtára. Dockerben mountolt volumenre kell mutatnia. |
+| `RawMessages__FileSystem__ShardDepth` | `2` | A szint, amelyen az e-mail id el van osztva a könyvtárstruktúrában. |
+| `RawMessages__FileSystem__VerifyChecksumOnRead` | `true` | A SHA-256 ellen vérifier minden letöltéskor. |
+| `RawMessages__FileSystem__OrphanCleanupEnabled` | `true` | Azokat az üzenetfájlokat távolítja el, amelyekhez már nincs hivatkozás. |
+| `RawMessages__FileSystem__OrphanCleanupIntervalHours` | `24` | Milyen gyakran fut ez a tisztító folyamat. |
+| `RawMessages__FileSystem__OrphanCleanupGraceHours` | `24` | Ezzel a kort aluli fájlok soha nem kerülnek eltávolításra. |
+| `RawMessages__FileSystem__OrphanCleanupStartupDelaySeconds` | `300` | Indítás utáni első tisztítás előtti késleltetés, hogy az olyan importálás, amely még írás folyamatában van, ne kerüljön eljáratra. |
+| `RawMessages__IntegrityCheck__Enabled` | `false` | Időzített integritási futtatás minden tárolt eredeti fájl felett. |
+| `RawMessages__IntegrityCheck__IntervalHours` | `168` | Milyen gyakran fut egy teljes futtatás. |
+| `RawMessages__IntegrityCheck__BatchSize` | `200` | Cs 통한 (batch) alapú ellenőrzött üzenetek; a ellenőrzési pont (checkpoint) batchenként halad előre. |
+| `RawMessages__IntegrityCheck__StartupDelaySeconds` | `300` | Indítás utáni első futtatás előtti késleltetés. |
 
-A `RawMessages__IntegrityCheck__Enabled` segítségével egy háttérfolyamat minden tárolt eredeti fájlt hash-el, és összeveti az archiváláskor rögzített ellenőrzőértékkel (checksum) mindkét tároló backendnél. A folyamat batch-alapú és újraindítás-biztos: a kurzor és a számlálók egyetlen állapotsorban élnek, így az újraindítás ott folytatódik, ahol az előző futás megállt, egy befejezett kör pedig újra indul a `IntervalHours` után. A hibás értékek, a hiányzó fájlok és az olyan eredetiek, amelyek nem olvashatók vagy nem dekomprimálhatók, az e-mail azonosítóval együtt, error szinten kerülnek logolásra. A sikertelen futás öt perccel később, a checkpoint-nélől megpróbálódik újra.
+A `RawMessages__IntegrityCheck__Enabled` segítségével egy háttérfolyamat minden tárolt eredeti fájl hash-eltételt készít, és összeveti azt az archiváláskor rögzített ellenőrzőértékkel (checksum) mindkét tároló háttérben. A folyamat batchalázott és újraindítás-biztos: a kurzor és a számlálók egyetlen állapotsorban élnek, így az újraindítás ott folytatódik, ahol az előző futás megállt, a befejezett futás pedig `IntervalHours` után újra elindul. Az eltérő értékek, a hiányzó fájlok és az olyan eredetifájlok, amelyeket nem lehet olvasni vagy dekomprimálni, hiba szinten kerülnek logolásra az e-mail id-vel együtt. A sikertelen futás öt perccel később kísérlődik meg újra a checkpoint-től.
 
-!!! warning "A fájlrendszer backendnek mountolt volumenre van szüksége"
-    A `RawMessages__Storage=filesystem` esetén a üzenetfájlok a database kívül élnek.
-    Bind mount nélkül a konténer írható rétegében vannak, és a következő konténer újraindításkor elveszítődnek, míg az adatbázis sorai megmaradnak. A mappát az adatbázis dump-jával együtt biztonságnak kell menteni.
+!!! warning "A fájlrendszer háttérben egy mountolt volumen szükséges"
+    `RawMessages__Storage=filesystem` esetén az üzenetfájlok aຖານ (database) kívül élnek.
+    Bind mount nélkül a konténer írható rétegében fognak lenni, és a következő konténer újrakreáláláskor elvesznek, míg az adatbázis sorai megmaradnak. A könyvtárat az adatbázis dump-jával együtt biztonságos mentésként kezelje.
 
-Lásd a **[Original Message Storage](RawMessages.md)** részt a teljes leírásért: hol érhető el az eredeti üzenet, a tároló backendek, hogyan mozgatja a meglévő üzeneteket a `--migrate-raw-storage` segítségével, és mit kell biztonságnak menteni.
+Lásd a **[Original Message Storage](RawMessages.md)** rész a teljes leíráshoz: hogy a tárolt eredeti fájl hol érhető el, a tárolási háttér, hogestán hogyan mozogathatóak a meglévő üzenetek a két rendszer között a `--migrate-raw-storage` segítségével, és mit kell menteni.
 
 ### 📈 Monitoring Beállítások {#monitoring-settings}
 
 | Paraméter | Alapértelmezett | Cél |
 |-----------|---------|---------|
-| `Health__SyncStaleMinutes` | `0` | Eztől idősebb engedélyezett fiókok esetén a `/api/v1/health` jelentés `Degraded`. A `0` kikapcsolja a ellenőrzést. |
+| `Health__SyncStaleMinutes` | `0` | Ezen időpontnál場合の régebbi, engedélyezett fiókok `/api/v1/health` jelentést `Degraded`. A `0` kikapcsolja az ellenőrzést. |
 | `Metrics__Enabled` | `false` | A Prometheus metrikák végpontjának és annak frissítési ciklusának engedélyezése. |
 | `Metrics__RefreshMinutes` | `5` | Mennyire gyakran épüljön újra a metrikák pillanatképe. Az 1 alatti értékeket 1-re emeljük. |
 
-Az egészségügyi (health) és metrikák végpontjaihoz admin API kulcs és `Api__Enabled=true` szükséges. A konténer saját liveness ellenőrzése hitelesítés nélküli, és nincs szüksége konfigurációra. A végpontok, a metrika nevek, a Prometheus konfiguráció és a Docker health check részleteiért lásd a **[Health and Metrics](Monitoring.md)** részt.
+Az egészségügyi (health) és metrika végpontokhoz admin API kulcs és `Api__Enabled=true` szükséges. A konténer saját liveness ellenőrzése hitelesítés nélküli, és nincs szüksége konfigurációra. Az elérési pontokért, a metrika nevekért, a Prometheus konfigurációért és a Docker health checkért lásd a **[Health and Metrics](Monitoring.md)** részt.
 
 ### 📤 BatchRestore Beállítások {#batchrestore-settings}
-- `BatchRestore__AsyncThreshold`: Az e-mailek száma, amely aszinkron feldolgozást indít.
+- `BatchRestore__AsyncThreshold`: Az e-mailek száma, amely aktiválja az aszinkron feldolgozást.
 - `BatchRestore__MaxSyncEmails`: Az e-mailek maximális száma szinkron feldolgozáshoz.
 - `BatchRestore__MaxAsyncEmails`: Az e-mailek maximális száma aszinkron feldolgozáshoz.
-- `BatchRestore__SessionTimeoutMinutes`: A batch restore session timeout percenként.
+- `BatchRestore__SessionTimeoutMinutes`: A batch restore munkamenet lejárati ideje perces egységben.
 - `BatchRestore__DefaultBatchSize`: Az e-mail műveletek alapértelmezett batch mérete.
 
-### 🏢 Tenant Management Settings {#tenant-management-settings}
-- `TenantManagement__MaxSelectedMailboxes`: A single Tenant Management művelet során hozzáadható e-mail fiókok maximális száma. Az alapértelmezett érték `1000`. Növelje ezt nagyon nagy tenant esetén, vagy csökkentse az véletlen tömeges importok megelőzésére. Ha a limit túllépésre kerül, a művelet hibával utasít rejected, és semmilyen fiók nem kerül létrehozásra. Részletekért lásd a [M365 Tenant Import Guide](M365TenantImport.md) dokumentációt.
+### 🏢 Tenant Management beállítások {#tenant-management-settings}
+- `TenantManagement__MaxSelectedMailboxes`: A single Tenant Management művelet során hozzáadható postafiókok maximális száma. Az alapértelmezett érték `1000`. Növelje ezt nagyon nagy tenant esetén, vagy csökkentse a véletlen tömeges importok megelőzése érdekében. Ha a limite vượtül, a művelet elutasításra kerül egy validációs hibával, és semmilyen fiók nem kerül létre. Részletekért lásd a [M365 Tenant Import Guide](M365TenantImport.md) dokumentációt.
 
 ### 🐄 Mailcow beállítások {#mailcow-settings}
 - `Mailcow__MaxSelectedMailboxes`: A Mailcow egyetlen aktiválási futtatása során létrehozható postafiókok maximális száma. Az alapértelmezett érték `1000`. Csökkentse ezt a véletlen tömeges létrehozás megelőzéséhez, vagy növelje a nagy példányokhoz. Ha a limite túllépésre kerül, nem készülnek létre fiókok. További részletekért lásd a [Mailcow Instances](Mailcow.md) részt.
-- A Mailcow integráció emellett megköveteli a `Security__CredentialEncryptionKey` használatát (lásd a [Security Settings](#-security-settings) részt). Egy példány csatlakoztatása és a postafiókok aktiválása is elutasításra kerül, amíg a hitelesítési adatok titkosítása nincs engedélyezve, így az API kulcs és a generált alkalmazás-jelszavak soha nem tárolhatók tiszta szövegként.
-- Kibходяó hozzáférés szükséges a Mailcow HTTPS API-hoz és az IMAP hosthoz TLS felett (általában a `993` porton).
+- A Mailcow integráció emellett megköveteli a `Security__CredentialEncryptionKey` használatát (lásd a [Security Settings](#-security-settings) részt). Egy példány csatlakoztatása és a postafiókok aktiválása is elutasításra kerül, amíg a hitelesítési adatok titkosítása nincs engedélyezve, így az API kulcs és a generált alkalmazás-jelszavak soha nem tárolhatók szöveges formátumban.
+- Kibходя (outbound) hozzáférés szükséges a Mailcow HTTPS API-hoz és az IMAP hosthoz TLS felett (általában a `993` porton).
 
 ### 📦 BatchOperation Beállítások {#batchoperation-settings}
 - `BatchOperation__BatchSize`: Az e-mail műveletek batch mérete.
-- `BatchOperation__PauseBetweenEmailsMs`: Az egyes e-mailek közötti szünet milliversecondsben.
-- `BatchOperation__PauseBetweenBatchesMs`: A batchok közötti szünet milliversecondsben.
+- `BatchOperation__PauseBetweenEmailsMs`: Az egyes e-mailek közötti szünet millisekundokban.
+- `BatchOperation__PauseBetweenBatchesMs`: A batchok közötti szünet millisekundokban.
 
 ### 📤 Offload Beállítások {#offload-settings}
+A [date-windowed offload](Offload.md) beállításai. Az alapértelmezett értékek visszaállítják az alkalmazás korábbi viselkedését, így az olyan telepítések, amelyek nem konfigurálják ezt a szakaszt, nem érintettek.
+- `Offload__MaxConcurrentJobs`: Hány visszaállítási (restore) vagy offload feladat futhat egyszerre. Az alapértelmezett érték `1`, ami megőrzi a feladatsor (job queue) által eddig alkalmazott szigorúan szériális feldolgozást. Ebben az értéktől függetlenül legfeljebb egy feladat futhat céllevélbOxonként.
+- `Offload__PrefetchMaxMessages`: A felső határ arra vonatkozóan, hogy hány üzenet indexelhető egy céllevélbOxból a duplikáció detektálása érdekében. Az alapértelmezett érték `500000`. E felett a ellenőrzés egyetlen mappára szűkül le, és logolja, hogy a lefedettség csökkent.
+- `Offload__ExcludedSourceFolders__0`, `__1`, ...: Forrásmappák, amelyeket soha nem offloadolunk; a nevek átnevezése előtt kerülnek megkeresésre, és tartalmazzák a mappaszerkezet almappáit is. Alapértelmezés szerint üres.
+- `Offload__FolderRenameMap__<SourceFolder>`: Egy forrásmappa elérési útja első részeit írja át, például: `Offload__FolderRenameMap__Sent Items=Sent`. Alapértelmezés szerint üres.
+- `Offload__MarkAsSeen`: A hozzáadott levelek jelölése olvashatónak-e. Az alapértelmezett érték `true`, ami megegyezik a meglévő visszaállítási (restore) viselkedéssel.
 
-A [date-windowed offload](Offload.md) beállításai. Az alapértelmezett értékek visszaadják az alkalmazás korábbi viselkedését, még a funkció léte előtt, így a telepítés, amely nem konfigurálja ezt a szekciót, nem érintett.
-- `Offload__MaxConcurrentJobs`: Hány mentési vagy offload feladat futhat egyszerre. Az alapértelmezett érték `1`, amely megőrzi a feladatvára által eddig alkalmazott szigorúan szekvenciális feldolgozást. Ebben az esetben egy cél postaíratként legfeljebb egy feladat futhat, erre tekintet nélkül.
-- `Offload__PrefetchMaxMessages`: Felső határérték arra, hogy hány üzenet indexelhető egy cél postaíratból a duplikáció detektálásához. Az alapértelmezett érték `500000`. Ez felett a vizsgálat egyetlen mappára szűkül le, és logolja, hogy a lefedettség csökkent meg.
-- `Offload__ExcludedSourceFolders__0`, `__1`, ...: Forrás mappák, amelyek soha nem kerülnek offload-olásra, a megnevezés előtti egyezés és a mellékalmamapák lefedése előtt. Alapértelmezés szerint üres.
-- `Offload__FolderRenameMap__<SourceFolder>`: A forrás mappa útvonal első szegmensének átírása, például `Offload__FolderRenameMap__Sent Items=Sent`. Alapértelmezés szerint üres.
-- `Offload__MarkAsSeen`: Arról, hogy a hozzáadott leveleket olvasottként jelöli-e a rendszer. Az alapértelmezett érték `true`, ami megegyezik a meglévő mentési viselkedéssel.
-
-Mindkét mappa beállítás szándékosan üres: a mappák átírása vagy törlése kérés nélkül meglephetné azokat, akik már használják a mentési folyamatot. Egy konfiguráció nélküli futtatás tehát mindent migratál, a spam mappákat is beleértve, és egy második speciális mappák készletet hoz létre a cél mappa saját mappái mellett.
+Mindkét mappa-beállítás szándékosan üres: a mappák átírása vagy törlése kérés nélkül meglepetés lenne mindenki számára, aki már használja a visszaállítási folyamatot. Így a konfiguráció nélküli futtatás mindent migrál, a spam mappákat is beleértve, és létrehoz egy második speciális mappák készletet a célmappák mellett.
 
 ### 📊 Sávszélesség-követési beállítások {#bandwidth-tracking-settings}
-
-- `BandwidthTracking__Enabled`: Az IMAP sebességkorlátozás kezeléséhez használt sávszélesség-követés engedélyezése vagy kikapcsolása (true/false). Az alapértelmezett érték `false`. Ha engedélyezve van, a rendszer fiálonként követi a sávszélesség-használatot, és szüneteltetheti a szinkronizálást, ha elérjük a szolgáltató korlátait. További részletekért tekintse meg a [Rate Limit Handling](RateLimitHandling.md) részt.
-- `BandwidthTracking__DailyLimitMb`: Napi letöltési limit megabایتban fiálonként. Az alapértelmezett érték `25000` (25 GB). A sávszélesség-korlátozással rendelkező szolgáltatóknál állítsa ezt a sebességkorlátozásuknak megfelelően (pl. `2500` azoknál a szolgáltatóknál, akiknek ~2500 MB napi limitjük van). A rendszer szünetelteti a szinkronizálást, ha ez a limit elérhetővé válik.
-- `BandwidthTracking__WarningThresholdPercent`: A napi limit százaléka, amelynél figyelmeztető üzenetek kerülnek naplózásra. Az alapértelmezett érték `80`. Amikor a sávszélesség-használat eléri ezt a százalékot, figyelmeztetések kerülnek a naplóba, hogy segítsenek a közelgő korlátok monitorozásában.
-- `BandwidthTracking__PauseHoursOnLimit`: Az órák száma, amennyire a szinkronizálás szünetel, ha elérjük a napi limitet. Az alapértelmezett érték `24`. Ezen időszak után a limit jelző automatikusan törlődik, és a szinkronizálás folytatódik.
-- `BandwidthTracking__TrackUploadBytes`: Követi-e továbbá a feltöltési sávszélességet is (true/false). Az alapértelmezett érték `false`. A legtöbb IMAP szolgáltató csak a letöltést korlátozza, így ez általában nem szükséges.
+- `BandwidthTracking__Enabled`: Engedélyezés vagy kikapcsolás az IMAP sebességi korlátozások kezeléséhez szükséges sávszélesség-követésnél (true/false). Az alapértelmezett érték `false`. Ha engedélyezve van, a rendszer számonkori sávszélesség-használatot figyel, és megállíthatja a szinkronizációt, ha elérjük a szolgáltatói limiteket. Részletes információért lásd a [Rate Limit Handling](RateLimitHandling.md) részt.
+- `BandwidthTracking__DailyLimitMb`: Napi letöltési limit megabyte-ban számlánként. Az alapértelmezett érték `25000` (25 GB). A sávszélesség-korlátozással rendelkező szolgáltatóknál állítsa ezt a sebességi korlathoz hívelen (például `2500` a ~2500 MB napi limittel rendelkező szolgáltatóknál). A rendszer szinkronizálást állít meg, ha ez a limit elérhetővé válik.
+- `BandwidthTracking__WarningThresholdPercent`: A napi limit százaléka, amelynél figyelmeztető üzenetek kerülnek a logokba. Az alapértelmezett érték `80`. Amikor a sávszélesség-használat eléri ezt a százalékot, figyelmeztetések kerülnek a logokba, hogy segítsenek a közelgő limitek nyomon követésében.
+- `BandwidthTracking__PauseHoursOnLimit`: Az órák száma, amíg a szinkronizáció szünetel, ha a napi limit elérhető. Az alapértelmezett érték `24`. Ezen időszak után a limit flag automatikusan törlésre kerül, és a szinkronizálás folytatódik.
+- `BandwidthTracking__TrackUploadBytes`: Ez megadja, hogy a feltöltési sávszélességet is kell-e követni (true/false). Az alapértelmezett érték `false`. A legtöbb IMAP szolgáltató csak a letöltéseket korlátozza, így ez általában nem szükséges.
 
 ### 🎯 Kiválasztási beállítások {#selection-settings}
 - `Selection__MaxSelectableEmails`: Az e-mailek maximális száma, amely egyszerre kiválasztható.
 
-### 👁️ Nézet beállítások (Adatvédelem és megjelenítés) {#view-settings-privacy-display}
+### 👁️ Beállítások megtekintése (Adatvédelem és Megjelenítés) {#view-settings-privacy-display}
+- `View__DefaultToPlainText`: Vezérli az e-mail alapértelmezett megtekintési módját az adatvédelem és a nyomon követés megelőzésére (true/false). Az alapértelmezett érték `false`.
+  - `true` beállítással: Az e-mailek alapértelmezés szerint szöveges (plain-text) módban nyílnak meg, megakadályozva a nyomon követési pixel, külső képek és web-beaconok automatikus betöltését. Ez ajánlott az adatvédelmi és a nyomon követési concerns-szel kapcsolatban igényes felhasználóknak.
+  - `false` beállítással: Az e-mailek alapértelmezés szerint HTML módban nyílnak meg, megjelenítve a formázott e-mailt képekkel és stílusokkal.
+  - A felhasználók az e-mail részletei oldalon egy gomb segítségével váltogathatnak a HTML és a plain-text nézetek között (csak akkor látható, ha mindkét formátum elérhető).
+  - A "Full View" link figyelembe veszi a jelenleg kiválasztott megtekintési módot.
 
-- `View__DefaultToPlainText`: A megrendelő alapértelmezett e-mail nézetmódját szabályozza az adatvédelem és a nyomon követés megelőzése érdekében (true/false). Az alapértelmezett érték `false`.
-  - Amikor `true` értékre van állítva: Az e-mailek alapértelmezés szerint plain-text nézetben nyílnak meg, megakadályozva a nyomon követési pixel, külső képek és web beaconok automatikus betöltését. Ez az e-mail nyomon követéséről és az adatvédelemről aggódó felhasználóknak ajánlott.
-  - Amikor `false` értékre van állítva: Az e-mailek alapértelmezés szerint HTML nézetben nyílnak meg, megjelenítve a formázott e-mailt képekkel és stílusokkal együtt.
-  - A felhasználók az e-mail részleteinek oldalán található gomb segítségével váltogathatnak az HTML és a plain-text nézetek között (csak akkor látható, ha mindkét formátum elérhető).
-  - A "Full View" link figyelembe veszi a jelenleg kiválasztott nézetmódot.
-
-- `View__BlockExternalResources`: Megblokálja a külső erőforrásokat (távoli képek, külső CSS, külső szkriptek, webes betűtípusok stb.) az HTML e-mail nézetekben a nyomon követés megelőzése és az adatvédelem javítása érdekében (true/false). Az alapértelmezett érték `false`.
-  - Amikor `true` értékre van állítva: A külső erőforrásokat kiszűrjük az HTML e-mailek megjelenítésekor. Csak az inline tartalom és a data URI-k (beleértve a `cid:` hivatkozásokon keresztületi inline csatolmányokat) jelennek meg.
-  - Amikor `false` értékre van állítva: Az HTML e-mailek az összes eredeti külső erőforrásukkal együtt jelennek meg.
-  - **Fontos**: Ez a beállítás csak az e-mail **megjelenítésére** hatással van. A archivált e-maileket az adatbázisban teljesen változatlanul tároljuk, az összes eredeti tartalommal együtt.
+- `View__BlockExternalResources`: Megblokkolja a külső erőforrásokat (távoli képek, külső CSS, külső szkriptek, webes betűtípusok stb.) a HTML e-mail nézetekben a nyomon követés megelőzésére és a magánélet javítása érdekében (true/false). Az alapértelmezett érték `false`.
+  - `true` beállítással: A külső erőforrásokat kiszűrik, amikor HTML e-maileket jelenítünk meg. Csak az inline tartalmak és a data URI-k (beleértve a `cid:` hivatkozáson keresztületi inline csatolmányokat) jelennek meg.
+  - `false` beállítással: A HTML e-mailek az összes eredeti külső erőforrásukkal együtt jelennek meg.
+  - **Fontos**: Ez a beállítás csak az e-mail **megjelenítésére** hatályos. A archivált e-maileket az adatbázisban változatlanul tároljuk, az összes eredeti tartalommal együtt.
   - A blokkolt erőforrások közé tartozik:
-    - Távoli képek (nyomon követési pixel, szervereken tárolt külső képek)
-    - Külső CSS stílusíró táblák
-    - Külső betűtípusok @font-face keresztül
-    - Külső CSS importálások @import keresztül
+    - Távoli képek (nyomon követési pixel, külső szervereken tárolt képek)
+    - Külső CSS stíluslapok
+    - Külső betűtípusok @font-face használatával
+    - Külső CSS importálások @import segítségével
     - Külső háttérképek
-  - Az engedélyezett erőforrások:
-    - data: URI-ként beágyazott inline képek
-    - cid: URI-kon keresztül hivatkozott inline csatolmányok
-    - Inline CSS stílusok és style tagek
-  - Ez a beállítás függetlenül működik a `DefaultToPlainText` beállítástól, és additional adatvédelmi réteget biztosít az HTML e-mailek megtekintése során.
+  - Engedélyezett erőforrások:
+    - Data: URI formátumban beágyazott inline képek
+    - cid: URI hivatkozással hivatkozott inline csatolmányok
+    - Inline CSS stílusok és stílus tagek
+  - Ez a beállítás függetlenül működik a `DefaultToPlainText` beállítástól, és további adatvédelmi réteget biztosít a HTML e-mailek megtekintésekor.
 
 ### 📊 Dashboard Beállítások {#dashboard-settings}
-- `Dashboard__ShowDirectionSplits`: Azt jelzi, hogy a számláló kártyák tartalmazzák-e a bejövő és kimenő részeket, az fiókkártya pedig tartalmazza-e a különböző domainok számát. Az alapértelmezett érték `true`. Ha `false` értékre állítjuk, ezek a számok nem számolódnak ki, hanem egyszerűen megjelenítenek: a számlálók egy sima értéket olvasnak ki, az csatolmányok számlálója pedig leállítja az egyes levelekhez való összekapcsolást, ami az egyetlen lekérdezés, amit ezek a részek tesznek.
-- `Dashboard__SelectablePeriods`: Azt jelzi, hogy a dashboard diagramok kínálnak-e fel felbontást, egy időszakot és nyilván\%), hogy mozgatni lehessen azt. Az alapértelmezett érték `true`. Ha `false` értékre állítjuk, a diagramok az utolsó tizenkét hónapot mutatják havi bontásban és az egész archívum küldőit; a diagram végpontja úgy válaszol, mintha a paraméter nem is létezne, és a leghivatalosabb küldési dátumot nem keresi fel.
-- `Dashboard__CacheSeconds`: Mennyi ideig tárolják a kiszámított dashboard statisztikákat (összesen a bejövő és kimenő bontással, fiókonkénti számok, a diagram sorozatok, leggyakoribb küldők, legutóbbi e-mailek, adatbázis mérete) a szerver memóriában lévő gyorsítótárában (in-memory cache). Az alapértelmezett érték `60` másodperc. Ha `0` értékre állítjuk, a gyorsítótárazás kikapcsolódik, és a statisztikák mindig újra számolódnak. A felbontás és az időszak minden egyes diagramválasztása külön kerül gyorsítótárazásra, így egy olyan dashboard, amely váltogat a választások között, minden választáshoz egyetlen bejegyzést tart meg. A magasabb értékek csökkentik az adatbázis terhelését nagy környezetekben, de cserébe frissítetlenebb számokat adnak. A szinkronizálási állapot jelzések, a tárolási értékek és a legutóbbi e-mailek listája mindig élőben kerülnek lekérése, és nem befolyásolja őket ez a gyorsítótár.
-- `Dashboard__RefreshIntervalMinutes`: Milyen gyakran számolja újra a `DashboardStatsRefreshService` háttérszolgáltatás a költséges dashboard aggregációkat (összesen a bejövő és kimenő bontással, fiókonkénti számok, a fióki domainek száma, a alapértelmezett diagram sorozat a leggyakoribb küldőkkel, adatbázis mérete) a `DashboardStatsCache` adatbázis táblázatba. Több millió e-maillel rendelkező telepítéseknél a dashboard ezeket a készített értékeket olvassa ki a lekérdezési útvonal során az egész archívum aggregálása helyett, ami a ~10 másodperces első betöltést millisekunderre gyorsítja. A diagram végpontja a alapértelmezett választást (egy év folyamán havi bontás, bejövő küldők, a jelenlegi időszak) ugyanabból az oszlopból válaszolja meg, így visszatéréskor az első megjelenítés számaiban látjuk az adatokat; minden egyéb választás a lekérdezéskor számolódik ki, és a fent említett memóriában lévő gyorsítótárban tárolódik. Az alapértelmezett érték `15` perc. Ha `0` értékre állítjuk, a háttérfrissítés kikapcsolódik; ilyenkor a dashboard újra élőben számolja ki a statisztikákat (a fent említett memóriában lévő gyorsítótár továbbra is alkalmazódik). A megjelenített értékek akár a konfigurált intervallummal elmaradhatnak a tényleges archív állapot mögött. Egy olyan sor, amely más `ShowDirectionSplits` vagy `SelectablePeriods` értékekkel készült, mint amik a jelenlegiek, nem kerül felhasználásra; a dashboard élőben számol, amíg a következő frissítés meg nem történik.
 
-### 🔄 Jobs Settings {#jobs-settings}
-- `Jobs__RefreshSeconds`: Mennyire gyakran töltődik újra a háttérfolyamatok (background jobs) oldala, amíg egy böngészőfül nyitva tartja azt. Az alapértelmezett érték `30` másodperc. Állítsa `0` értékre az automatikus újratöltés kikapcsolásához, így kézzel frissíthet. Minden újratöltés az összes nyolc munkaforrásból építi újra az oldalt, ezért sok fiókot tartalmazó telepítéseknél a hosszabb intervallum csökkenti a terhelést, amit minden nyitott fül befolyásol.
+- `Dashboard__ShowDirectionSplits`: Meghatározza, hogy a számláló kártyák tartalmazzák-e a beérkező és kimenő részeket, illetve hogy a fiókkártya tartalmazza-e a különböző domainok számát. Az alapértő érték `true`. Ha `false` értékre állítjuk, a számok nem számoltak, hanem kiszámoltak és elrejtettek: a számlálók egyszerű számot adnak meg, és a csatolások számlálója leáll a levélhez való kapcsolódásról, ami az egyetlen lekérdezés, amit ezek a részek tesznek.
+- `Dashboard__SelectablePeriods`: Meghatározza, hogy a dashboard diagramok kínálnak-e fel felbontást, időszakot és nyilasokat a mozgatáshoz. Az alapértő érték `true`. Ha `false` értékre állítjuk, a diagramok az utolsó tizenkét hónapot havi bontásban és az egész archívum küldőit mutatják, a diagram végpontja úgy válaszol, mintha nem is létezne, és a legrégebbi küldési dátumot nem keresik fel.
+- `Dashboard__CacheSeconds`: Mennyi ideig tartják a kiszámolt dashboard statisztikákat (összesítések a beérkező és kimenő bontással, fiókonkénti számok, diagram sorozatok, legnépszerűbb küldők, legutóbbi e-mailek, adatbázis mérete) a szerver memóriában tárolt gyorsítótárában (in-memory cache). Az alapértő érték `60` másodpercig. Ha `0` értékre állítjuk, kikapcsolódik a gyorsítótárazás, és a statisztikák mindig újra számolódnak. A felbontás és időszak szerinti egyes diagramválasztás külön tárolódik a gyorsítótárazásban, így egy dashboard, amely váltogat a választások között, minden választáshoz egyetlen bejegyzést tárol. A magasabb értékek csökkentik az adatbázis terhelését nagyobb környezetekben, de cserébe elavultabb számokat eredményezhetnek. A szinkronizálási állapot jelzéseket, a tárolási értékeket és a legutóbbi e-mailek listát mindig élőben veszik fel, és ezek nem érintettek ettől a gyorsítótárból.
+- `Dashboard__RefreshIntervalMinutes`: Milyen gyakran számolja újra a `DashboardStatsRefreshService` háttérszolgáltatás a költséges dashboard összesítéseket (összesített számok a beérkező és kimenő bontással, fiókonkénti számok, a fiók domainjeinek száma, az alapértelmezett diagram sorozat a legnépszerűbb küldőkkel, adatbázis mérete) a `DashboardStatsCache` adatbázis táblába. Több millió e-mailt tartalmazó telepítéseknél a dashboard ezeket a készített értékeket olvassa ki a teljes archívum összesítése helyett a lekérdezési útvonalon, ami a ~10 másodperces első betöltést millisekondokra csökkenti. A diagram végpont a megadott választásra (év szerinti hónapok, beérkező küldők, az aktuális időszak) ugyanabból az egyesből válaszol, így visszatéréskor az első megjelenítés száma látható; minden egyéb választás a lekérdéskor számolódik ki, és a fent említett in-memory gyorsítótárban tárolódik. Az alapértő érték `15` perc. Ha `0` értékre állítjuk, kikapcsolódik a háttérfrissítés; ilyenkor a dashboard újra élőben számolja a statisztikákat (a fenti in-memory gyorsítótár továbbra is alkalmazódik). A megjelenített értékek akár a konfigurált intervallummal háttor elmaradhatnak a tényleges archív állapot mögött. Egy sor, amelyet a jelenlegiíínél eltérő `ShowDirectionSplits` vagy `SelectablePeriods` értékekkel számoltunk ki, nem használható; a dashboard élőben számol, amíg meg nem történik a következő frissítés.
 
-### 🗃️ Npgsql Beállítások {#npgsql-settings}
-- `Npgsql__CommandTimeout`: Az adatbázis parancsovoknak a timeout értéke másodpercekben.
+### 🔄 Feladat Beállítások {#jobs-settings}
+- `Jobs__RefreshSeconds`: Mennyire gyakran tölti újra magát a háttérfeladatok oldal, amíg egy böngészőfül nyitva tartja azt. Az alapértelmezett érték `30` másodperc. A `0` érték beállítása kikapcsolja az automatikus újratöltést, így kézzel frissíthető az oldal. Minden újratöltés az összes nyolc forrásból építi újra az oldalt, ezért sok fiókkal rendelkező telepítések esetén a hosszabb intervallum csökkenti a terhelést, amelyet az oldalon nyitott minden egyes fül megszámít.
+
+### 🗃️ Npgsql beállítások {#npgsql-settings}
+- `Npgsql__CommandTimeout`: Az adatbázis-parancsok időtúllatása másodpercekben.
 
 ### 📥 Feltöltési beállítások {#upload-settings}
-- `Upload__MaxFileSizeGB`: A feltöltések maximális fájlmérete GB-ban.
-- `Upload__KeepAliveTimeoutHours`: A feltöltések keep alive timeout értéke órában.
-- `Upload__RequestHeadersTimeoutHours`: A request headers timeout értéke órában.
+- `Upload__MaxFileSizeGB`: A feltöltések maximum fájlmérete GB-ban.
+- `Upload__KeepAliveTimeoutHours`: A feltöltések élettartamának lejárati ideje órában.
+- `Upload__RequestHeadersTimeoutHours`: A kéréstovábbítás (request headers) timeout értéke órában.
 
 ### 📂 Helyi importálási beállítások {#local-import-settings}
-- `LocalImport__AllowedPaths__0`, `LocalImport__AllowedPaths__1`, stb.: A helyi könyvtárak fehérlistája, amelyekből a CLI importálási parancsok (`--import-mbox`, `--import-eml`) fájlokat olvashatnak. Minden bejegyzés egy útvonal a konténeren belül. A beimportálásra szánt fájlokat valamelyik ezek közül egy könyvtárba kell csatolnia a Docker volume használatával. Alapértelmezett: `/data/import` (automatikusan `/app/uploads` értékre állítva visszatérési értékeként).
-  - Amikor a `docker exec` használata során az importálási parancs futtatásakor a `--file` által megadott fájl elérési útja valamelyik engedélyezett útvonalon belül kell, hogy szerepeljen.
-  - Ez a biztonsági intézkedés megakadályozza a tetszőleges fájlrendszer-Hozzáférését a CLI parancsoktól.
-  - Különböző import forrásokhoz több útvonal is konfigurálható.
-  - Részletes használati útmutatóért lásd a [CLI parancsokat](CLI.md).
+- `LocalImport__AllowedPaths__0`, `LocalImport__AllowedPaths__1`, stb.: A helyi könyvtárak fehérlistája, amelyből a CLI importálási parancsok (`--import-mbox`, `--import-eml`) olvasási jogosultsággal rendelkeznek. Minden egyes bejegyzés egy elérési út a konténeren belül. Az importálási fájlokat valamelyik ilyen könyvtárba kell csatolnia a Docker volume-ok segítségével. Alapértelmezett: `/data/import` (automatikusan `/app/uploads`-re állítva, ha nincs megadva).
+  - Amikor a `docker exec` eszközt használja az importálási parancs futtatásához, a `--file` paraméteren keresztül megadott fájl elérési útnak ezen engedélyezett utak egyikén belül kell lennie.
+  - Ez a biztonsági intézkedés megakadályozza a tetszőleges fájlrendszer-hozzáférést a CLI parancsok révén.
+  - Különböző importforrásokhoz több út is konfigurálható.
+  - Lásd a [CLI parancsok](CLI.md) részletes használati útmutatót.
 
 ### 📬 SMTP Ingest Beállítások {#smtp-ingest-settings}
-Az opcionális SMTP listener fogad egy upstream MTA által továbbított leveleket, és azok archiválását a hozzáértett fiókokba végzi. Alapértelmezetten le van engedélyezve, és soha nem küld leveleket. A leképezési szabályokról, a Mailcow journaling folyamatról és a TLS-ről a [SMTP Ingest guide](SmtpIngest.md) tartalmaz információt.
-- `SmtpIngest__Enabled`: Engedélyezi a listener használatát (alapértelmezett `false`).
-- `SmtpIngest__Endpoints__0__Address`, `SmtpIngest__Endpoints__0__Port`, stb.: Figyelő socketek. Ismételje a blokkot több végpont esetén. Alapértelmezett cím `127.0.0.1`, alapértelmezett port `2525`.
-- `SmtpIngest__Endpoints__0__ImplicitTls`: `true` TLS-t vár az első byte-tól kezdve (SMTPS); `false` tanúsítvánnyal STARTTLS-t kínál (alapértelmezett `false`).
-- `SmtpIngest__Endpoints__0__CertificatePath`, `SmtpIngest__Endpoints__0__CertificatePassword`: PFX/PKCS#12 tanúsítvány és annak jelszava. Tanúsítvány nélkül a port plain text módú.
+Az opcionális SMTP listener fogadja az upstream MTA által küldött leveleket, és azokat a hozzárendelt fiókokba archiválja. Alapértelmezés szerint le van engedélyezve, és soha nem küld leveleket. A hozzárendelési szabályokért, a Mailcow journaling folyamatért és a TLS-ről olvasd el az [SMTP Ingest guide](SmtpIngest.md) dokumentációt.
+- `SmtpIngest__Enabled`: Bekapcsolja a listenert (alapértelmezett `false`).
+- `SmtpIngest__Endpoints__0__Address`, `SmtpIngest__Endpoints__0__Port`, stb.: Figyelő socketek. Ismételd a blokkot több végpont esetén. Alapértelmezett cím `127.0.0.1`, alapértelmezett port `2525`.
+- `SmtpIngest__Endpoints__0__ImplicitTls`: `true` az első byte-tól TLS-t vár (SMTPS); `false` tanúsítvánnyal STARTTLS-t kínál (alapértelmezett `false`).
+- `SmtpIngest__Endpoints__0__CertificatePath`, `SmtpIngest__Endpoints__0__CertificatePassword`: PFX/PKCS#12 tanúsítvány és annak jelszava. Tanúsítvány nélkül a port plain text.
 - `SmtpIngest__MaxMessageSizeMb`: A legnagyobb elfogadott üzenet MB-ben (alapértelmezett `100`).
-- `SmtpIngest__DefaultFolder`: A mappanevő, amely az archivált e-mailhez tartozik (alapértelmezett `INBOX`).
-- `SmtpIngest__AcceptUnknownRecipients`: `true` egy nem hozzáértett címzettet fogad el, és a DATA után `250` válaszrésszel eldobja az üzenetet; `false` RCPT szinten utasítja el `550` hibaival (alapértelmezett `true`).
-- `SmtpIngest__RequireAuthentication`, `SmtpIngest__Username`, `SmtpIngest__Password`: AUTH igénylés szükséges egyetlen konfigurált hitelesítő adattal (alapértelmezett `false`). Minden végponthoz kell tanúsítvány (`CertificatePath`): `AUTH` csak TLS felett érhető el, és tanúsítvány nélkül minden üzenet `530` hibaalóval utasíthető el. Lásd: [Authentication needs TLS](SmtpIngest.md#authentication-needs-tls).
-- `SmtpIngest__DeliveryLogRetentionDays`: Napokban megadott idő, amely után az adatbázis karbantartás során törli a sorokat a szállítási logból (alapértelmezett `30`, `0` megőrzi őket).
+- `SmtpIngest__DefaultFolder`: Az archivált e-mailnél tárolandó mappa neve (alapértelmezett `INBOX`).
+- `SmtpIngest__AcceptUnknownRecipients`: `true` elfogad egy nem hozzárendelt címzettet, és a DATA után `250` válaszszal eldobja az üzenetet; `false` RCPT szinten utasítja el `550` hibaussal (alapértelmezett `true`).
+- `SmtpIngest__RequireAuthentication`, `SmtpIngest__Username`, `SmtpIngest__Password`: AUTH igénylés egyetlen konfigurált hitelesítő adóval (alapértelmezett `false`). Minden végpontnak szüksége van tanúsítványra (`CertificatePath`): `AUTH` csak TLS felett érhető el, és tanúsítvány nélkül minden üzenet `530` hibaussal elutasításra kerül. Lásd: [Authentication needs TLS](SmtpIngest.md#authentication-needs-tls).
+- `SmtpIngest__DeliveryLogRetentionDays`: Napokban megadott korlár, amelynél az átadási napló (delivery log) sorait az adatbázis karbantartás törli (alapértelmezett `30`, `0` megőrzi őket).
 
 ### 📄 📄 CSV import beállítások {#csv-import-settings}
-- `CsvImport__MaxRows`: Egyetlen tömeges import során feldolgozott CSV sorok (levelebőlányok) maximális száma. Az alapértelmezett érték `5000`. Növelje ezt a értéket nagy telepítések esetén; csökkentse a hatást egyetlen import futtatás database terhelésére.
-- `CsvImport__MaxFileSizeBytes`: A feltöltött CSV fájl maximális engedélyezett mérete (байtban). Az alapértelmezett érték `10000000` (10 MB). Szükség esetén módosítsa ezt az értéket a feltöltési limiteihez való igazítás érdekében.
-- L see a [Account Import Guide](Account-Import.md) a részletes használati útmutatóért a CSV útján végzett tömeges IMAP fiók importálásához.
+- `CsvImport__MaxRows`: Egyetlen tömeges import során feldolgozott CSV sorok (postafiókok) maximális száma. Az alapértelmezett érték `5000`. Növelje ezt az értéket nagy telepítések esetén; csökkentse a hatást egyetlen import futtatása után a megadott adatbázsterhelésre.
+- `CsvImport__MaxFileSizeBytes`: A feltöltött CSV fájl maximális engedélyezett mérete (байtban). Az alapértelmezett érték `10000000` (10 MB). Szükség esetén állítsa ezt az értéket az upload limitekhez igazodva.
+- A CSV útján kereszteni tömeges IMAP fiók importálás részletes használati útmutatóért tekintse meg a [Account Import Guide](Account-Import.md) dokumentációt.
 
-### 📤 Audit Export Beállítások {#audit-export-settings}
-A naplózási adatok exportálási oldal beállításai (csak admin számára, a Logs oldalról elérhető). Az export egy ZIP csomagot generál a meglévő archívából, amely táblázatos tömegadatokat (INDEX.XML + CSV táblák + DTD) tartalmaz külső audit eszközök számára. A használati részletekért lásd a [Audit Data Export Guide](AuditExport.md) dokumentációt.
-- `AuditExport__DataSupplierName`: Az "Data supplier name" űrlapmez défautértéke, amely azonosítja az organizationot az exportált indexfájlban. Alapértelmezett: üres.
-- `AuditExport__DataSupplierLocation`: Az "Data supplier location" űrlapmez défautértéke (pl. székhely). Alapértelmezett: üres.
-- `AuditExport__Comment`: Az "Comment" űrlapmez défautértéke, amely szabad szövegként kerül bele az exportált indexfájlba. Alapértelmezett: üres.
-- `AuditExport__OutputDirectory`: Katalógus, ahová a generált ZIP fájlok kerülnek tárolásra. A relatív útvonalakat az app content root alapján határozzuk meg. Alapértelmezett: `exports/audit`.
-- `AuditExport__RetentionDays`: A napok száma, amely után a befejezett export fájljait a napi tisztítás törli. Alapértelmezett: `30`.
-- `AuditExport__MaxRangeYears`: Az export időszak kezdete és vége közötti maximum megengedett időtartam. Alapértelmezett: `10`.
-- Az űrlapmezeket ezek az alapértelmezett értékek töltik meg előre, de minden exportnál szerkeszthetők.
-- Minden export egy kezdő és egy eredmény bejegyzést ír a hozzáférési naplóba (típus: "Audit Data Export"), így a történet revision-safe módon megőrzi, bármilyen DB schema változás nélkül.
+### 📤 Audit Export beállítások {#audit-export-settings}
+A könyvszámadat exportálási oldal beállításai (csak admin számára, a Logs oldalról elérhető). Az export egy ZIP csomagot generál a meglévő archivából, amely táblázatos tömegadatokat (INDEX.XML + CSV táblák + DTD) tartalmaz a külső audit eszközök számára. A használati részletekért lásd a [Audit Data Export Guide](AuditExport.md) dokumentációt.
+- `AuditExport__DataSupplierName`: A "Data supplier name" űrlapmez défaut értéke, amely az exportált indexfájlban azonosítja az organizációját. Alapértelmezett: üres.
+- `AuditExport__DataSupplierLocation`: A "Data supplier location" űrlapmez défaut értéke (pl. székhely). Alapértelmezett: üres.
+- `AuditExport__Comment`: A "Comment" űrlapmez défaut értéke, amely szabad szövegként szerepel az exportált indexfájlban. Alapértelmezett: üres.
+- `AuditExport__OutputDirectory`: A generált ZIP fájlok tárolására szolgáló könyvtár. A relatív útvonalakat az app content root gyökérteljes terhadap oldják fel. Alapértelmezett: `exports/audit`.
+- `AuditExport__RetentionDays`: A napok száma, amely után a befejezett export fájlokat a napi tisztítás törli. Alapértelmezett: `30`.
+- `AuditExport__MaxRangeYears`: A megengedett maximum különbség az export időszak kezdete és vége között. Alapértelmezett: `10`.
+- A űrlapmezeket ezek a défaut értékek töltik meg előre, de az exportonként szerelést módosíthatók.
+- Minden export egy kezdő és egy eredmény bejegyzést ír az access logba (típus: "Audit Data Export"), így a történet revision-biztos az adatbázis-féle schéma változás nélkül is.
 
-### 🔒 Törlési politika beállítások {#deletion-policy-settings}
+### 🔒 Törlési szabályzat beállításai {#deletion-policy-settings}
 
-- `DeletionPolicy__DeletionAllowed`: Meghatározza, hogy a megőrzött e-mailek manuális törlése engedélyezett-e (true/false). Az alapértelmezett érték `true`. Ha `false` értékre van állítva:
-  - Minden megőrzött e-mail le van zárva (`IsLocked = true`) az indításkor a database compliance trigger segítségével, megakadályozva a módosítást vagy törlést a database szintjén.
-  - A manuális törlés (egyedi és tömeges) blokkolva van az alkalmazás szintjén egy hibaüzenettel.
-  - Az oszlop alapértelmezett értékét úgy módosítja, hogy az új importált e-mailek is le legyenek zárva.
-  - A jelenlegi politika állapota minden indításkor a bejegyzés a AccessLogs táblába kerül (a Logs oldalon a "Deletion Policy" bejegyzésekként látható) az auditálhatóság érdekében.
-  - A helyi megőrzési törlés mentesül: azokat az e-maileket, amelyek egy konfigurált megőrzési időszacon belől vesznek csúcsot, továbbra is törlik (a törlés előtt közvetlenül a megőrzési folyamaton belül lecsórázzák őket).
-- `DeletionPolicy__MaxBulkDeleteEmails`: A felső határ egy szűrőalapú tömeges törléshez (*Delete all matches*). Az alapértelmezett érték `100000`. Egy olyan szűrőt, amely több e-maillel megegyezik, elutasítanak egy üzenettel, amely kéri a szűkítését; a folyamat soha nem vágja le csendben a listát. Az a megőrzési politika által lezárt e-maileket kihagyják és jelentik a folyamat állapotában, nem csárázzák fel őket. A folyamat újra ellenőrzi ezt a limitet és a `DeletionPolicy__DeletionAllowed` értékét az induláskor, így egy politikai változás előtt sorba állt folyamat leáll instead of futással a régi beállítással.
-- `DeletionPolicy__RequireReason`: Amikor `true`, minden manuális e-mail törlés (egyedi törlés, kiválasztott törlése, minden egyező törlése) egy nem üres, maximum 500 karakteres indoklást igényel. A törölt indoklás a törléshez tartozó hozzáférinyilvántartási bejegyzésben tárolódik (`AccessLogs.DeletionReason`), amely a Logs oldalon jelenik meg és a admin REST API visszatér. Az alapértelmezett érték `false`, amely változatlanul tartja a meglévő törlési folyamatot.
-- **變 (Immutability) védelem:** Amikor `IsLocked = true`, a database compliance trigger (`prevent_locked_email_changes`) blokkol MINDEN módosítást az e-mail soron — minden oszlop védett, nem csak egy fix mezylist. Az egyetlen mentesített oszlop a `IsLocked` maga (hogy a megőrzési törléshez és az indítási politika alkalmazásához szükséges feloldás lehetővé váljon), valamint a `FolderName` (hogy az IMAP szinkronizáció frissíthesse a mappát, ha egy e-mail szerver oldali mozgatása történik). A védelem oszlopfüggenséget nem ismer (JSONB alapú összehasonlítás) és automatikusan lefedi a jövőbeni schéma bővítéseket.
+- `DeletionPolicy__DeletionAllowed`: Ez határozza meg, hogy engedélyezett-e a archivált e-mailek manuális törlése (true/false). Az alapértelmezett érték `true`. Ha `false` értékre van állítva:
+  - Az összes archivált e-mail le van zárva (`IsLocked = true`) az induláskor aຖານාபதி (database) compliance trigger segítségével, megakadályozva a módosítást vagy törlést aຖານාபதி szinten.
+  - A manuális törlés (egyesével és tömegesen) blokkolva van az alkalmazás szintjén, egy hibaüzenettel együtt.
+  - Az oszlop alapértelmezett értékét úgy állítják át, hogy az újból importált e-mailek is le legyenek zárva.
+  - A jelenlegi szabályzat állapota minden indításkor a logolásra kerül az AccessLogs táblába (a Logs oldalon a "Deletion Policy" bejegyzésekként látható) az auditálhatóság érdekében.
+  - A helyi tárolási időhöz (retention) kapcsolódó törlés mentesül: a konfigurált tárolási időhöz tartozó e-maileket továbbra is törlik (a törlési folyamat során a törlés előtt azonnal feloldják őket).
+- `DeletionPolicy__MaxBulkDeleteEmails`: A szűrőalapú tömeges törlés felső határa (*Delete all matches*). Az alapértelmezett érték `100000`. Ha egy szűrő több e-maillel megegyezik, mint a megengedett, a rendszer üzenetkel kéri a szűrő szűkítését; a folyamat soha nem törli le a listát néma módon. A tárolási szabályzat által lezárt e-maileket kihagyja és a folyamat állapotában jelzi, nem pedig feloldja őket. A folyamat újra ellenőríti ezt a határt és a `DeletionPolicy__DeletionAllowed` értékét az induláskor, így egy szabályzatváltozás előtt sorba állított folyamat leáll, ahelyett, hogy a régi beállítással futna le.
+- `DeletionPolicy__RequireReason`: Amikor `true`, minden manuális e-mail törlés (egyetlen törlés, kiválasztott törlése, minden egyező törlése) legfeljebb 500 karakter hosszú, nem üres indoklás megadását igénylik. A lekezelhető indoklás tárolásra kerül a törléshez tartozó hozzáférési log bejegyzésben (`AccessLogs.DeletionReason`), ami a Logs oldalon látható, és visszatér az admin REST API keresztül. Az alapértelmezett érték `false`, amely változatlanul kezeli a meglévő törlési folyamatot.
+- **Változatlanság védelem (Immutability protection):** Amikor `IsLocked = true`, aຖານාபதி compliance trigger (`prevent_locked_email_changes`) blokkol MIND ANYEN módosítást az e-mail soron — minden oszlop védve van, nem csak egy meghatározott mezőlista. Az egyetlen mentesült oszlopok a `IsLocked` maga (hogy a tárolási törléshez és az indulási szabályzat alkalmazáshoz szükséges feloldás lehetséges maradjon), valamint a `FolderName` (hogy az IMAP szinkronizálás frissíthesse a mappát, ha egy e-mail a szerver oldalon mozog). A védelem oszlopfüggenséget nem vall (JSONB alapú összehasonlítás), és automatikusan lefedi a későbbi schéma bővítéseket is.
 
 ### 🕐 Időzóna beállítások {#timezone-settings}
-- `TimeZone__DisplayTimeZoneId`: Az időzóna, amelyet az e-mailek időbélyegzőinek megjelenítéséhez használnak a felületen. IANA időzóna azonosítókat használ (pl. "Europe/Berlin", "Asia/Tokyo"). Az alapértelmezett érték az "Etc/UCT" a hátt兼容 (backward compatibility) érdekében. Az e-mailek importálásakor az időbélyegzőket erre az időzónára konvertálják a megjelenítés érdekében.
+- `TimeZone__DisplayTimeZoneId`: Az időzóna, amely az e-mailek időbélyegének megjelenítéséhez használatos a felületen. IANA időzóna azonosítókat használ (pl. "Europe/Berlin", "Asia/Tokyo"). Az alapértelmezett érték a "Etc/UCT" a háttatörténeti kompatibilitás érdekében. Az e-mailek importálásakor az időbélyegeket erre az időzónára konvertáljuk a megjelenítés érdekében.
 
-### 🎉 ReleaseNotes Beállítások (Verziófrissítési Splash Screen) {#releasenotes-settings-version-update-splash-screen}
-- `ReleaseNotes__AppVersion`: Az a verzió-szöveg, amelyet ez az példány jelent. Ezt a GitHub release tagekkel hasonlítjuk össze, hogy eldönthessük, létezik-e újabb kiadás. Ha üres, a changelog a fordított assembly verzióra tér vissza, és a frissítési jelzés kikapcsolva marad.
-- `ReleaseNotes__Enabled`: A verziófrissítési splash screen engedélyezése vagy tiltása (true/false). Az alapért값 `true`. Ha engedélyezve van, az adminisztrátorok egy egyszeri changelog modalt fognak látni az alkalmazás frissítése után, amely a jelenlegi verzióhoz tartozó GitHub Releases-ből lekorengő verziójegyzéket mutatja. Minden adminisztrátor elvetítheti a modalt, és ez csak egy új verzió esetén jelen meg is újra. Állítsa `false` értékre a funkció teljes kikapcsolásához, beleértve a frissítési jelzést is.
-- `ReleaseNotes__UpdateHintEnabled`: Mutasson az adminisztrátoroknak egy kis toast üzenetet a jobb alsó sarokban, amikor a GitHub újabb stabil kiadást tesz közzé, mint a telepített verzió (true/false). Alapértelmezett: `true`. A toast linkeli a kiadáshoz, és a böngészőben verziónként egyszer jelenik meg. A tervezetek (drafts) és előzetes kiadások (prereleases) figyelmen kívül maradnak. `ReleaseNotes__AppVersion` szükséges; nélküle nincs frissítési jelzés.
-- `ReleaseNotes__UpdateCheckIntervalHours`: Mennyi gyakرتen frissüljön a GitHub kiadási lista, órában megadva. Alapértelmezett: `6`. A rövidebb intervallum miatt egy folyamatban futó példánynál hamarabb láthatóvá válik az új kiadás, a hosszabb pedig csökkenti a GitHub API hívások számát. Minimum: `1`.
-- `ReleaseNotes__RequestTimeoutSeconds`: Egy GitHub API kéreknél megadott timeout, másodpercekben. Alapértelmezett: `10`. Ha lejár az idő, a changelog és a frissítési jelzés kikapcsolva marad az adott kísérletnél, ahelyett, hogy nyitva tartaná a kérést; a következő ellenőrzés újra próbálkozik.
+### 🎉 ReleaseNotes Settings (Version Update Splash Screen) {#releasenotes-settings-version-update-splash-screen}
+- `ReleaseNotes__AppVersion`: A verzió karakterlánc, amelyet ez az példány jelent. Ezt a GitHub release tagekkel hasonlítjuk össze, hogy eldöntsük, létezik-e újabb kiadás. Ha üres, a changelog a fordított assembly verzióra tér vissza, és a update hint kikapcsolt marad.
+- `ReleaseNotes__Enabled`: A verziófrissítési splash screen engedélyezése vagy kikapcsolása (true/false). Az alapértelmezett érték `true`. Ha engedélyezve van, az adminisztrátorok egy egyszeri changelog modalt fognak látni az alkalmazás frissítése után, amely a GitHub Releases oldalról lekelt verzióhoz tartozó release note-okat mutatja. Minden adminisztrátor el tudja tüntetni a modalt, és ez csak egy új verzió esetén jelenik meg újra. Állítsa `false` értékre a funkció teljes kikapcsolásához, beleértve az update hintet is.
+- `ReleaseNotes__UpdateHintEnabled`: Mutasson-e egy kis toast értesítést a jobb alsó sarokban az adminisztrátorok számára, ha a GitHub újabb stabil kiadást tesz közzé, mint a telepített verzió (true/false). Az alapértelmezett érték `true`. A toast linkel az adott kiadáshoz, és a böngészőben verzióonként egyszer tüntethető el. A draft és prerelease kiadások figyelmen kívül maradnak. `ReleaseNotes__AppVersion` igénylés; nélküle nem jelenik meg értesítés.
+- `ReleaseNotes__UpdateCheckIntervalHours`: Milyen gyakran frissüljön a GitHub kiadási lista, órában megadva. Az alapértelmezett érték `6`. A rövidebb intervallum gyorsabban láthatóvá teszi az új kiadást egy folyamatosan futó példány esetén, a hosszabb pedig csökkenti a GitHub API hívások számát. A minimum `1`.
+- `ReleaseNotes__RequestTimeoutSeconds`: Egy GitHub API kérés timeout értéke, másodpercekben. Az alapértelmezett érték `10`. Ha lejárt, a changelog és az update hint kikapcsolt maradnak az adott megkísérlésnél, ahelyett hogy nyitva tartanák a kérést; a következő ellenőrzés megpróbálkozik újra.
 
 ### 🔧 Adatbázis karbantartási beállítások {#database-maintenance-settings}
-- `DatabaseMaintenance__Enabled`: Az automatikus napi adatbázis karbantartás engedélyezése vagy kikapcsolása (true/false). Az alapért값 `false`. Ha engedélyezve van, a rendszer automatikusan futtat VACUUM ANALYZE műveleteket az adatbázis teljesítményének optimalizálása és a felesleges adatok (bloat) elkerülése érdekében. További részletekért lásd a [Database Maintenance Guide](DatabaseMaintenance.md) dokumentációt.
-- `DatabaseMaintenance__DailyExecutionTime`: Az az időpont a nap folyamatában, amikor az adatbázis karbantartásnak futnia kell, 24 órás formátumban (HH:mm). Az alapért값 `02:00`. Válasszon egy olyan időpontot, amikor alacsony a rendszer aktivitása.
-- `DatabaseMaintenance__TimeoutMinutes`: A karbantartási műveletekhez megengedett maximális idő percnél kifejezve. Az alapért값 `30`. Növelje ezt az értéket nagyobb adatbázusok esetén.
+- `DatabaseMaintenance__Enabled`: Az automatikus napi adatbázis karbantartás engedélyezése vagy kikapcsolása (true/false). Az alapértelmezett érték `false`. Ha engedélyezve van, a rendszer automatikusan futtat VACUUM ANALYZE műveleteket az adatbázis teljesítményének optimalizálása és a felesleges adatok (bloat) megelőzése érdekében. További részletekért lásd a [Database Maintenance Guide](DatabaseMaintenance.md) dokumentációt.
+- `DatabaseMaintenance__DailyExecutionTime`: Az az időpont a nap folyamán, amikor az adatbázis karbantartásnak futnia kell, 24 órás formátumban (HH:mm). Az alapértelmezett érték `02:00`. Válasszon egy olyan időpontot, amikor a rendszer aktivitása alacsony.
+- `DatabaseMaintenance__TimeoutMinutes`: A karbantartási műveletekhez megengedett maximális idő perces értékben. Az alapértelmezett érték `30`. Növelje ezt az értéket nagyobb adatbázázok esetén.
 
-### 🧬 Csatolék Duplikáció Beállításai {#attachment-deduplication-settings}
-A csatolék duplikáció minden egyedi csatolékot csak egyszer tárol (SHA-256 alapú tartalom-címzés alapján), és ez egy **alapvető funkció, amely mindig engedélyezve van** – szándékoasan nincs rajta be/ki kapcsoló. Csak az alábbi batch/ütemezési paramétereket lehet finomhangolni. A részletes információkért lásd a [Csatolék Duplikáció Útmutatót](AttachmentDeduplication.md).
+### 🧬 Melléklet de Duplikáció Beállításai {#attachment-deduplication-settings}
+A melléklet de-duplikáció minden egyedi melléklet-payloadot csak egyszer tárol (SHA-256 alapú tartalom-adresszolás), és ez egy **alapvető funkció, amely mindig engedélyezve van** – szándékosan nincs be/ki kapcsoló. Csak az alábbi tömeges/ütemezési paraméterek állíthatók be. A teljes részletért lásd a [Attachment Deduplication Guide](AttachmentDeduplication.md) dokumentációt.
 
-- `AttachmentDeduplication__BatchSize`: Az egyetlen hátterezett adatátvitel során tranzakciónként átvitt meglévő csatolékok száma. Az alapértelmezett érték `200`. A nagyobb értékek gyorsabb átvitelt biztosítanak, de nagyobb memóriát és adatbázis-terhelést igényelnek batch alapján.
-- `AttachmentDeduplication__DelayBetweenBatchesMs`: Opcionális szünet (millisekundumban) az átviteli batch-ek között a forgalmas rendszereken tapasztalt adatbázis-terhelés szabályozására. Az alapértelmezett érték `0` (nincs szünet).
-- `AttachmentDeduplication__StartupDelaySeconds`: Késleltetés (másodpercekben) az alkalmazás elindulása után, mielőtt a háttérben futó átvitel megkezdődne, hogy a schéma-átalakítás befejelezésének legyen ideje. Az alapértelmezett érték `20`.
-- `AttachmentDeduplication__OrphanCleanupIntervalHours`: Az állandó gyűjtőmunkás (garbage collection) intervalla (órákban), amely eltávolítja azokat a csatolék tartalmakat, amelyekre már nincs hivatkozás semmelyik e-mailből. Az alapértelmezett érték `12`. Ez függetlenül fut `DatabaseMaintenance__Enabled` értéktől.
-- `AttachmentDeduplication__CommandTimeoutSeconds`: Az adatbázis-parancs lejárati ideje (másodpercekben) a batch műveletekhez (INSERT SHA-256 hashírással és UPDATE). Az alapértelmezett érték `300` (5 perc). Növelje ezt az értéket nagyon nagy adatbázok vagy csatolékok esetén, vagy csökkentse, ha gyorsabb hibaérzékelést szeretne. Ha egy batch továbbra is lejár, a szolgáltatás automatikusan megpróbálja újra a batch méretének felével.
+- `AttachmentDeduplication__BatchSize`: Az egyszeri háttérben futó, már meglévő adatok migrációja során tranzakciónként migrált meglévő mellékletek száma. Az alapértelmezett érték `200`. A nagyobb értékek gyorsabban migrálnak, de több memóriát/adatbázis-terhelést igényelnek batchenként.
+- `AttachmentDeduplication__DelayBetweenBatchesMs`: Opcionális szünet (millisekundyban) a migrációs batchek között a busy rendszereken tapasztalható adatbázis-terhelés korlátozására. Az alapértelmezett érték `0` (nincs szünet).
+- `AttachmentDeduplication__StartupDelaySeconds`: Késleltetés (másodpercekben) az alkalmazás indítása után, mielőtt a háttérben futó migráció megkezdődne, hogy a schéma-migrációnak legyen ideje befejeződni. Az alapértelmezett érték `20`.
+- `AttachmentDeduplication__OrphanCleanupIntervalHours`: Az állandóan futó garbage collection intervalluma (órákban), amely eltávolítja azokat a melléklet-payloadokat, amelyekre már egyetlen e-mail sem hivatkozik. Az alapértelmezett érték `12`. Ez függetlenül fut `DatabaseMaintenance__Enabled` folyamattól.
+- `AttachmentDeduplication__CommandTimeoutSeconds`: Adatbázis parancs timeout (másodpercekben) a migrációs batch műveleteknél (INSERT SHA-256 hasholással és UPDATE). Az alapértelmezett érték `300` (5 perc). Növelje ezt az értéket nagyon nagy adatbázok vagy mellékletek esetén, vagy csökkentse, ha gyorsabb hibalehetőséget szeretne elérni. Ha egy batch még mindig timeoutot idéz elő, a szolgáltatás automatikusan megpróbálkozik a batch méretének felétesítésével.
 
 ### 💾 Fiók tárolási beállítások {#account-storage-settings}
-A fiók alanyi tárolási megjelenítése a Dashboard "Account Overview" táblázatban és a MailAccounts "Show All" táblázatban minden egyes fiók adatbázis-tárolási használatát mutatja (összes e-mail mező + csatolások). Egy autark háttérszolgáltatás (`AccountStorageRefreshService`) összeadja a PostgreSQL `pg_column_size` értékeit oszloponként (minden e-mail mezőjét lefedve anélkül, hogy az e-mail szövegeket olvasna), majd elmenti azokat a `AccountStorageCache` táblázatban. Ez a szolgáltatás függetlenül fut a `DatabaseMaintenance__Enabled`-tól.
 
-- `AccountStorage__Enabled`: A tárolási frissítő szolgáltatás engedélyezése vagy kikapcsolása (true/false). Az alapértelmezett érték `true`. Ha engedélyezve van, a szolgáltatás indításkor lefoglalható backfill folyamatot végez a függő chờó fiókokon (`AccountStorageBackfillState` segítségével hibatűrő), majd ezután napi teljes frissítést. Ha kikapcsolva van, a tárolási értékek csak akkor frissülnek, ha e-mailek szinkronizálódnak, importálódnak vagy törlődnek, de a megjelenített értékek idővel elavulhatnak.
-- `AccountStorage__DailyExecutionTime`: A napi teljes frissítés időpontja (24 órás `HH:mm` formátum). Az alapértelmezett érték `02:30`. Válasszon egy olyan időpontot, amikor a rendszer aktivitása alacsony.
-- `AccountStorage__BackfillDelayMs`: Késleltetés (millisekundumban) a fiókok között az indítási elsődleges backfill során. Az alapértelmezett érték `5000`. Az alacsonyabb értékek felgyorsítják a backfill folyamatot, de növelik az adatbázis terhelését; nagyon nagy archívumok esetén emelje ezt az értéket, hogy elkerülje az adatbázis túlterhelését.
+A fiókonkénti tárolás megjelenítése mutatja az adatbázis tárolási felhasználását (minden e-mail mez + csatolások) az Adاتboard "Account Overview" táblázatban és a MailAccounts "Show All" táblázatban. Egy autark háttérszolgáltatás (`AccountStorageRefreshService`) kiszámítja az értékeket az oszloponkénti PostgreSQL `pg_column_size` összeadásaával (minden e-mail mezét lefedve anélkül, hogy az e-mail törzsét kellene beolvasnia), és elmenti őket a `AccountStorageCache` táblázatba. Ez a szolgáltatás függetlenül fut a `DatabaseMaintenance__Enabled`-tól.
+
+- `AccountStorage__Enabled`: A tárolás frissítő szolgáltatásos engedélyezése vagy kikapcsolása (true/false). Az alapértelmezett érték `true`. Ha engedélyezve van, a szolgáltatás indításkor folytatható feltöltést (backfill) végez a függő chờó fiókokra (hibatűrő a `AccountStorageBackfillState` révén), majd ezután napi teljes frissítést. Ha kikapcsolva van, a tárolási értékek csak akkor frissülnek, ha e-mailek szinkronizálódnak, importálódnak vagy törlődnek, de a megjelenített értékek idővel elavulhatnak.
+- `AccountStorage__DailyExecutionTime`: A nap folyamán meghatározott időpont (24 órás formátum `HH:mm`) az összes fiók napi teljes frissítéséhez. Az alapértelmezett érték `02:30`. Válasszon egy olyan időpontot, amikor a rendszer aktivitása alacsony.
+- `AccountStorage__BackfillDelayMs`: Késleltetés (millisekundumban) a fiókok között az indítási kezdeti feltöltés során. Az alapértelmezett érték `5000`. Az alacsonyabb értékek felgyorsítják a feltöltést, de növelik az adatbázis terhelését; nagyon nagy archívumok esetén emelje ezt az értéket az adatbázis túlterhelésének elkerülése érdekében.
 - `AccountStorage__RefreshBatchDelayMs`: Késleltetés (millisekundumban) a fiókok között a napi teljes frissítés során. Az alapértelmezett érték `1000`. Az alacsonyabb értékek felgyorsítják a frissítést, de növelik az adatbázis terhelését; nagyon nagy archívumok esetén emelje ezt az értéket.
-- `AccountStorage__CommandTimeoutSeconds`: Adatbázis parancs timeout (másodpercekben) a fiók alanyi tárolási számításához (`pg_column_size` egy fiók összes során). Az alapértelmezett érték `300` (5 perc). A számítás minden e-mail sort olvas, beleértve a TOAST adatokat is, ami nagyon nagy archívumok esetén (250k+ e-mail) több mint egy percet is igénybe vehethet; a korábbi 30 másodperces Npgsql alapértelmezett érték miatt a frissítés némahibával omlott össze, és a dashboard elavult értékeket mutatott. Emelje ezt az értéket, ha a számítás még mindig timeout-ot idéz az Ön archívumánál.
+- `AccountStorage__CommandTimeoutSeconds`: Adatbázis parancs timeout (másodpercben) a fiókonkénti tárolás kiszámításához (`pg_column_size` egy fiók összes során). Az alapértelmezett érték `300` (5 perc). A kiszámítás minden e-mail sort beolvas, beleértve a TOAST adatokat is, ami nagyon nagy archívumok esetén (250k+ e-mail) jóval egy perc felett is eltarthat; a korábbi 30 másodperces Npgsql alapértelmezett értéke miatt a frissítés néma módon elbukott, és az adatlap elavult értékeket mutatott. Emelje ezt az értéket, ha a kiszámítás még mindig timeoutot idéz az Ön archívumánál.
 
-> 💡 **Megjegyzés**: A tárolási értékek azonnal frissülnek minden e-mail szinkronizálás, importálás vagy megőrzési (retention) törlés után, így a megjelenített értékek az napi frissítés nélkül is naprakész maradnak. A napi frissítés egy biztonsági háló, amely az extrém eseteket (pl. közvetlen adatbázis-módosítások) kezeli.
+> 💡 **Megjegyzés**: A tárolási értékek azonnal frissülnek minden e-mail szinkronizálás, importálás vagy megőrzési (retention) törlés után, így a megjelenített értékek a napi frissítés nélkül is naprakész maradnak. A napi frissítés egy biztonsági háló, amely kiszúrja az átmeneti eseteket (pl. közvetlen adatbázis-módosításokat).
 
 ### 📝 Naplózási beállítások {#logging-settings}
 - `Logging__LogLevel__Default`: Az alkalmazás alapértelmezett naplózási szintje. A rendelkezésre álló szintek: `Trace`, `Debug`, `Information`, `Warning`, `Error`, `Critical`, `None`. Az alapértelmezett érték: `Information`.
@@ -530,49 +533,48 @@ A fiók alanyi tárolási megjelenítése a Dashboard "Account Overview" táblá
 - `Logging__LogLevel__Microsoft_EntityFrameworkCore_Database_Command`: A naplózási szint az Entity Framework adatbázis parancsokhoz. Alapértelmezett: `Warning`.
 
 ### 🛡️ Biztonsági beállítások {#security-settings}
+- `AllowedHosts`: A host nevek pontos félütközővel tagolt listája, amelyeket az alkalmazásnak megengedett kiszolgálni. Ez segít megelőzni az HTTP Host header támadásokat. Példa: `AllowedHosts=mailarchiver.example.com;www.mailarchiver.example.com`. **Fontos**: Ne használjon `*`-t termelési környezetben, mivel ez kikapcsolja a host header validációt.
 
-- `AllowedHosts`: A host nevek pontosvesszővel elválasztott listája, amelyeket az alkalmazás szolgáltatni jogosult. Ez segít megelőzni az HTTP Host header támadásokat. Példa: `AllowedHosts=mailarchiver.example.com;www.mailarchiver.example.com`. **Fontos**: Ne használjon `*`-t term produksiós környezetben, mivel az kikapcsolja a host header validációt.
+#### 🔐 Hitelesítő adatok titkosítása tároláskor {#credential-encryption-at-rest}
+A levél számlák hitelesítő adatai (IMAP jelszó, M365 client secret és MSA OAuth tokenek) az adatbázisban titkosítva tárolhatók. A titkosítási kulcs az adatbázis **kívül** marad (környezeti változó / Docker secret), így az adatbázis mentés (dump) önmagában sem elég a hitelesítő adatok leolvasásához.
 
-#### 🔐 Hitelesítő adatok titkosítása tároláskor (At Rest) {#credential-encryption-at-rest}
-A mail fiók hitelesítő adatai (IMAP jelszó, M365 client secret és MSA OAuth tokenek) az adatbázisban titkosítva tárolhatók. A titkosítási kulcs az adatbázis **kivül** marad (környezeti változó / Docker secret), így az adatbázis mentés (dump) önmagában sem elég a hitelesítő adatok kiolvasásához.
-
-- `Security__CredentialEncryptionKey`: Base64 kódolt 256 bites (32 byte) kulcs (key encryption key). Generáljon egyet a következővel:
+- `Security__CredentialEncryptionKey`: Base64 kódolt 256 bites (32 byte) kulcs (key encryption key). Generáljon ilyen kulcsot a következő paranccsal:
   ```bash
   openssl rand -base64 32
   ```
-  A değeri beállítása környezeti változóként (ajánlott: `Security__CredentialEncryptionKey` a compose fájlban vagy a konténer környezetében). Az alkalmazás nem támogatja a `_FILE` stílusú Docker secretet — ha Docker secretet használ, mountálja azt, és töltse be a tartalmát a környezeti változóba az entrypoint során. Soha ne committeleyin kulcsot a `appsettings.json`-ba. Amikor egy kulcs konfigurálva van, a hitelesítő adatok íráskor titkosítva vannak, és egy háttérszolgáltatás egyszeri feladatként a meglévő plain text hitelesítő adatokat is titkosítja.
-- `Security__EncryptAccountCredentials`: Az új/frissített hitelesítő értékek titkosításának engedélyezése vagy tiltása (true/false). Az alapértelmezett érték `true`. Ha nincs konfigurálva kulcs, a hitelesítő adatok plain text formában tárolódnak, és a folyamat megindításakor figyelmeztetés kerül a logokban — a meglévő telepítések nem érintettek, amíg meg nem jelenik egy kulcs.
-- `Security__CredentialEncryptionBackfill`: Arról, hogy a háttérszolgáltatás a folyamat megindításakor titkosítsa-e a meglévő plain text hitelesítő adatokat (true/false). Az alapértelmezett érték `true`. Ha nincs konfigurált kulcs, a művelet semmi nem csinál.
-- `Security__CredentialEncryptionKeyPrevious`: Opcionális korábbi kulcs, amely csak az vele titkosított értékek feltolásához szolgál (kulcscserekendezélyezéshez/key rotation). Az új értékek mindig `Security__CredentialEncryptionKey` segítségével kerülnek titkosításra.
+  A değeri beállítása környezeti változóként történik (ajánlott: `Security__CredentialEncryptionKey` a compose fájlban vagy a konténer környezetben). Az alkalmazás nem támogatja a `_FILE` stílusú Docker secreteket — ha Docker secret-et használ, csengessen bele (mount), és töltse be a tartalmát a környezeti változóba az entrypoint során. Soha ne tárolja a kulcsot a `appsettings.json`-ban. Amikor egy kulcs konfigurálva van, a hitelesítő adatokat íráskor titkosítják, és egy háttérszolgáltatás egyszer titkosítja a meglévő plain text hitelesítő adatokat is.
+- `Security__EncryptAccountCredentials`: Az új/frissített hitelesítő értékek titkosításának engedélyezése vagy tiltása (true/false). Az alapértelmezett érték `true`. Ha nincs konfigurálva kulcs, a hitelesítő adatok plain text formátumban tárolódnak, és a folyamat megindításakor figyelmeztetés kerül a logokban — a meglévő telepítések nem érintettek, amíg meg nem adjon egy kulcsot.
+- `Security__CredentialEncryptionBackfill`: Arról, hogy a háttérszolgáltatnak a folyamat megindításakor titkosítania kell-e a meglévő plain text hitelesítő adatokat (true/false). Az alapértelmezett érték `true`. Konfigurált kulcs nélkül semmit nem tesz.
+- `Security__CredentialEncryptionKeyPrevious`: Opcionális korábbi kulcs, amely csak azzal titkosított értékek feltöréséhez (dekrétálásához) használható (kulcscsere esetén). Az új értékek mindig a `Security__CredentialEncryptionKey` kulccsal kerülnek titkosításra.
 
-  > ⚠️ **Kulcscsere (Key rotation)**: a csere után tartsa konfigurálva a `Security__CredentialEncryptionKeyPrevious`-at **amíg minden hitelesítő adat újrátírásra nem kerül** (például a fiók szerkesztése vagy egy automatikus OAuth token frissítés által) — a régi kulccsal titkosított meglévő értékek *nem* kerülnek automatikusan új kulccsal titkosításra. Amint eltávolítja a korábbi kulcsot, minden olyan hitelesítő adat, amely még ezzel van titkosítva, olvashatatlanná válik, és újra kell 되어 megadni. Amíg konfigurálva van, olyan biztonságosan kell kezelni, mint a jelenlegi kulcsot.
+  > ⚠️ **Kulcscsere (Key rotation)**: a csere után tartsa konfigurálva a `Security__CredentialEncryptionKeyPrevious`-at **amíg minden hitelesítő adat újravрéseltésre nem került** (például a fiók szerkesztésével vagy egy automatikus OAuth token frissítésével) — az óregi kulccsal titkosított meglévő értékek *nem* kerülnek automatikusan új titkosítás alá az új kulccsal. Amikor eltávolítja a korábbi kulcsot, minden olyan hitelesítő adat, amely még ezzel a kulccsal van titkosítva, olvashatatlanná válik, és újra be kell adni. Amíg konfigurálva van, olyan biztonságosan kell kezelni, mint a jelenlegi kulcsot.
 
-> ⚠️ **Tartsa biztonságban a kulcsot**: A kulcs nélkül a titkosított hitelesítő adatok nem állíthatók vissza, és újra kell őket adni. Készítsen mentést a kulcsról az adatbázis mentéseivel együtt (de különállóan)!
+> ⚠️ **Tartsa biztonságban a kulcsot**: A kulcs hiányában a titkosított hitelesítő adatok nem állíthatók vissza, és újra kell őket adni. Tartsa meg a kulcsot a adatbázis mentéseivel együtt (de külön is) biztonságos mentésként.
 >
-> 💡 **Meglévő telepítések**: Frissítsen biztonságosan — amíg nincs beállítva `Security__CredentialEncryptionKey`, semmi sem változik. Csak akkor állítsa be a kulcsot, amikor készen áll; a meglévő plain text hitelesítő adatok olvashatóak maradnak, és a háttérben titkosításra kerülnek.
+> 💡 **Meglévő telepítések**: Frissítsen biztonságosan — amíg nincs beállítva `Security__CredentialEncryptionKey`, semmi sem változik. Konfigurálja a kulcsot, amikor készen áll; a meglévő plain text hitelesítő adatok olvashatóak maradnak, és a háttérben titkosításra kerülnek.
 
 ### 🔐 OIDC Konfiguráció {#oidc-configuration}
 
-Az OpenID Connect hitelesítés részletes beállítási útmutatárohoz tekintse meg az [OIDC Implementation Guide](OIDC_Implementation.md) dokumentációt.
+Az OpenID Connect hitelesítés részletes beállítási útmutatóért lásd a [OIDC Implementation Guide](OIDC_Implementation.md) dokumentációt.
 
 #### Alapvető OIDC Beállítások {#basic-oidc-settings}
 - `OAuth__Enabled`: Az OIDC hitelesítés engedélyezése vagy letiltása (true/false)
 - `OAuth__Authority`: Az OpenID Connect authority URL (pl. https://sts.windows.net/{TENANT-ID}/ az Azure AD esetén)
-- `OAuth__ClientId`: Az identitásmező szolgáltató által kiosztott client ID
-- `OAuth__ClientSecret`: Az identitásmező szolgáltató által kiosztott client secret
-- `OAuth__DisplayName`: Opcionális megjelenítési név, amely az OIDC bejelentkezési gombon és az automatikus átirányítási oldalon jelenik meg (pl. `PocketID SSO`). Ha elhagyja, az általános "Login with OAuth" felirat kerül alkalmazásra.
-- `OAuth__ClientScopes__0`: Az első kért scope az identitásmező szolgáltatótól (openid)
-- `OAuth__ClientScopes__1`: A második kért scope az identitásmező szolgáltatótól (profile)
-- `OAuth__ClientScopes__2`: A harmadik kért scope az identitásmező szolgáltatótól (email)
-- `OAuth__ResponseMode`: Az autorizációs kérés opcionális response mode típusa (`query`, `fragment` vagy `form_post`). Az alapértelmezett érték `form_post`, az ASP.NET Core alapértelmezett beállítása. Állítsa `query` értékre olyan szolgáltatók esetén, amelyek nem támogatják a `form_post`-ot, mint például a Synology SSO Server. Lásd: [Provider Compatibility](OIDC_Implementation.md#provider-compatibility).
+- `OAuth__ClientId`: Az identitásszolgáltató által kiosztott client ID
+- `OAuth__ClientSecret`: Az identitásszolgáltató által kiosztott client secret
+- `OAuth__DisplayName`: Opcionális megjelenítési név, amely az OIDC bejelentkezési gombon és az automatikus átirányítási oldalon látható (pl. `PocketID SSO`). Ha elhagyják, az általános "Login with OAuth" felirat kerül alkalmazásra.
+- `OAuth__ClientScopes__0`: Az első kért scope az identitásszolgáltatótól (openid)
+- `OAuth__ClientScopes__1`: A második kért scope az identitásszolgáltatótól (profile)
+- `OAuth__ClientScopes__2`: A harmadik kért scope az identitásszolgáltatótól (email)
+- `OAuth__ResponseMode`: Az engedélyezési kérés opcionális response mode (`query`, `fragment` vagy `form_post`). Az alapértelmezett érték `form_post`, az ASP.NET Core alapértelmezett beállítása. Állítsa `query` értékre olyan szolgáltatók esetén, amelyek nem támogatják a `form_post`-ot, mint például a Synology SSO Server. Lásd: [Provider Compatibility](OIDC_Implementation.md#provider-compatibility).
 - `OAuth__AutoApproveUsers`: Az új OIDC felhasználók automatikus jóváhagyása manuális adminisztrátori jóváhagyás nélkül (true/false). Az alapértelmezett érték `false`.
 
 #### Felhasználói Provisioning Beállítások {#user-provisioning-settings}
-- `OAuth__AutoApproveUsers`: Az új OIDC felhasználók automatikus jóváhagyása manuális adminisztrátori jóváhagyás nélkül (true/false). Az alapértelmezett érték `false`. Ha engedélyezve van, az OIDC szolgáltatón keresztül hitelesített felhasználók azonnal aktiválódnak, és hozzáférhetnek az alkalmazáshoz. Ha letiltva van (alapértelmezett), az új OIDC felhasználók inaktív állapotban kerülnek létrevetésre, és adminisztrátori manuális aktiválást igényelnek. Részletes információkért lásd: [Auto-Approve OIDC Users](OIDC_Implementation.md#auto-approve-oidc-users).
-- `OAuth__AdminEmails__0`, `OAuth__AdminEmails__1`, stb.: E-mail címek, amelyek automatikusan adminisztrátorként kerülnek létrevetésre (provisioning). Azok a felhasználók, akik ezekkel az e-mail címekkel rendelkeznek, az első OAuth bejelentkezéskor aktív adminisztrátorként kerülnek létrevetésre, megkerülve a normál jóváhagyási folyamatot. Az e-mail címek összehasonlítása nem érzékeny a kis- és nagybetűre.
+- `OAuth__AutoApproveUsers`: Az új OIDC felhasználók automatikus jóváhagyása manuális adminisztrátori jóváhagyás nélkül (true/false). Az alapértelmezett érték `false`. Ha engedélyezve van, az OIDC szolgáltatón keresztül hitelesített felhasználók azonnal aktiválódnak, és hozzáférhetnek az alkalmazáshoz. Ha letiltva van (alapértelmezett), az új OIDC felhasználók inaktív állapotban kerülnek létrevetésre, és adminisztrátori manuális aktiválást igényelnek. Részletes információért lásd a [Auto-Approve OIDC Users](OIDC_Implementation.md#auto-approve-oidc-users) részt.
+- `OAuth__AdminEmails__0`, `OAuth__AdminEmails__1`, stb.: E-mail címek, amelyek automatikusan adminisztrátorként kerülnek létrevetésre (provisioning). Azok a felhasználók, akik ezekkel az e-mail címekkel rendelkeznek, az első OAuth bejelentkezéskor aktív adminisztrátorként kerülnek létrevetésre, megkerülve a normál jóváhagyási folyamatot. Az e-mail címek összehasonlítása nem érzékeny a kis- és nagybetűkre.
 
 #### Jelszó nélküli Bejelentkezési Beállítások {#passwordless-login-settings}
-- `OAuth__DisablePasswordLogin`: A felhasználónév/jelszó bejelentkezés letiltása (true/false). Az alapértelmezett érték `false`. Ha engedélyezve van, a jelszó űrlap elrejtésre kerül, **és** a szerver minden jelszó POST kérést elutasít, így csak az OAuth bejelentkezés áll rendelkezésre. `OAuth__Enabled=true` szükséges hozzá. Ha az OAuth letiltva van, ez a beállítás nem gyakorol hatást.
+- `OAuth__DisablePasswordLogin`: A felhasználónév/jelszó bejelentkezés letiltása (true/false). Az alapértelmezett érték `false`. Ha engedélyezve van, a jelszó űrlap elrejtésre kerül, **és** a szerver minden jelszó POST kérést elutasít, így csak az OAuth bejelentkezés áll rendelkezésre. Ehhez `OAuth__Enabled=true` szükséges. Ha az OAuth letiltva van, ez a beállítás nem hatásos.
 - `OAuth__AutoRedirect`: A felhasználók automatikus átirányítása az OAuth szolgáltatóhoz (true/false). Az alapértelmezett érték `false`. Ehhez szükséges, hogy a `OAuth__DisablePasswordLogin` értéke `true` legyen. A felhasználók egy rövid betöltési képernyőt fognak látni az átirányítás előtt.
 
 #### Példa: Teljes OIDC-First Konfiguráció {#example-full-oidc-first-configuration}
@@ -628,20 +630,20 @@ volumes:
   - ./certs:/https  # Certificate directory
 ```
 
-5. **Helyezze el a tanúsítvány fájlját** (pl. `localhost.pfx`) a gazdagép rendszerén a `./certs` könyvtárban.
+5. **Helyezze el a tanúsítvány fájlját** (pl. `localhost.pfx`) a gazdagép `./certs` könyvtárában.
 
 ### Környezeti változók magyarázata {#environment-variable-explanations}
 
-- `Kestrel__Endpoints__Http__Url`: HTTP végpont URL (alapértelmezett: http://0.0.0.0:5000)
-- `Kestrel__Endpoints__Https__Url`: HTTPS végpont URL (alapértelmezett: https://0.0.0.0:5001)
+- `Kestrel__Endpoints__Http__Url`: HTTP endpoint URL (alapértelmezett: http://0.0.0.0:5000)
+- `Kestrel__Endpoints__Https__Url`: HTTPS endpoint URL (alapértelmezett: https://0.0.0.0:5001)
 - `Kestrel__Endpoints__Https__Certificate__Path`: A PFX tanúsítvány fájl elérési útja a konténeren belül
 - `Kestrel__Endpoints__Https__Certificate__Password`: Jelszó a PFX tanúsítvány fájljához
 
 > 💡 **Megjegyzés**: Ez a konfiguráció opcionális. Ha HTTPS-sel ellátott reverse proxyt használ (ajánlott), akkor a reverse proxy és az alkalmazás közötti kommunikáció HTTP maradhat. Azonban érzékeny környezetben a maximális biztonság érdekében érdemes lehet a Kestrelen is engedélyezni a HTTPS-t az egész kommunikációs útvonal titkosítása érdekében.
 
-## 🔑 Titkosítás kezelése a term production környezetben {#secrets-management-for-production}
+## 🔑 Titkos adatkezelés term production környezetbe {#secrets-management-for-production}
 
-A szenzitív adatok, például az adatbázis jelszavak, adminisztrátori hitelesítési adatok és az OAuth client secretok közvetlen hardkodása a `docker-compose.yml` fájlba biztonsági kockázatot jelent, különösen, ha a fájlt a verziókezelőbe (version control) beküldik. A javasolt megközelítés ezek az értékek externalizálása egy `.env` fájlba, amelyet a Docker Compose automatikusan betölt.
+A szenzitív adatok, például az adatbázis jelszavak, admin hitelesítési adatok és OAuth client secret értékek közvetlen hardkodálása a `docker-compose.yml` fájlba biztonsági kockázat, különösen, ha a fájlt a verziókezelőbe (version control) feltöltik. A javasolt megközelítés ezek az értékek externalizálása egy `.env` fájlba, amelyet a Docker Compose automatikusan betölt.
 
 ### 📄 A `.env` fájl {#the-env-file}
 
@@ -665,11 +667,11 @@ CREDENTIAL_ENCRYPTION_KEY=YourBase64Encoded32ByteKey
 KESTREL_CERT_PASSWORD=YourCertPassword
 ```
 
-**Fontos**: A Docker Compose automatikusan olvassa be a `.env` fájlt ugyanabból a mappából — nem kell manuálisan hivatkozni rá. A `.env` fájlban definiált összes változó elérhető a `docker-compose.yml` fájlban a `${VARIABLE_NAME}` szintaxis segítségével.
+**Fontos**: A Docker Compose automatikusan olvassa be a `.env` fájlt ugyanabból a mappából — nem kell manuálisan hivatkozni rá. A `.env`-ben definiált összes változó elérhető a `docker-compose.yml`-ben a `${VARIABLE_NAME}` szintaxis használatával.
 
 ### 🐳 Adaptált `docker-compose.yml` {#adapted-docker-composeyml}
 
-A telepítési lépésekben szereplő `docker-compose.yml`-at úgy kell módosítani, hogy a hardkodált titkok helyett helyőrzőket (placeholders) használjon:
+A telepítési lépésekből származó `docker-compose.yml`-at úgy kell módosítani, hogy a hardkodolt titkos adatok helyett helyőrzőket (placeholders) használjon:
 
 ```yaml
 services:
@@ -702,9 +704,9 @@ services:
     # ... volumes, networks ...
 ```
 
-### 📋 `.env.example` sablon adminisztrátorok számára {#envexample-template-for-administrators}
+### 📋 `.env.example` Sablon adminisztrátoroknak {#envexample-template-for-administrators}
 
-Hozzon létre egy `.env.example` fájlt a tárhelyén (repository), amely sablonként szolgál más adminisztrátorok számára. Ez tartalmaz helyőrző értékeket és dokumentációt, de **nem tartalmaz valódi titkos adatokat**:
+Hozzon létre egy `.env.example` fájlt a tárhelyében (repository), amely sablonként szolgál más adminisztrátorok számára. Ez a fájl tartalmaz helyőrző értékeket és dokumentációt, de **nem tartalmaz valódi titkos adatokat**:
 
 ```env
 # ============================================
@@ -732,16 +734,16 @@ CREDENTIAL_ENCRYPTION_KEY=change_me_base64_32_byte_key
 
 ### ✅ Best Practices {#best-practices}
 
-- **Használja a `.env.example`-et sablonként**
-- **Állítson be szigorú fájlengedélyeket** — Korlátozza a hozzáférést a `.env` fájlhoz:
+- **Használjon `.env.example`-ot sablonként**
+- **Állítson be szigorú fájlengedélyeket** — Oltsa meg a hozzáférést a `.env` fájlhoz:
   ```bash
   chmod 600 .env
   ```
-- **Használjon erős jelszavakat** — Generáljon hosszú, véletlenszerű jelszavakat (legalább 16 karakterrel), betűk, számok és speciális karakterek keverékével.
-- **Korlátozza a `.env` fájlhoz való hozzáférést** — Csak a Docker Compose-t futtató felhasználónak should legyen olvasási jogosultsága a `.env` fájlhoz.
+- **Használjon erős jelszavakat** — Generáljon hosszú, véletlenszerű jelszavakat (legalább 16 karakter), betűk, számok és speciális karakterek keverékével.
+- **Korlátozza a `.env` fájl elérését** — Csak a Docker Compose-t futtató felhasználónak should legyen olvasási engedélye a `.env` fájlhoz.
 
 ## 🔒 Biztonsági megjegyzések {#security-notes}
 
-- Használjon erős jelszavakat és változtassa meg a gyári hitelesítő adatokat. A jelszavak legalább 12 karakter hosszúak powin be a kisbetűk, nagybetűk, számok és speciális karakterek keverékét tartalmazóak. Kerülje a gyakori szavak vagy könnyen leleplezhető információk használatát.
-- Termelésben fontos HTTPS implementálása egy reverse proxy segítségével
+- Használjon erős jelszavakat, és değiştirje a gyári hitelesítő adatokat. A jelszavak legalább 12 karakter hosszúak legyenek, és tartalmazzanak nagybetűket, kisbetűket, számokat és speciális karaktereket. Kerülje a gyakori szavak vagy könnyen kitalálható információk használatát.
+- Üret környékben fontolná meg az HTTPS implementálását reverse proxy segítségével
 - A PostgreSQL adatbázis rendszeres mentése javasolt. A részletes mentési és visszaállítási folyamatokért lásd a [Backup and Restore Guide](BackupRestore.md) dokumentációt.
