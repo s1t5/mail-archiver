@@ -3420,6 +3420,9 @@
   <data name="AuditExport" xml:space="preserve">
     <value>Esportazione dati di audit</value>
   </data>
+  <data name="DraftCreated" xml:space="preserve">
+    <value>Bozza creata</value>
+  </data>
   <data name="AuditExportHistory" xml:space="preserve">
     <value>Cronologia delle esportazioni</value>
   </data>

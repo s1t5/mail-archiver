@@ -1,4 +1,5 @@
 using MailArchiver.Models;
+using MailArchiver.Services.Shared;
 using Microsoft.Graph;
 using Microsoft.Graph.Models;
 
@@ -453,15 +454,7 @@ namespace MailArchiver.Services.Providers.Graph
         /// Checks if a folder name indicates a drafts folder.
         /// </summary>
         public bool IsDraftsFolder(string? folderName)
-        {
-            var draftsFolderNames = new[]
-            {
-                "drafts", "entwürfe", "brouillons", "bozze"
-            };
-
-            string folderNameLower = folderName?.ToLowerInvariant() ?? "";
-            return draftsFolderNames.Any(name => folderNameLower.Contains(name));
-        }
+            => DraftFolderResolver.IsDraftsFolderName(folderName);
 
         /// <summary>
         /// Checks if a folder name indicates outgoing mail based on its name in multiple languages.

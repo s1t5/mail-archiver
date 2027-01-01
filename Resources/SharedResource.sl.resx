@@ -3420,6 +3420,9 @@
   <data name="AuditExport" xml:space="preserve">
     <value>Izvoz podatkov za revizijo</value>
   </data>
+  <data name="DraftCreated" xml:space="preserve">
+    <value>Osnutek ustvarjen</value>
+  </data>
   <data name="AuditExportHistory" xml:space="preserve">
     <value>Zgodovina izvozov</value>
   </data>

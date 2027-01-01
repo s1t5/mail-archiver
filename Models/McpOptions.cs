@@ -37,6 +37,12 @@ namespace MailArchiver.Models
         /// <summary>Maximum message size (in bytes) the get_email_eml and get_email_raw tools will return inline.</summary>
         public long MaxMessageBytes { get; set; } = 10_000_000;
 
+        /// <summary>Master switch for the write tool create_draft. Off by default: drafts land in a live mailbox, not in the archive.</summary>
+        public bool AllowDraftCreation { get; set; } = false;
+
+        /// <summary>Upper bound for the draft body (text + HTML) accepted by create_draft.</summary>
+        public long MaxDraftBytes { get; set; } = 10_000_000;
+
         /// <summary>Fixed-window request budget per API key per minute.</summary>
         public int RateLimitPerMinute { get; set; } = 120;
     }

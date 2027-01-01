@@ -42,7 +42,7 @@ services:
       - Api__MaxPageSize=100
       - Api__RateLimitPerMinute=120
 
-      # MCP Server Settings (Model Context Protocol for AI agents, read-only, disabled by default)
+      # MCP Server Settings (Model Context Protocol for AI agents, disabled by default; create_draft is the only write tool)
       - Mcp__Enabled=false
       - Mcp__AllowAttachmentDownloads=true
       - Mcp__DefaultPageSize=20
@@ -50,6 +50,8 @@ services:
       - Mcp__MaxAttachmentBytes=10000000
       - Mcp__AllowMessageDownloads=true
       - Mcp__MaxMessageBytes=10000000
+      - Mcp__AllowDraftCreation=false
+      - Mcp__MaxDraftBytes=10000000
       - Mcp__RateLimitPerMinute=120
 
       # MailSync Settings
@@ -283,7 +285,7 @@ The optional read-only REST API is **disabled by default**. See the [REST API gu
 - `Api__RateLimitPerMinute`: Fixed-window request budget per API key per minute (default `120`).
 
 ### 🤖 MCP Server Settings
-The optional MCP (Model Context Protocol) server exposes the same read-only mail access as the REST API to AI agents over the Streamable HTTP transport. It is **disabled by default**. See the [MCP guide](MCP.md) for the full reference. MCP reuses the exact same API keys as the REST API (`ma_...` bearer tokens) and the same per-user account-access scoping.
+The optional MCP (Model Context Protocol) server exposes the same mail access as the REST API to AI agents over the Streamable HTTP transport. It is **disabled by default**. All tools are read-only except the optional `create_draft` write tool, which is gated by `Mcp__AllowDraftCreation` and never sends mail. See the [MCP guide](MCP.md) for the full reference. MCP reuses the exact same API keys as the REST API (`ma_...` bearer tokens) and the same per-user account-access scoping.
 - `Mcp__Enabled`: Master switch for the MCP server (default `false`). When `false`, the `/mcp` endpoint returns `404`.
 - `Mcp__AllowAttachmentDownloads`: Allow the `get_attachment` tool to return attachment bytes (default `true`). When `false`, the tool returns an error.
 - `Mcp__DefaultPageSize`: Default page size used by `search_emails` when the caller omits `pageSize` (default `20`).
@@ -291,6 +293,8 @@ The optional MCP (Model Context Protocol) server exposes the same read-only mail
 - `Mcp__MaxAttachmentBytes`: Maximum attachment size (in bytes) the `get_attachment` tool will return inline as base64; larger attachments are refused (default `10000000` ≈ 10 MB).
 - `Mcp__AllowMessageDownloads`: Allow the `get_email_eml` and `get_email_raw` tools to return complete messages (default `true`). When `false`, the tools return an error. A complete message carries its attachments, so **both** this switch and `Mcp__AllowAttachmentDownloads` must be `true`; turning either one off disables both tools.
 - `Mcp__MaxMessageBytes`: Maximum message size (in bytes) the `get_email_eml` and `get_email_raw` tools will return inline; larger messages are refused (default `10000000` ≈ 10 MB).
+- `Mcp__AllowDraftCreation`: Master switch for the write tool `create_draft` (default `false`). When `false`, the tool returns an error. Drafts land in the live mailbox drafts folder and nothing is ever sent.
+- `Mcp__MaxDraftBytes`: Upper bound for the draft body accepted by `create_draft` (default `10000000` ≈ 10 MB); larger bodies are refused.
 - `Mcp__RateLimitPerMinute`: Fixed-window request budget per API key per minute (default `120`).
 
 ### 📨 MailSync Settings

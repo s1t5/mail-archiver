@@ -3420,6 +3420,9 @@
   <data name="AuditExport" xml:space="preserve">
     <value>Auditdata-export</value>
   </data>
+  <data name="DraftCreated" xml:space="preserve">
+    <value>Concept aangemaakt</value>
+  </data>
   <data name="AuditExportHistory" xml:space="preserve">
     <value>Exportgeschiedenis</value>
   </data>

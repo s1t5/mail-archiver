@@ -49,6 +49,7 @@ namespace MailArchiver.Models
         DeletionPolicy,
         SyncAcknowledgeFailures,
         Retention,
-        AuditExport
+        AuditExport,
+        DraftCreated
     }
 }

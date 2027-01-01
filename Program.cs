@@ -214,7 +214,8 @@ if (mcpEnabled)
     builder.Services.AddMcpServer()
         .WithHttpTransport(options => options.Stateless = true)
         .WithTools<MailArchiver.Mcp.Tools.AccountsMcpTool>()
-        .WithTools<MailArchiver.Mcp.Tools.EmailsMcpTool>();
+        .WithTools<MailArchiver.Mcp.Tools.EmailsMcpTool>()
+        .WithTools<MailArchiver.Mcp.Tools.DraftsMcpTool>();
 }
 // ===== End MCP server block =====
 
@@ -454,6 +455,7 @@ builder.Services.AddSingleton<MailArchiver.Services.Providers.Graph.GraphAuthCli
 builder.Services.AddScoped<MailArchiver.Services.Providers.Graph.IGraphFolderService, MailArchiver.Services.Providers.Graph.GraphFolderService>();
 builder.Services.AddScoped<MailArchiver.Services.Providers.Graph.GraphMailArchiver>();
 builder.Services.AddScoped<MailArchiver.Services.Providers.Graph.GraphMailRestorer>();
+builder.Services.AddScoped<MailArchiver.Services.Providers.Graph.GraphDraftService>();
 builder.Services.AddScoped<MailArchiver.Services.Providers.Graph.GraphMailSyncService>();
 
 // GraphEmailService facade – implements both IGraphEmailService and IProviderEmailService
@@ -597,6 +599,7 @@ builder.Services.AddScoped<IBandwidthService, BandwidthService>();
 builder.Services.AddScoped<MailArchiver.Services.Providers.Imap.ImapConnectionFactory>();
 builder.Services.AddScoped<MailArchiver.Services.Providers.Imap.IImapFolderService, MailArchiver.Services.Providers.Imap.ImapFolderService>();
 builder.Services.AddScoped<MailArchiver.Services.Providers.Imap.ImapMailRestorer>();
+builder.Services.AddScoped<MailArchiver.Services.Providers.Imap.ImapDraftService>();
 builder.Services.AddScoped<MailArchiver.Services.Providers.Imap.ImapMailSyncService>();
 
 builder.Services.AddScoped<MailArchiver.Services.Core.EmailCoreService>();

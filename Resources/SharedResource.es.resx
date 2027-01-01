@@ -3425,6 +3425,9 @@
   <data name="AuditExport" xml:space="preserve">
     <value>Exportación de datos de auditoría</value>
   </data>
+  <data name="DraftCreated" xml:space="preserve">
+    <value>Borrador creado</value>
+  </data>
   <data name="AuditExportHistory" xml:space="preserve">
     <value>Historial de exportaciones</value>
   </data>

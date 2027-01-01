@@ -3446,6 +3446,9 @@
   <data name="AuditExport" xml:space="preserve">
     <value>監査データエクスポート</value>
   </data>
+  <data name="DraftCreated" xml:space="preserve">
+    <value>下書きを作成しました</value>
+  </data>
   <data name="AuditExportHistory" xml:space="preserve">
     <value>エクスポート履歴</value>
   </data>
