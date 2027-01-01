@@ -6,11 +6,12 @@ mirrors the read-only [REST API](API.md): same data, same per-user permission
 model, same access logging — just packaged as MCP tools instead of REST
 endpoints, so an LLM agent can discover and call them directly.
 
-The point is to let an AI agent read archived mail **without ever exposing
-mailbox credentials or talking to the mail provider.** A scoped per-user API key
-is a capability to *read the archive*, not a credential to *be the mailbox* — it
-inherits only its owner's mailbox permissions, grants no write path, and can be
-revoked instantly without touching the underlying mail account.
+The point is to let an AI agent work with archived mail **without ever
+exposing mailbox credentials or talking to the mail provider.** A scoped
+per-user API key is a capability to *use the archive*, not a credential to
+*be the mailbox* — it inherits only its owner's mailbox permissions, can be
+revoked instantly without touching the underlying mail account, and every
+call lands on the access log.
 
 > ⚠️ **The MCP server is disabled by default.** It must be explicitly enabled in
 > configuration (see [Enabling the MCP server](#enabling-the-mcp-server)). When
@@ -23,8 +24,30 @@ exception is the optional write tool `create_draft`, gated by
 `Mcp:AllowDraftCreation` (off by default), which stores a fresh draft in a
 live mailbox drafts folder and never sends anything.
 
+## What an AI agent can do with the Mail Archiver MCP
+
+With one scoped API key, an agent gets the whole archive as a set of
+discoverable tools, no mailbox password, no IMAP or Graph access, no custom
+integration code. Typical jobs, end to end:
+
+| Job | Agent workflow |
+| --- | --- |
+| Find anything | `list_accounts` then `search_emails` by full-text, date range, account, folder or direction, then `get_email` for the full body. |
+| Answer questions about mail | Search, read the hits, and summarize from the archived text and HTML bodies, with the sender, recipients and dates attached. |
+| Track invoices and reminders | Scan for invoices, reminders and payment notices, extract due dates and amounts, and hand them to a calendar or task system. |
+| Track appointments | Scan for appointment confirmations, extract date and time, and create calendar entries with reminders. |
+| Work with attachments | `get_email` lists attachment metadata, `get_attachment` returns the bytes as base64, for example to read a PDF invoice or a calendar invite. |
+| Forensics and trust checks | `get_email_eml` rebuilds the message from the archived fields, `get_email_raw` returns the stored original exactly as received, so DKIM, SPF and ARC checks actually verify. |
+| Draft a reply | `list_folders` to identify the drafts folder, `get_email` for the original, then `create_draft` stores a threaded reply draft in the live mailbox for a human to review and send. Nothing is sent automatically. |
+| Audit what the agent did | Every call is written to the access log with the owning username, visible on the Logs page next to REST and web-UI activity. |
+
+In short: the archive stays the single source of truth, the agent reads it
+through tools instead of opening the mailbox, and the only thing it can ever
+write back is a draft that a human still has to send.
+
 ## Table of contents
 
+- [What an AI agent can do with the Mail Archiver MCP](#what-an-ai-agent-can-do-with-the-mail-archiver-mcp)
 - [Enabling the MCP server](#enabling-the-mcp-server)
 - [Authentication](#authentication)
 - [Transport and endpoint](#transport-and-endpoint)
