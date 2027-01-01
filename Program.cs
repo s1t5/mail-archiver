@@ -597,6 +597,7 @@ builder.Services.AddScoped<IBandwidthService, BandwidthService>();
 builder.Services.AddScoped<MailArchiver.Services.Providers.Imap.ImapConnectionFactory>();
 builder.Services.AddScoped<MailArchiver.Services.Providers.Imap.IImapFolderService, MailArchiver.Services.Providers.Imap.ImapFolderService>();
 builder.Services.AddScoped<MailArchiver.Services.Providers.Imap.ImapMailRestorer>();
+builder.Services.AddScoped<MailArchiver.Services.Providers.Imap.ImapDraftService>();
 builder.Services.AddScoped<MailArchiver.Services.Providers.Imap.ImapMailSyncService>();
 
 builder.Services.AddScoped<MailArchiver.Services.Core.EmailCoreService>();
