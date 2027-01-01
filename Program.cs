@@ -214,7 +214,8 @@ if (mcpEnabled)
     builder.Services.AddMcpServer()
         .WithHttpTransport(options => options.Stateless = true)
         .WithTools<MailArchiver.Mcp.Tools.AccountsMcpTool>()
-        .WithTools<MailArchiver.Mcp.Tools.EmailsMcpTool>();
+        .WithTools<MailArchiver.Mcp.Tools.EmailsMcpTool>()
+        .WithTools<MailArchiver.Mcp.Tools.DraftsMcpTool>();
 }
 // ===== End MCP server block =====
 
