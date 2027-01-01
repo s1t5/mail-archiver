@@ -27,7 +27,7 @@ public class DraftFolderResolverTests
     {
         var candidates = DraftFolderResolver.Rank(new[]
         {
-            Input("Entwurfsordner", "Entwurfsordner"),
+            Input("Entwürfe", "Entwürfe"),
             Input("Drafts", "Drafts", wellKnownDrafts: true)
         });
 
