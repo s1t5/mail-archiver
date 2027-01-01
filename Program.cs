@@ -454,6 +454,7 @@ builder.Services.AddSingleton<MailArchiver.Services.Providers.Graph.GraphAuthCli
 builder.Services.AddScoped<MailArchiver.Services.Providers.Graph.IGraphFolderService, MailArchiver.Services.Providers.Graph.GraphFolderService>();
 builder.Services.AddScoped<MailArchiver.Services.Providers.Graph.GraphMailArchiver>();
 builder.Services.AddScoped<MailArchiver.Services.Providers.Graph.GraphMailRestorer>();
+builder.Services.AddScoped<MailArchiver.Services.Providers.Graph.GraphDraftService>();
 builder.Services.AddScoped<MailArchiver.Services.Providers.Graph.GraphMailSyncService>();
 
 // GraphEmailService facade – implements both IGraphEmailService and IProviderEmailService
