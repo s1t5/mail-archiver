@@ -33,7 +33,7 @@ public class DraftsMcpTool : McpToolBase
     private readonly IGraphFolderService? _graphFolderService;
     private readonly Func<MailAccount, Task<List<DraftFolderResolver.DraftFolderInput>>>? _folderLister;
     private readonly Func<MailAccount, MimeMessage, string, Task<bool>>? _imapCreator;
-    private readonly Func<MailAccount, MimeMessage, Task<bool>>? _graphCreator;
+    private readonly Func<MailAccount, MimeMessage, string?, Task<string?>>? _graphCreator;
 
     public DraftsMcpTool(
         MailArchiverDbContext context,
@@ -48,7 +48,7 @@ public class DraftsMcpTool : McpToolBase
         IGraphFolderService? graphFolderService = null,
         Func<MailAccount, Task<List<DraftFolderResolver.DraftFolderInput>>>? folderLister = null,
         Func<MailAccount, MimeMessage, string, Task<bool>>? imapCreator = null,
-        Func<MailAccount, MimeMessage, Task<bool>>? graphCreator = null)
+        Func<MailAccount, MimeMessage, string?, Task<string?>>? graphCreator = null)
         : base(httpContextAccessor)
     {
         _context = context;
@@ -160,11 +160,30 @@ public class DraftsMcpTool : McpToolBase
         else if (account.Provider == ProviderType.M365)
         {
             result.Provider = "Graph";
-            created = _graphCreator != null
-                ? await _graphCreator(account, mime)
-                : _graphDraftService != null
-                    ? await _graphDraftService.CreateDraftAsync(account, mime)
-                    : false;
+            string? createdFolder;
+            if (_graphCreator != null)
+            {
+                createdFolder = await _graphCreator(account, mime, draftFolder);
+            }
+            else if (_graphDraftService != null)
+            {
+                createdFolder = await _graphDraftService.CreateDraftAsync(account, mime, draftFolder);
+            }
+            else
+            {
+                createdFolder = null;
+            }
+
+            if (createdFolder != null)
+            {
+                // Report the folder the draft actually landed in, not the pick.
+                result.DraftFolder = createdFolder;
+                created = true;
+            }
+            else
+            {
+                created = false;
+            }
         }
         else
         {

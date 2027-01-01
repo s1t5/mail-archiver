@@ -46,19 +46,20 @@ public class DraftsMcpToolTests : IDisposable
         _connection.Dispose();
     }
 
-    private MailAccount SeedAccount(int id = 1) => new()
+    private MailAccount SeedAccount(int id = 1, ProviderType provider = ProviderType.IMAP) => new()
     {
         Id = id,
         Name = "Test",
         EmailAddress = "owner@example.com",
-        Provider = ProviderType.IMAP,
+        Provider = provider,
         IsEnabled = true
     };
 
     private DraftsMcpTool CreateTool(
         bool allowDraftCreation = true,
         Func<MailAccount, Task<List<DraftFolderResolver.DraftFolderInput>>>? folderLister = null,
-        Func<MailAccount, MimeMessage, string, Task<bool>>? imapCreator = null)
+        Func<MailAccount, MimeMessage, string, Task<bool>>? imapCreator = null,
+        Func<MailAccount, MimeMessage, string?, Task<string?>>? graphCreator = null)
     {
         var options = Options.Create(new McpOptions { AllowDraftCreation = allowDraftCreation });
         var accessor = new HttpContextAccessor { HttpContext = _httpContext };
@@ -68,7 +69,8 @@ public class DraftsMcpToolTests : IDisposable
             Mock.Of<IAccessLogService>(),
             accessor,
             folderLister: folderLister,
-            imapCreator: imapCreator);
+            imapCreator: imapCreator,
+            graphCreator: graphCreator);
     }
 
     private static List<DraftFolderResolver.DraftFolderInput> DraftsOnly() => new()
@@ -140,5 +142,53 @@ public class DraftsMcpToolTests : IDisposable
         Assert.NotNull(captured);
         Assert.Equal("sender@example.com", captured.To.Mailboxes.Single().Address);
         Assert.False(string.IsNullOrEmpty(result.MessageId));
+    }
+
+    [Fact]
+    public async Task CreateDraft_GraphPathPassesSelectedFolderToCreator()
+    {
+        _context.MailAccounts.Add(SeedAccount(provider: ProviderType.M365));
+        await _context.SaveChangesAsync();
+
+        string? capturedPick = null;
+        MimeMessage? captured = null;
+        var result = await CreateTool(
+                folderLister: _ => Task.FromResult(new List<DraftFolderResolver.DraftFolderInput>
+                {
+                    new() { Name = "Entwürfe", FullPath = "Entwürfe", IsWellKnownDrafts = true },
+                    new() { Name = "INBOX", FullPath = "INBOX" }
+                }),
+                graphCreator: (_, message, pick) =>
+                {
+                    captured = message;
+                    capturedPick = pick;
+                    return Task.FromResult<string?>("Entwürfe");
+                })
+            .CreateDraftAsync(1, "Entwürfe", "sender@example.com", body: "Hi there");
+
+        Assert.True(result.Success);
+        Assert.Equal("Graph", result.Provider);
+        Assert.Equal("Entwürfe", capturedPick);
+        Assert.Equal("Entwürfe", result.DraftFolder);
+        Assert.NotNull(captured);
+        Assert.False(string.IsNullOrEmpty(result.MessageId));
+    }
+
+    [Fact]
+    public async Task CreateDraft_GraphPathReportsFolderTheDraftActuallyLandedIn()
+    {
+        _context.MailAccounts.Add(SeedAccount(provider: ProviderType.M365));
+        await _context.SaveChangesAsync();
+
+        var result = await CreateTool(
+                folderLister: _ => Task.FromResult(new List<DraftFolderResolver.DraftFolderInput>
+                {
+                    new() { Name = "Entwürfe", FullPath = "Entwürfe", IsWellKnownDrafts = true }
+                }),
+                graphCreator: (_, _, _) => Task.FromResult<string?>("Drafts"))
+            .CreateDraftAsync(1, "Entwürfe", "sender@example.com", body: "Hi there");
+
+        Assert.True(result.Success);
+        Assert.Equal("Drafts", result.DraftFolder);
     }
 }

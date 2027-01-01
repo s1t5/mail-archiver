@@ -8,21 +8,22 @@ namespace MailArchiver.Services.Providers.Graph;
 /// <summary>
 /// Creates a draft in a Microsoft Graph mailbox. Uses the JSON Message POST
 /// with IsDraft=true, not the MIME-upload restore path, so the draft flag is
-/// set reliably. The drafts folder is resolved first; it is never created.
+/// set reliably. The agent's validated folder pick wins; the well-known
+/// drafts folder and name matching are the fallback. It is never created.
 /// </summary>
 public class GraphDraftService
 {
     private readonly ILogger<GraphDraftService> _logger;
     private readonly GraphAuthClientFactory? _authFactory;
     private readonly IGraphFolderService? _folderService;
-    private readonly Func<MailAccount, Task<MailFolder?>>? _folderResolver;
+    private readonly Func<MailAccount, string?, Task<MailFolder?>>? _folderResolver;
     private readonly Func<MailFolder, Message, Task<Message?>>? _post;
 
     public GraphDraftService(
         ILogger<GraphDraftService> logger,
         GraphAuthClientFactory? authFactory = null,
         IGraphFolderService? folderService = null,
-        Func<MailAccount, Task<MailFolder?>>? folderResolver = null,
+        Func<MailAccount, string?, Task<MailFolder?>>? folderResolver = null,
         Func<MailFolder, Message, Task<Message?>>? post = null)
     {
         _logger = logger;
@@ -32,26 +33,32 @@ public class GraphDraftService
         _post = post;
     }
 
-    public async Task<bool> CreateDraftAsync(MailAccount account, MimeMessage mime)
+    /// <summary>
+    /// Creates the draft and returns the display name of the folder it landed
+    /// in, or null when no folder could be used. The caller reports that name,
+    /// so the result never claims a folder the draft did not reach.
+    /// </summary>
+    public async Task<string?> CreateDraftAsync(MailAccount account, MimeMessage mime, string? draftFolder = null)
     {
         try
         {
             MailFolder? folder;
             if (_folderResolver != null)
             {
-                folder = await _folderResolver(account);
+                folder = await _folderResolver(account, draftFolder);
             }
             else
             {
                 var graphClient = _authFactory!.CreateGraphClient(account);
                 var folders = await _folderService!.GetAllMailFoldersAsync(graphClient, account.EmailAddress);
-                folder = await ResolveDraftsFolderAsync(graphClient, account.EmailAddress, folders);
+                folder = ResolveSelectedFolder(folders, draftFolder)
+                    ?? await ResolveDraftsFolderAsync(graphClient, account.EmailAddress, folders);
             }
 
             if (folder == null)
             {
                 _logger.LogWarning("No drafts folder found for account {Account}", account.Name);
-                return false;
+                return null;
             }
 
             var message = ToGraphMessage(account, mime);
@@ -69,17 +76,33 @@ public class GraphDraftService
             if (created == null)
             {
                 _logger.LogWarning("Graph returned no message when creating draft for account {Account}", account.Name);
-                return false;
+                return null;
             }
 
             _logger.LogInformation("Draft created in folder {Folder} for account {Account}", folder.DisplayName, account.Name);
-            return true;
+            return folder.DisplayName;
         }
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error creating draft for account {Account}", account.Name);
-            return false;
+            return null;
         }
+    }
+
+    /// <summary>
+    /// Matches the agent's validated pick against the live folder list by
+    /// display name, case-insensitive. Returns null when the pick is empty or
+    /// no longer exists, so the caller can fall back to the well-known folder.
+    /// </summary>
+    internal static MailFolder? ResolveSelectedFolder(List<MailFolder> folders, string? draftFolder)
+    {
+        if (string.IsNullOrWhiteSpace(draftFolder))
+        {
+            return null;
+        }
+
+        return folders.FirstOrDefault(f =>
+            string.Equals(f.DisplayName, draftFolder, StringComparison.OrdinalIgnoreCase));
     }
 
     private async Task<MailFolder?> ResolveDraftsFolderAsync(
@@ -87,7 +110,7 @@ public class GraphDraftService
     {
         try
         {
-            var wellKnown = await graphClient.Users[upn].MailFolders["draft"].GetAsync();
+            var wellKnown = await graphClient.Users[upn].MailFolders["drafts"].GetAsync();
             if (wellKnown != null)
             {
                 return wellKnown;
