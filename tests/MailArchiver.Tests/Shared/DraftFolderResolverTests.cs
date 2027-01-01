@@ -5,7 +5,7 @@ namespace MailArchiver.Tests.Shared;
 
 public class DraftFolderResolverTests
 {
-    private static DraftFolderInput Input(string name, string fullPath, bool wellKnownDrafts = false, bool hasDraftSpecialUse = false)
+    private static DraftFolderResolver.DraftFolderInput Input(string name, string fullPath, bool wellKnownDrafts = false, bool hasDraftSpecialUse = false)
         => new() { Name = name, FullPath = fullPath, IsWellKnownDrafts = wellKnownDrafts, HasDraftSpecialUse = hasDraftSpecialUse };
 
     [Fact]
