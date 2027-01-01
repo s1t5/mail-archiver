@@ -16,9 +16,12 @@ revoked instantly without touching the underlying mail account.
 > configuration (see [Enabling the MCP server](#enabling-the-mcp-server)). When
 > disabled, the `/mcp` endpoint returns `404 Not Found`.
 
-The MCP server is **read-only by design**: it exposes tools to list accounts,
-list folders, search messages, read a message and download an attachment. It
-never creates, modifies or deletes data.
+The MCP server is **read-only by design** for the archive: it exposes tools to
+list accounts, list folders, search messages, read a message and download an
+attachment. It never creates, modifies or deletes archived data. The single
+exception is the optional write tool `create_draft`, gated by
+`Mcp:AllowDraftCreation` (off by default), which stores a fresh draft in a
+live mailbox drafts folder and never sends anything.
 
 ## Table of contents
 
@@ -33,6 +36,7 @@ never creates, modifies or deletes data.
   - [get_attachment](#get_attachment)
   - [get_email_eml](#get_email_eml)
   - [get_email_raw](#get_email_raw)
+  - [create_draft](#create_draft)
 - [Rate limiting](#rate-limiting)
 - [Access logging](#access-logging)
 - [Connecting an agent](#connecting-an-agent)
@@ -52,6 +56,8 @@ the equivalent environment variables, e.g. `Mcp__Enabled=true`):
   "MaxAttachmentBytes": 10000000,
   "AllowMessageDownloads": true,
   "MaxMessageBytes": 10000000,
+  "AllowDraftCreation": false,
+  "MaxDraftBytes": 10000000,
   "RateLimitPerMinute": 120
 }
 ```
@@ -65,6 +71,8 @@ the equivalent environment variables, e.g. `Mcp__Enabled=true`):
 | `MaxAttachmentBytes` | `10000000` | Maximum attachment size (in bytes) `get_attachment` will return inline as base64; larger attachments are refused. |
 | `AllowMessageDownloads` | `true` | When `false`, `get_email_eml` and `get_email_raw` return an error instead of the message. A complete message carries its attachments, so **both** this switch and `AllowAttachmentDownloads` must be `true`; turning either one off disables both tools. |
 | `MaxMessageBytes` | `10000000` | Maximum message size (in bytes) `get_email_eml` and `get_email_raw` will return inline; larger messages are refused. |
+| `AllowDraftCreation` | `false` | Master switch for the write tool `create_draft`. Off by default: drafts land in a live mailbox, not in the archive. |
+| `MaxDraftBytes` | `10000000` | Upper bound for the body accepted by `create_draft`; larger bodies are refused. |
 | `RateLimitPerMinute` | `120` | Fixed-window request budget per API key per minute (see [Rate limiting](#rate-limiting)). |
 
 ## Authentication
@@ -235,6 +243,51 @@ depending on `RawMessages:Storage` at archive time (see
 `RawMessages:FileSystem:VerifyChecksumOnRead` (default `true`) the file is
 re-hashed before it is returned; a message whose content no longer matches the
 recorded checksum is refused with an error rather than returned.
+
+### create_draft
+
+Creates a draft message in the drafts folder of a live mailbox. This is the
+only write tool. It never sends mail: the draft waits in the mailbox for a
+human to review, edit and send it.
+
+Workflow for an agent replying to an archived mail:
+
+1. Call `list_accounts` to find the account.
+2. Call `list_folders` for that account and pick the folder marked as drafts
+   (well-known draft folder, IMAP special-use `\Drafts`, or a name like
+   `Drafts` / `Entwürfe`). Never pick `INBOX` or a sent folder.
+3. Call `get_email` for the original mail.
+4. Compose the reply and call `create_draft` with the chosen draft folder.
+
+The server re-validates the proposed folder against the live folder list and
+rejects non-draft folders with the candidate list. With `originalEmailId` the
+subject defaults to `Re: <original subject>` and `In-Reply-To` /
+`References` point at the original. The draft is appended with the draft flag
+on IMAP (`AppendAsync` with `MessageFlags.Draft`) and created with
+`IsDraft=true` on Microsoft Graph. The drafts folder is never created
+automatically; if none exists, the call returns an error with the candidates.
+Drafts created this way may be synced back into the archive on the next sync,
+unless the folder is excluded.
+
+**Parameters:**
+
+| Name | Type | Required | Description |
+| --- | --- | --- | --- |
+| `accountId` | integer | yes | Mail account id from `list_accounts`. |
+| `draftFolder` | string | yes | Full path of the drafts folder as returned by `list_folders`. |
+| `to` | string | yes | Recipient addresses, comma-separated. |
+| `cc` | string | no | CC recipient addresses, comma-separated. |
+| `subject` | string | no | Defaults to `Re: <original subject>` when `originalEmailId` is given. |
+| `body` | string | yes | Draft body, up to `Mcp:MaxDraftBytes`. |
+| `bodyIsHtml` | boolean | no | `true` when `body` is HTML, default `false`. |
+| `originalEmailId` | integer | no | Archived email id from `get_email` to reply to. |
+
+**Result:** `{ success, provider, accountId, draftFolder, messageId, error, candidates }`.
+`candidates` lists the detected draft folders when the proposed folder was
+rejected or none was found. Success is logged on the **Logs** page as
+`DraftCreated`. Gated by `Mcp:AllowDraftCreation` (default `false`); account
+access is the same per-user scoping as the read tools. IMPORT accounts and
+attachments are not supported.
 
 ## Rate limiting
 
