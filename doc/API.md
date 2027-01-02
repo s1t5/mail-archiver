@@ -293,7 +293,7 @@ Searches archived messages with the same capabilities as the web UI.
 
 | Query parameter | Type | Description |
 | --- | --- | --- |
-| `q` | string | Full-text query over subject, body, from, to, cc, bcc. Supports field syntax, e.g. `subject:invoice`, `from:alice@example.com`. |
+| `q` | string | Full-text query over subject, body, from, to, cc, bcc. Supports field syntax, e.g. `subject:invoice`, `from:alice@example.com`. A bare domain or address matches as a substring across those fields. |
 | `from` | date | Earliest sent date (inclusive), `YYYY-MM-DD`. |
 | `to` | date | Latest sent date (inclusive), `YYYY-MM-DD`. |
 | `accountId` | int | Restrict to one account (must be visible to the caller). |
